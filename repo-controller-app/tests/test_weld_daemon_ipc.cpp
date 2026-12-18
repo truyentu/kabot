@@ -81,8 +81,9 @@ TEST(WeldDaemonIpcR3Test, UnitImportRecipeWeaveT1DryRunPauseResumeAndPhaseOrderi
     { std::ofstream out(jobs_dir / "weld_u5_01.json", std::ios::binary); out << CommissionAndSeedWeldDoc(req, jobs_dir, "weld_u5_01", ts).dump(2); }
     ASSERT_EQ(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp1", ts++, {{"job_id", "weld_u5_01"}}))["type"], "WELD_JOB_IMPORTED");
     EXPECT_EQ(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp-bad", ts++, {{"job_id", "missing_job"}}))["type"], "ERROR");
-    EXPECT_FALSE(SendReq(req, MakeReq("GET_WELD_STATE", "ws-clr", ts++))["payload"].value("has_weld_job", true));
-    EXPECT_EQ(SendReq(req, MakeReq("GET_STATUS", "st-clr", ts++))["payload"].value("job_state", ""), "EMPTY");
+    // G-06 / FI-01 (08-D §4.2): failed candidate IMPORT_WELD_JOB preserves previously staged job
+    EXPECT_TRUE(SendReq(req, MakeReq("GET_WELD_STATE", "ws-clr", ts++))["payload"].value("has_weld_job", false));
+    EXPECT_EQ(SendReq(req, MakeReq("GET_STATUS", "st-clr", ts++))["payload"].value("job_state", ""), "PREFLIGHT_OK");
     ASSERT_EQ(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp2", ts++, {{"job_id", "weld_u5_01"}}))["type"], "WELD_JOB_IMPORTED");
     EXPECT_EQ(SendReq(req, MakeReq("START_JOB", "no-rec", ts++, {{"allow_t1_dry_run", true}}))["type"], "ERROR");
     EXPECT_EQ(SendReq(req, MakeReq("SET_WELD_RECIPE", "ambig", ts++, {{"recipe_id", "mig_u5"}, {"wire_feed_mm_min", 6500.0}, {"voltage_v", 21.5}, {"current_a", 185.0}, {"travel_speed_mm_s", 180.0}, {"preflow_ms", 2.0}, {"preflow_ns", 2000000ULL}}))["type"], "ERROR");

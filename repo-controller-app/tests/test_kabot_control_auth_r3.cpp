@@ -392,12 +392,18 @@ TEST(KabotControlAuthR3Test, Unit_StudioAllowlistD2aStagingBusyMastershipAndSpoo
     EXPECT_EQ(h.Call("SET_WELD_RECIPE", {{"recipe_id", "st_r1"}, {"wire_feed_mm_min", 6000.0}, {"voltage_v", 21.0}, {"current_a", 180.0}, {"travel_speed_mm_s", 35.0}}, "studio").value("type", ""), "WELD_RECIPE_ACK");
     EXPECT_EQ(h.Call("IMPORT_WELD_JOB", {{"job_id", "r3_studio_job"}}, "studio").value("type", ""), "WELD_JOB_IMPORTED");
 
-    // (b) HMI holds active mastership + idle -> Studio IMPORT_WELD_JOB & SET_WELD_RECIPE ALLOWED, SELECT_ROBOT_MODEL BLOCKED!
+    // (b) ADR-015 / DA-08-04: HMI holds active mastership + idle -> Studio STAGE_PREPARE ALLOWED,
+    //     active mutations (SET_WELD_RECIPE, IMPORT_WELD_JOB commit, SELECT_ROBOT_MODEL) BLOCKED!
     const auto acq = h.Call("ACQUIRE_CONTROL_MASTERSHIP", {{"client_id", "hmi_kuka"}, {"client_kind", "HMI_KUKA"}, {"lease_ttl_ms", 2000}});
     ASSERT_EQ(acq.value("type", ""), "CONTROL_MASTERSHIP_ACQUIRED");
     const std::string tok = acq["payload"].value("lease_token", "");
-    EXPECT_EQ(h.Call("SET_WELD_RECIPE", {{"recipe_id", "st_r2"}, {"wire_feed_mm_min", 6200.0}, {"voltage_v", 21.5}, {"current_a", 185.0}, {"travel_speed_mm_s", 35.0}}, "st", "studio_1", "STUDIO_READONLY").value("type", ""), "WELD_RECIPE_ACK");
-    EXPECT_EQ(h.Call("IMPORT_WELD_JOB", {{"job_id", "r3_studio_job"}}, "st", "studio_1", "STUDIO_READONLY").value("type", ""), "WELD_JOB_IMPORTED");
+    EXPECT_NE(h.Call("STAGE_PREPARE", nlohmann::json::object(), "st", "studio_1", "STUDIO_READONLY")["payload"].value("error_code", ""), "CONTROL_AUTHORITY_DENIED");
+    const auto deny_rec = h.Call("SET_WELD_RECIPE", {{"recipe_id", "st_r2"}, {"wire_feed_mm_min", 6200.0}, {"voltage_v", 21.5}, {"current_a", 185.0}, {"travel_speed_mm_s", 35.0}}, "st", "studio_1", "STUDIO_READONLY");
+    EXPECT_EQ(deny_rec["payload"].value("error_code", ""), "CONTROL_AUTHORITY_DENIED");
+    EXPECT_EQ(deny_rec["payload"].value("detail", ""), "CONTROL_AUTHORITY_MASTERSHIP_HELD");
+    const auto deny_imp = h.Call("IMPORT_WELD_JOB", {{"job_id", "r3_studio_job"}}, "st", "studio_1", "STUDIO_READONLY");
+    EXPECT_EQ(deny_imp["payload"].value("error_code", ""), "CONTROL_AUTHORITY_DENIED");
+    EXPECT_EQ(deny_imp["payload"].value("detail", ""), "CONTROL_AUTHORITY_MASTERSHIP_HELD");
     const auto deny_sel = h.Call("SELECT_ROBOT_MODEL", {{"model_id", "robot_package_e2_valid"}}, "st", "studio_1", "STUDIO_READONLY");
     EXPECT_EQ(deny_sel.value("type", ""), "ERROR");
     EXPECT_EQ(deny_sel["payload"].value("error_code", ""), "CONTROL_AUTHORITY_DENIED");

@@ -62,7 +62,8 @@ public sealed class StudioJobPanelViewModel : ObservableObject
         !_shell.Menu.IsOpen && _shell.Popup == null && !_shell.Jog.HasIntent && !_shell.IsCellSetupLocked;
 
     public bool CanStartT1DryRun => !_busy && HasStartPreconditions(allowT1DryRun: true);
-    public bool CanStartAut => !_busy && HasStartPreconditions(allowT1DryRun: false);
+    public bool IsTransactionalDryRunOnly => _bridge is { IsTransactionalDryRunOnly: true };
+    public bool CanStartAut => !_busy && !IsTransactionalDryRunOnly && HasStartPreconditions(allowT1DryRun: false);
     public IAsyncRelayCommand RefreshCommand { get; }
     public IAsyncRelayCommand LoadDisplayMeshCommand { get; }
     public IRelayCommand ClearDisplayMeshCommand { get; }
@@ -141,7 +142,7 @@ public sealed class StudioJobPanelViewModel : ObservableObject
     public void SyncUiAfterTick()
     {
         var j = StagedJob; var m = LoadedDisplayMesh;
-        string key = $"{IsConnectedFresh}|{_busy}|{j?.JobId}|{j?.JobState}|{j?.RunnerState}|{j?.ControllerPreflightVerified}|{j?.RecipeConfigured}|{j?.ActiveRecipeId}|{j?.Seams.Count}|{m?.StlSha256}|{CanStartT1DryRun}|{CanStartAut}|{_bridge?.LastError}";
+        string key = $"{IsConnectedFresh}|{_busy}|{j?.JobId}|{j?.JobState}|{j?.RunnerState}|{j?.ControllerPreflightVerified}|{j?.RecipeConfigured}|{j?.ActiveRecipeId}|{j?.Seams.Count}|{m?.StlSha256}|{CanStartT1DryRun}|{CanStartAut}|{IsTransactionalDryRunOnly}|{_bridge?.ActiveBindingKey8Summary}|{_bridge?.LastError}";
         if (string.Equals(key, _lastUiSyncKey, StringComparison.Ordinal)) return;
         NotifySurface(key);
     }

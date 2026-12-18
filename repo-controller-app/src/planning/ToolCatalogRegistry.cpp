@@ -1,13 +1,49 @@
 #include "robotcontroller/planning/ToolCatalogRegistry.hpp"
 #include "robotcontroller/planning/NdofCellSupport.hpp"
+#include "robotcontroller/planning/TeachingArtifactHasher.hpp"
+#include "robotcontroller/planning/TeachingTransactionJournal.hpp"
 #include <nlohmann/json.hpp>
 #include <robotcore/kinematics/ForwardKinematics.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <initializer_list>
+#include <string_view>
 
 namespace robotcontroller::planning {
+namespace detail {
+bool IsPathSafeNonSymlink(const std::filesystem::path& raw_p, bool expect_dir, bool allow_missing) noexcept;
+std::filesystem::path ToLongSafePath(const std::filesystem::path& p) {
+#ifdef _WIN32
+    if (p.empty()) return p;
+    std::error_code ec;
+    const auto abs_p = (p.is_absolute() ? p : std::filesystem::absolute(p, ec)).lexically_normal();
+    if (ec || abs_p.empty()) return p;
+    std::wstring w = abs_p.wstring();
+    for (wchar_t& ch : w) if (ch == L'/') ch = L'\\';
+    if (w.size() >= 4u && w.compare(0, 4, L"\\\\?\\") == 0) return std::filesystem::path(w);
+    if (w.size() >= 2u && w[0] == L'\\' && w[1] == L'\\') return std::filesystem::path(L"\\\\?\\UNC\\" + w.substr(2u));
+    if (w.size() >= 3u && ((w[0] >= L'A' && w[0] <= L'Z') || (w[0] >= L'a' && w[0] <= L'z')) && w[1] == L':' && w[2] == L'\\')
+        return std::filesystem::path(L"\\\\?\\" + w);
+    return abs_p;
+#else
+    return p;
+#endif
+}
+bool CheckDirChainSafe(const std::filesystem::path& root, std::initializer_list<std::string_view> subdirs, bool allow_missing) noexcept {
+    try {
+        if (root.empty()) return false;
+        std::filesystem::path cur = ToLongSafePath(root);
+        if (!IsPathSafeNonSymlink(cur, true, allow_missing)) return false;
+        for (const std::string_view s : subdirs) {
+            cur /= std::string(s);
+            if (!IsPathSafeNonSymlink(cur, true, allow_missing)) return false;
+        }
+        return true;
+    } catch (...) { return false; }
+}
+}  // namespace detail
 namespace {
 constexpr double kTcpMatchTol = 1e-9;
 constexpr std::uintmax_t kMaxRegistryFileBytes = 262144u;
@@ -17,6 +53,13 @@ double CleanZero(double v) noexcept { return (v == 0.0) ? 0.0 : v; }
 std::string PathUtf8(const std::filesystem::path& p) {
     const auto u8 = p.u8string();
     return std::string(u8.begin(), u8.end());
+}
+bool IsOrphanTempFile(const std::string& fn) noexcept {
+    if (fn.size() >= 4u && fn.compare(fn.size() - 4u, 4u, ".tmp") == 0) return true;
+    const auto pos = fn.find(".json.tmp.");
+    if (pos == std::string::npos || pos + 10u >= fn.size()) return false;
+    for (std::size_t i = pos + 10u; i < fn.size(); ++i) if (!((fn[i] >= '0' && fn[i] <= '9') || fn[i] == '_')) return false;
+    return true;
 }
 bool IsDosDevice(const std::string& s) noexcept {
     if (s.size() != 3u && s.size() != 4u) return false;
@@ -71,12 +114,60 @@ bool ReqArr3(const nlohmann::json& j, const char* k, std::array<double, 3>& out)
     }
     return true;
 }
+bool IsHex64Str(const std::string& s) noexcept {
+    if (s.size() != 64u) return false;
+    for (unsigned char c : s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+    return true;
+}
+bool HashCanonStrict(const nlohmann::json& j, std::string& out_sha) noexcept {
+    try {
+        std::string canon;
+        return CanonicalizeTeachingJsonStrict(j.dump(-1, ' ', false, nlohmann::json::error_handler_t::strict), canon, &out_sha) ==
+                   TeachingHashStatus::OK && out_sha.size() == 64u;
+    } catch (...) { return false; }
+}
+bool ParseStrictJson(std::string_view raw, nlohmann::json& out_doc) noexcept {
+    try {
+        std::string canon;
+        if (CanonicalizeTeachingJsonStrict(raw, canon, nullptr) != TeachingHashStatus::OK) return false;
+        out_doc = nlohmann::json::parse(canon, nullptr, false);
+        return !out_doc.is_discarded() && out_doc.is_object();
+    } catch (...) { return false; }
+}
+bool IsValidToolInput(const ToolEntry& e) noexcept {
+    return IsSafeCatalogId(e.tcp_id) && e.description.size() <= 256u && e.description.find('\0') == std::string::npos &&
+           AllFinite3(e.tcp_xyz_mm) && AllFinite3(e.tcp_rpy_rad) &&
+           (e.orientation_source_sha256.empty() || IsHex64Str(e.orientation_source_sha256));
+}
+bool ParseToolReceipt(std::string_view raw, const std::string& cmd_id, std::string* out_req_sha, ToolUpsertCasReceipt& out_rec) noexcept {
+    nlohmann::json doc; std::string schema, cid, rsha, csha, tsha;
+    if (!ParseStrictJson(raw, doc) || !ReqStr(doc, "schema", schema) || schema != "robotcontroller.tool_upsert_receipt/1" ||
+        !ReqStr(doc, "command_id", cid) || cid != cmd_id || !ReqStr(doc, "request_sha256", rsha) || !IsHex64Str(rsha) ||
+        !doc.contains("revision") || !doc["revision"].is_number_unsigned() || doc["revision"].get<uint64_t>() == 0ULL ||
+        !doc.contains("tool_revision") || !doc["tool_revision"].is_number_unsigned() || doc["tool_revision"].get<uint64_t>() == 0ULL ||
+        !ReqStr(doc, "content_sha256", csha) || !IsHex64Str(csha) || !ReqStr(doc, "tool_content_sha256", tsha) || !IsHex64Str(tsha))
+        return false;
+    if (out_req_sha != nullptr) *out_req_sha = std::move(rsha);
+    out_rec = {doc["revision"].get<uint64_t>(), doc["tool_revision"].get<uint64_t>(), std::move(csha), std::move(tsha), true};
+    return true;
+}
 }  // namespace
 
 const char* ToString(CatalogStatus status) noexcept {
     static const char* const kNames[] = {"OK", "INVALID_ARGUMENT", "IO_ERROR", "PARSE_ERROR",
-                                         "UNSUPPORTED_VERSION", "UNSUPPORTED_FRAME", "NOT_FOUND", "TOOL_MISMATCH"};
-    return static_cast<unsigned>(status) < 8u ? kNames[static_cast<unsigned>(status)] : "UNKNOWN";
+                                         "UNSUPPORTED_VERSION", "UNSUPPORTED_FRAME", "NOT_FOUND", "TOOL_MISMATCH",
+                                         "REVISION_CONFLICT", "IDEMPOTENCY_KEY_REUSED"};
+    return static_cast<unsigned>(status) < 10u ? kNames[static_cast<unsigned>(status)] : "UNKNOWN";
+}
+std::string ComputeToolEntrySha256(const ToolEntry& t) {
+    std::string sha;
+    if (!HashCanonStrict({{"description", t.description}, {"domain", "robotcontroller.tool-entry/1"}, {"frame_id", t.frame_id},
+                          {"orientation_known", t.orientation_known}, {"orientation_source_sha256", t.orientation_source_sha256},
+                          {"tcp_id", t.tcp_id},
+                          {"tcp_rpy_rad", {CleanZero(t.tcp_rpy_rad[0]), CleanZero(t.tcp_rpy_rad[1]), CleanZero(t.tcp_rpy_rad[2])}},
+                          {"tcp_xyz_mm", {CleanZero(t.tcp_xyz_mm[0]), CleanZero(t.tcp_xyz_mm[1]), CleanZero(t.tcp_xyz_mm[2])}}}, sha))
+        return {};
+    return sha;
 }
 bool IsSafeCatalogId(const std::string& s) noexcept {
     if (s.empty() || s.size() > 128u || IsDosDevice(s)) return false;
@@ -124,16 +215,19 @@ ToolCatalogRegistry::ToolCatalogRegistry(std::filesystem::path packages_dir, std
     : packages_dir_(std::move(packages_dir)), tools_dir_(std::move(tools_dir)) {}
 
 void ToolCatalogRegistry::ConfigurePaths(std::filesystem::path packages_dir, std::filesystem::path tools_dir) {
+    std::lock_guard<std::mutex> lk(mtx_);
     packages_dir_ = std::move(packages_dir); tools_dir_ = std::move(tools_dir);
     persisted_tools_.clear(); certified_default_ = {}; revision_ = 0;
     disk_loaded_ = false; has_certified_default_ = false;
 }
 
 CatalogStatus ToolCatalogRegistry::ScanRobotCatalog(std::vector<RobotCatalogEntry>& out) const {
+    std::filesystem::path pdir;
+    { std::lock_guard<std::mutex> lk(mtx_); pdir = packages_dir_; }
     std::error_code ec;
-    if (packages_dir_.empty() || !std::filesystem::is_directory(packages_dir_, ec) || ec) return CatalogStatus::IO_ERROR;
+    if (pdir.empty() || !std::filesystem::is_directory(pdir, ec) || ec) return CatalogStatus::IO_ERROR;
     std::vector<std::pair<std::string, std::filesystem::path>> candidates;
-    for (std::filesystem::directory_iterator it(packages_dir_, ec), end; !ec && it != end; it.increment(ec)) {
+    for (std::filesystem::directory_iterator it(pdir, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file(ec) || ec) continue;
         const auto p = it->path();
         if (PathUtf8(p.extension()) != ".yaml") continue;
@@ -157,21 +251,27 @@ CatalogStatus ToolCatalogRegistry::ScanRobotCatalog(std::vector<RobotCatalogEntr
 }
 
 CatalogStatus ToolCatalogRegistry::LoadToolsFromDisk() {
+    std::lock_guard<std::mutex> lk(mtx_);
+    return LoadToolsFromDiskLocked();
+}
+CatalogStatus ToolCatalogRegistry::LoadToolsFromDiskLocked() {
     disk_loaded_ = false;
     if (tools_dir_.empty()) return CatalogStatus::INVALID_ARGUMENT;
+    if (!detail::CheckDirChainSafe(tools_dir_, {}, true)) return CatalogStatus::IO_ERROR;
+    const auto long_dir = detail::ToLongSafePath(tools_dir_);
     std::error_code ec;
-    if (!std::filesystem::exists(tools_dir_, ec)) {
+    if (!std::filesystem::exists(long_dir, ec)) {
         if (ec) return CatalogStatus::IO_ERROR;
         persisted_tools_.clear(); revision_ = 0; disk_loaded_ = true; return CatalogStatus::OK;
     }
-    if (!std::filesystem::is_directory(tools_dir_, ec) || ec) return CatalogStatus::IO_ERROR;
+    if (!std::filesystem::is_directory(long_dir, ec) || ec) return CatalogStatus::IO_ERROR;
     uint64_t max_rev = 0;
     std::filesystem::path max_path;
     std::vector<uint64_t> seen_revs;
-    for (std::filesystem::directory_iterator it(tools_dir_, ec), end; !ec && it != end; it.increment(ec)) {
+    for (std::filesystem::directory_iterator it(long_dir, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file(ec) || ec) continue;
         const std::string fname = PathUtf8(it->path().filename());
-        if (fname.size() >= 4u && fname.compare(fname.size() - 4u, 4u, ".tmp") == 0) continue;
+        if (IsOrphanTempFile(fname)) continue;
         uint64_t rev = 0;
         if (!ParseRevFilename(fname, rev) || std::find(seen_revs.begin(), seen_revs.end(), rev) != seen_revs.end()) {
             return CatalogStatus::PARSE_ERROR;
@@ -181,13 +281,11 @@ CatalogStatus ToolCatalogRegistry::LoadToolsFromDisk() {
     }
     if (ec) return CatalogStatus::IO_ERROR;
     if (max_rev == 0ULL) { persisted_tools_.clear(); revision_ = 0; disk_loaded_ = true; return CatalogStatus::OK; }
-    const auto fsize = std::filesystem::file_size(max_path, ec);
-    if (ec || fsize > kMaxRegistryFileBytes) return CatalogStatus::IO_ERROR;
-    std::ifstream in(max_path, std::ios::binary);
-    if (!in.is_open()) return CatalogStatus::IO_ERROR;
-    const auto doc = nlohmann::json::parse(in, nullptr, false);
-    if (in.bad()) return CatalogStatus::IO_ERROR;
-    if (doc.is_discarded() || !doc.is_object()) return CatalogStatus::PARSE_ERROR;
+    std::string raw;
+    const auto rst = TeachingTransactionJournal::DefaultOsStorageOps().ReadRegularFile(max_path, kMaxRegistryFileBytes, raw, nullptr);
+    if (rst != TeachingJournalStatus::OK) return (rst == TeachingJournalStatus::CORRUPT_JOURNAL) ? CatalogStatus::PARSE_ERROR : CatalogStatus::IO_ERROR;
+    nlohmann::json doc;
+    if (!ParseStrictJson(raw, doc)) return CatalogStatus::PARSE_ERROR;
     std::string schema_ver;
     if (!ReqStr(doc, "schema_version", schema_ver)) return CatalogStatus::PARSE_ERROR;
     if (schema_ver != "tool-registry/0.1") {
@@ -215,19 +313,54 @@ CatalogStatus ToolCatalogRegistry::LoadToolsFromDisk() {
             !ReqStr(item, "frame_id", te.frame_id) || te.frame_id != "base" ||
             !ReqArr3(item, "tcp_xyz_mm", te.tcp_xyz_mm) || !ReqArr3(item, "tcp_rpy_rad", te.tcp_rpy_rad)) return CatalogStatus::PARSE_ERROR;
         if (item.contains("description") && (!ReqStr(item, "description", te.description) || te.description.size() > 256u)) return CatalogStatus::PARSE_ERROR;
+        if (item.contains("tool_revision")) {
+            if (!item["tool_revision"].is_number_unsigned() || item["tool_revision"].get<uint64_t>() == 0ULL) return CatalogStatus::PARSE_ERROR;
+            te.tool_revision = item["tool_revision"].get<uint64_t>();
+        }
+        if (item.contains("orientation_known")) {
+            if (!item["orientation_known"].is_boolean()) return CatalogStatus::PARSE_ERROR;
+            te.orientation_known = item["orientation_known"].get<bool>();
+        }
+        if (item.contains("orientation_source_sha256") && !item["orientation_source_sha256"].is_null()) {
+            if (!ReqStr(item, "orientation_source_sha256", te.orientation_source_sha256) ||
+                (!te.orientation_source_sha256.empty() && !IsHex64Str(te.orientation_source_sha256))) return CatalogStatus::PARSE_ERROR;
+        }
         if (std::any_of(parsed.begin(), parsed.end(), [&](const ToolEntry& x) { return x.tcp_id == te.tcp_id; })) return CatalogStatus::PARSE_ERROR;
         parsed.push_back(std::move(te));
     }
-    persisted_tools_ = std::move(parsed); revision_ = max_rev; disk_loaded_ = true;
+    persisted_tools_ = std::move(parsed); revision_ = max_rev;
+    if (doc.contains("last_command_id")) {
+        std::string lcmd, lreq, ltcp, lcsha;
+        if (!ReqStr(doc, "last_command_id", lcmd) || !IsSafeCatalogId(lcmd) || !ReqStr(doc, "last_request_sha256", lreq) ||
+            !IsHex64Str(lreq) || !ReqStr(doc, "last_tcp_id", ltcp) || !IsSafeCatalogId(ltcp)) return CatalogStatus::PARSE_ERROR;
+        if (!detail::CheckDirChainSafe(tools_dir_, {"idem"}, true)) return CatalogStatus::IO_ERROR;
+        const auto idem_p = detail::ToLongSafePath(tools_dir_ / "idem" / (lcmd + ".json"));
+        std::string dummy;
+        const auto ist = TeachingTransactionJournal::DefaultOsStorageOps().ReadRegularFile(idem_p, kMaxRegistryFileBytes, dummy, nullptr);
+        if (ist == TeachingJournalStatus::NOT_FOUND) {
+            const auto tit = std::find_if(persisted_tools_.begin(), persisted_tools_.end(), [&](const ToolEntry& x) { return x.tcp_id == ltcp; });
+            const std::string csha = (ReqStr(doc, "last_content_sha256", lcsha) && IsHex64Str(lcsha)) ? lcsha : ContentSha256Locked();
+            const std::string tsha = (tit != persisted_tools_.end()) ? ComputeToolEntrySha256(*tit) : std::string{};
+            if (!IsHex64Str(csha) || !IsHex64Str(tsha)) return CatalogStatus::PARSE_ERROR;
+            const std::string ibody = nlohmann::json{{"schema", "robotcontroller.tool_upsert_receipt/1"}, {"command_id", lcmd},
+                {"request_sha256", lreq}, {"revision", revision_}, {"tool_revision", std::max<uint64_t>(1ULL, tit->tool_revision)},
+                {"content_sha256", csha}, {"tool_content_sha256", tsha}}.dump(2) + "\n";
+            if (TeachingTransactionJournal::DefaultOsStorageOps().WriteAtomicAndSync(
+                    TeachingJournalStage::WRITE_APPROVAL_RECEIPT, idem_p, ibody, nullptr) != TeachingJournalStatus::OK)
+                return CatalogStatus::IO_ERROR;
+        } else if (ist != TeachingJournalStatus::OK) {
+            return (ist == TeachingJournalStatus::CORRUPT_JOURNAL) ? CatalogStatus::PARSE_ERROR : CatalogStatus::IO_ERROR;
+        }
+    }
+    disk_loaded_ = true;
     return CatalogStatus::OK;
 }
 
 CatalogStatus ToolCatalogRegistry::VerifyPersistedToolMatchesPackage(
     const std::filesystem::path& yaml_path, const std::string& tcp_id) {
+    std::lock_guard<std::mutex> lk(mtx_);
     if (!IsSafeCatalogId(tcp_id)) return CatalogStatus::INVALID_ARGUMENT;
-    if (!disk_loaded_) {
-        if (const auto ls = LoadToolsFromDisk(); ls != CatalogStatus::OK) return ls;
-    }
+    if (!disk_loaded_) { if (const auto ls = LoadToolsFromDiskLocked(); ls != CatalogStatus::OK) return ls; }
     const auto it = std::find_if(persisted_tools_.begin(), persisted_tools_.end(),
                                  [&](const ToolEntry& t) { return t.tcp_id == tcp_id; });
     if (it == persisted_tools_.end()) return CatalogStatus::OK;
@@ -238,62 +371,168 @@ CatalogStatus ToolCatalogRegistry::VerifyPersistedToolMatchesPackage(
 }
 
 void ToolCatalogRegistry::SyncCertifiedDefaultTool(const jobs::ToolFrameSnapshot& ct) {
+    std::lock_guard<std::mutex> lk(mtx_);
     if (!IsSafeCatalogId(ct.tcp_id) || ct.frame_id != "base" || !AllFinite3(ct.tcp_xyz_mm) || !AllFinite3(ct.tcp_rpy_rad)) return;
     certified_default_ = {ct.tcp_id, ct.frame_id, "Package certified TCP", ct.tcp_xyz_mm, ct.tcp_rpy_rad};
     has_certified_default_ = true;
 }
 
-CatalogStatus ToolCatalogRegistry::UpsertTool(const ToolEntry& entry) {
-    if (!IsSafeCatalogId(entry.tcp_id) || entry.description.size() > 256u ||
-        !AllFinite3(entry.tcp_xyz_mm) || !AllFinite3(entry.tcp_rpy_rad)) return CatalogStatus::INVALID_ARGUMENT;
-    if (entry.frame_id != "base") return CatalogStatus::UNSUPPORTED_FRAME;
-    if (const auto ls = LoadToolsFromDisk(); ls != CatalogStatus::OK) return ls;
-    ToolEntry clean = entry;
-    for (std::size_t i = 0; i < 3u; ++i) {
-        clean.tcp_xyz_mm[i] = CleanZero(clean.tcp_xyz_mm[i]); clean.tcp_rpy_rad[i] = CleanZero(clean.tcp_rpy_rad[i]);
-    }
-    auto next_tools = persisted_tools_;
-    auto it = std::find_if(next_tools.begin(), next_tools.end(), [&](const ToolEntry& t) { return t.tcp_id == clean.tcp_id; });
-    if (it != next_tools.end()) *it = clean;
-    else if (next_tools.size() >= kMaxTools) return CatalogStatus::INVALID_ARGUMENT;
-    else next_tools.push_back(clean);
-
-    std::error_code ec;
-    std::filesystem::create_directories(tools_dir_, ec);
-    if (ec || !std::filesystem::is_directory(tools_dir_, ec)) return CatalogStatus::IO_ERROR;
-    uint64_t next_rev = revision_ + 1ULL;
-    std::filesystem::path final_path, tmp_path;
-    for (unsigned skip = 0; skip <= 1024u; ++skip, ++next_rev) {
+CatalogStatus ToolCatalogRegistry::WriteRevisionLocked(const std::vector<ToolEntry>& next_tools, uint64_t target_rev, bool strict_target,
+                                                       const std::string& cmd_id, const std::string& req_sha, const std::string& tcp_id, uint64_t& out_rev) {
+    if (!detail::CheckDirChainSafe(tools_dir_, {}, true)) return CatalogStatus::IO_ERROR;
+    const auto long_dir = detail::ToLongSafePath(tools_dir_);
+    std::error_code ec; std::filesystem::create_directories(long_dir, ec);
+    if (ec || !std::filesystem::is_directory(long_dir, ec)) return CatalogStatus::IO_ERROR;
+    uint64_t next_rev = target_rev; std::filesystem::path final_path;
+    const unsigned max_skip = strict_target ? 0u : 1024u;
+    for (unsigned skip = 0; skip <= max_skip; ++skip, ++next_rev) {
         if (next_rev == 0ULL || next_rev > kMaxRevisionNumber) return CatalogStatus::IO_ERROR;
-        final_path = tools_dir_ / FormatRevFilename(next_rev);
-        tmp_path = final_path; tmp_path += ".tmp";
+        final_path = long_dir / FormatRevFilename(next_rev);
         const bool f_ex = std::filesystem::exists(final_path, ec); if (ec) return CatalogStatus::IO_ERROR;
-        const bool t_ex = std::filesystem::exists(tmp_path, ec); if (ec) return CatalogStatus::IO_ERROR;
-        if (!f_ex && !t_ex) break;
-        if (skip == 1024u) return CatalogStatus::IO_ERROR;
+        auto legacy_tmp = final_path; legacy_tmp += ".tmp";
+        const bool tmp_ex = !strict_target && std::filesystem::exists(legacy_tmp, ec); if (ec) return CatalogStatus::IO_ERROR;
+        if (!f_ex && !tmp_ex) break;
+        if (strict_target) return CatalogStatus::REVISION_CONFLICT;
+        if (skip == max_skip) return CatalogStatus::IO_ERROR;
     }
     nlohmann::json arr = nlohmann::json::array();
     for (const auto& t : next_tools) {
-        arr.push_back({{"tcp_id", t.tcp_id}, {"frame_id", t.frame_id}, {"description", t.description},
-                       {"tcp_xyz_mm", t.tcp_xyz_mm}, {"tcp_rpy_rad", t.tcp_rpy_rad}});
+        nlohmann::json tj{{"tcp_id", t.tcp_id}, {"frame_id", t.frame_id}, {"description", t.description},
+                          {"tcp_xyz_mm", t.tcp_xyz_mm}, {"tcp_rpy_rad", t.tcp_rpy_rad},
+                          {"tool_revision", std::max<uint64_t>(1ULL, t.tool_revision)}, {"orientation_known", t.orientation_known}};
+        if (!t.orientation_source_sha256.empty()) tj["orientation_source_sha256"] = t.orientation_source_sha256;
+        arr.push_back(std::move(tj));
     }
-    const std::string dumped = nlohmann::json{{"schema_version", "tool-registry/0.1"}, {"revision", next_rev},
-                                              {"units", {{"length", "mm"}, {"angle", "rad"}}}, {"tools", std::move(arr)}}
-                                   .dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
-    {
-        std::ofstream out(tmp_path, std::ios::binary | std::ios::trunc);
-        if (!out.is_open()) return CatalogStatus::IO_ERROR;
-        out << dumped << '\n'; out.flush();
-        if (!out.good()) return CatalogStatus::IO_ERROR;
+    nlohmann::json doc{{"schema_version", "tool-registry/0.1"}, {"revision", next_rev},
+                       {"units", {{"length", "mm"}, {"angle", "rad"}}}, {"tools", std::move(arr)}};
+    if (!cmd_id.empty()) {
+        doc["last_command_id"] = cmd_id; doc["last_request_sha256"] = req_sha; doc["last_tcp_id"] = tcp_id;
+        auto saved = persisted_tools_; persisted_tools_ = next_tools;
+        const std::string csha = ContentSha256Locked(); persisted_tools_ = std::move(saved);
+        if (!IsHex64Str(csha)) return CatalogStatus::PARSE_ERROR;
+        doc["last_content_sha256"] = csha;
     }
-    std::filesystem::rename(tmp_path, final_path, ec);
-    if (ec) return CatalogStatus::IO_ERROR;
+    const std::string dumped = doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
+    if (TeachingTransactionJournal::DefaultOsStorageOps().WriteAtomicAndSync(
+            TeachingJournalStage::WRITE_FROZEN_RECORD, final_path, dumped, nullptr) != TeachingJournalStatus::OK)
+        return CatalogStatus::IO_ERROR;
+    out_rev = next_rev; return CatalogStatus::OK;
+}
+
+CatalogStatus ToolCatalogRegistry::UpsertTool(const ToolEntry& entry) {
+    std::lock_guard<std::mutex> lk(mtx_);
+    if (!IsValidToolInput(entry)) return CatalogStatus::INVALID_ARGUMENT;
+    if (entry.frame_id != "base") return CatalogStatus::UNSUPPORTED_FRAME;
+    if (const auto ls = LoadToolsFromDiskLocked(); ls != CatalogStatus::OK) return ls;
+    ToolEntry clean = entry;
+    for (std::size_t i = 0; i < 3u; ++i) { clean.tcp_xyz_mm[i] = CleanZero(clean.tcp_xyz_mm[i]); clean.tcp_rpy_rad[i] = CleanZero(clean.tcp_rpy_rad[i]); }
+    auto next_tools = persisted_tools_;
+    auto it = std::find_if(next_tools.begin(), next_tools.end(), [&](const ToolEntry& t) { return t.tcp_id == clean.tcp_id; });
+    if (it != next_tools.end()) { clean.tool_revision = it->tool_revision + 1ULL; *it = clean; }
+    else if (next_tools.size() >= kMaxTools) return CatalogStatus::INVALID_ARGUMENT;
+    else { clean.tool_revision = std::max<uint64_t>(1ULL, clean.tool_revision); next_tools.push_back(clean); }
+    uint64_t next_rev = 0;
+    if (const auto ws = WriteRevisionLocked(next_tools, revision_ + 1ULL, false, "", "", "", next_rev); ws != CatalogStatus::OK) return ws;
     persisted_tools_ = std::move(next_tools); revision_ = next_rev; disk_loaded_ = true;
     return CatalogStatus::OK;
 }
 
+std::string ToolCatalogRegistry::ContentSha256Locked() const {
+    std::vector<ToolEntry> all;
+    if (has_certified_default_) all.push_back(certified_default_);
+    for (const auto& t : persisted_tools_) {
+        auto it = std::find_if(all.begin(), all.end(), [&](const ToolEntry& m) { return m.tcp_id == t.tcp_id; });
+        if (it != all.end()) { if (SameGeom(*it, t)) *it = t; } else all.push_back(t);
+    }
+    std::sort(all.begin(), all.end(), [](const ToolEntry& a, const ToolEntry& b) { return a.tcp_id < b.tcp_id; });
+    nlohmann::json arr = nlohmann::json::array();
+    for (const auto& t : all) {
+        const std::string tsha = ComputeToolEntrySha256(t);
+        if (!IsHex64Str(tsha)) return {};
+        arr.push_back({{"description", t.description}, {"frame_id", t.frame_id}, {"orientation_known", t.orientation_known},
+                       {"orientation_source_sha256", t.orientation_source_sha256}, {"tcp_id", t.tcp_id},
+                       {"tcp_rpy_rad", t.tcp_rpy_rad}, {"tcp_xyz_mm", t.tcp_xyz_mm}, {"tool_content_sha256", tsha}});
+    }
+    std::string sha;
+    return HashCanonStrict({{"domain", "robotcontroller.tool-catalog/1"}, {"tools", std::move(arr)}}, sha) ? sha : std::string{};
+}
+
+std::string ToolCatalogRegistry::ContentSha256() {
+    std::lock_guard<std::mutex> lk(mtx_);
+    if (!disk_loaded_ && LoadToolsFromDiskLocked() != CatalogStatus::OK) return {};
+    return ContentSha256Locked();
+}
+
+CatalogStatus ToolCatalogRegistry::QueryUpsertReceipt(const std::string& command_id, ToolUpsertCasReceipt& out_receipt) {
+    std::lock_guard<std::mutex> lk(mtx_); out_receipt = {};
+    if (!IsSafeCatalogId(command_id) || tools_dir_.empty()) return CatalogStatus::INVALID_ARGUMENT;
+    if (!detail::CheckDirChainSafe(tools_dir_, {"idem"}, true)) return CatalogStatus::IO_ERROR;
+    if (const auto ls = LoadToolsFromDiskLocked(); ls != CatalogStatus::OK) return ls;
+    std::string raw;
+    const auto st = TeachingTransactionJournal::DefaultOsStorageOps().ReadRegularFile(
+        detail::ToLongSafePath(tools_dir_ / "idem" / (command_id + ".json")), kMaxRegistryFileBytes, raw, nullptr);
+    if (st == TeachingJournalStatus::NOT_FOUND) return CatalogStatus::NOT_FOUND;
+    if (st != TeachingJournalStatus::OK) return (st == TeachingJournalStatus::CORRUPT_JOURNAL) ? CatalogStatus::PARSE_ERROR : CatalogStatus::IO_ERROR;
+    return ParseToolReceipt(raw, command_id, nullptr, out_receipt) ? CatalogStatus::OK : CatalogStatus::PARSE_ERROR;
+}
+
+CatalogStatus ToolCatalogRegistry::UpsertToolCas(const ToolEntry& entry, uint64_t expected_revision,
+                                                 const std::string& expected_content_sha256,
+                                                 const std::string& command_id, ToolUpsertCasReceipt& out_receipt) {
+    std::lock_guard<std::mutex> lk(mtx_); out_receipt = {};
+    if (!IsValidToolInput(entry) || !IsHex64Str(expected_content_sha256) || (!command_id.empty() && !IsSafeCatalogId(command_id)))
+        return CatalogStatus::INVALID_ARGUMENT;
+    if (entry.frame_id != "base") return CatalogStatus::UNSUPPORTED_FRAME;
+    ToolEntry clean = entry;
+    for (std::size_t i = 0; i < 3u; ++i) { clean.tcp_xyz_mm[i] = CleanZero(clean.tcp_xyz_mm[i]); clean.tcp_rpy_rad[i] = CleanZero(clean.tcp_rpy_rad[i]); }
+    const std::string tool_sha = ComputeToolEntrySha256(clean); std::string req_sha;
+    if (!IsHex64Str(tool_sha) || !HashCanonStrict({{"domain", "robotcontroller.tool-upsert-req/1"}, {"expected_content_sha256", expected_content_sha256},
+        {"expected_revision", expected_revision}, {"orientation_source_sha256", clean.orientation_source_sha256},
+        {"tool_content_sha256", tool_sha}}, req_sha)) return CatalogStatus::INVALID_ARGUMENT;
+    if (const auto ls = LoadToolsFromDiskLocked(); ls != CatalogStatus::OK) return ls;
+    if (!command_id.empty()) {
+        if (!detail::CheckDirChainSafe(tools_dir_, {"idem"}, true)) return CatalogStatus::IO_ERROR;
+        std::string raw, prev_req;
+        const auto ist = TeachingTransactionJournal::DefaultOsStorageOps().ReadRegularFile(
+            detail::ToLongSafePath(tools_dir_ / "idem" / (command_id + ".json")), kMaxRegistryFileBytes, raw, nullptr);
+        if (ist == TeachingJournalStatus::OK) {
+            if (!ParseToolReceipt(raw, command_id, &prev_req, out_receipt)) return CatalogStatus::PARSE_ERROR;
+            if (prev_req != req_sha) { out_receipt = {}; return CatalogStatus::IDEMPOTENCY_KEY_REUSED; }
+            return CatalogStatus::OK;
+        }
+        if (ist != TeachingJournalStatus::NOT_FOUND) return (ist == TeachingJournalStatus::CORRUPT_JOURNAL) ? CatalogStatus::PARSE_ERROR : CatalogStatus::IO_ERROR;
+    }
+    const uint64_t cur_rev = revision_; const std::string cur_sha = ContentSha256Locked();
+    if (!IsHex64Str(cur_sha)) return CatalogStatus::PARSE_ERROR;
+    if (expected_revision != cur_rev || expected_content_sha256 != cur_sha) {
+        out_receipt = {cur_rev, 0ULL, cur_sha, "", false}; return CatalogStatus::REVISION_CONFLICT;
+    }
+    auto next_tools = persisted_tools_;
+    auto it = std::find_if(next_tools.begin(), next_tools.end(), [&](const ToolEntry& t) { return t.tcp_id == clean.tcp_id; });
+    uint64_t next_trev = 1ULL;
+    if (it != next_tools.end()) { next_trev = it->tool_revision + 1ULL; clean.tool_revision = next_trev; *it = clean; }
+    else if (next_tools.size() >= kMaxTools) return CatalogStatus::INVALID_ARGUMENT;
+    else { clean.tool_revision = std::max<uint64_t>(1ULL, clean.tool_revision); next_trev = clean.tool_revision; next_tools.push_back(clean); }
+    uint64_t next_rev = 0;
+    if (const auto ws = WriteRevisionLocked(next_tools, expected_revision + 1ULL, true, command_id, req_sha, clean.tcp_id, next_rev); ws != CatalogStatus::OK) {
+        if (ws == CatalogStatus::REVISION_CONFLICT) { (void)LoadToolsFromDiskLocked(); out_receipt = {revision_, 0ULL, ContentSha256Locked(), "", false}; }
+        return ws;
+    }
+    persisted_tools_ = std::move(next_tools); revision_ = next_rev; disk_loaded_ = true;
+    out_receipt = {revision_, next_trev, ContentSha256Locked(), tool_sha, false};
+    if (!command_id.empty()) {
+        const std::string ibody = nlohmann::json{{"schema", "robotcontroller.tool_upsert_receipt/1"}, {"command_id", command_id},
+            {"request_sha256", req_sha}, {"revision", out_receipt.revision}, {"tool_revision", out_receipt.tool_revision},
+            {"content_sha256", out_receipt.content_sha256}, {"tool_content_sha256", out_receipt.tool_content_sha256}}.dump(2) + "\n";
+        (void)TeachingTransactionJournal::DefaultOsStorageOps().WriteAtomicAndSync(
+            TeachingJournalStage::WRITE_APPROVAL_RECEIPT, detail::ToLongSafePath(tools_dir_ / "idem" / (command_id + ".json")), ibody, nullptr);
+    }
+    return CatalogStatus::OK;
+}
+
 CatalogStatus ToolCatalogRegistry::ListTools(std::vector<ToolEntry>& out) {
-    if (!disk_loaded_) { if (const auto ls = LoadToolsFromDisk(); ls != CatalogStatus::OK) return ls; }
+    std::lock_guard<std::mutex> lk(mtx_);
+    if (!disk_loaded_) { if (const auto ls = LoadToolsFromDiskLocked(); ls != CatalogStatus::OK) return ls; }
     std::vector<ToolEntry> merged;
     if (has_certified_default_) merged.push_back(certified_default_);
     for (const auto& t : persisted_tools_) {

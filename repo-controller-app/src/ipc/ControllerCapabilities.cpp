@@ -12,12 +12,26 @@ namespace {
 constexpr bool kPendingLinuxHwValidated = false;
 constexpr bool kLiveArcExecutionAuthorized = false;
 
+bool IsSafeCapabilityToken(const std::string& s, std::size_t min_len, std::size_t max_len) noexcept {
+    if (s.size() < min_len || s.size() > max_len || !IsSafeIpcId(s)) return false;
+    return true;
+}
+}  // namespace
+
 bool IsKnownBackendKind(ControllerBackendKind kind) noexcept {
     return kind == ControllerBackendKind::SIMULATED ||
            kind == ControllerBackendKind::ETHERCAT_CIA402 ||
            kind == ControllerBackendKind::SMC606_STREAM;
 }
-}  // namespace
+
+bool IsPositiveLocalSilBackend(const BackendDescriptor& desc) noexcept {
+    return IsKnownBackendKind(desc.backend_kind) &&
+           desc.backend_kind == ControllerBackendKind::SIMULATED &&
+           desc.backend_verified &&
+           !desc.hardware_validated &&
+           desc.local_sil_only &&
+           IsSafeCapabilityToken(desc.simulator_instance_id, 1u, 128u);
+}
 
 const char* ToString(ControllerBackendKind kind) noexcept {
     if (kind == ControllerBackendKind::ETHERCAT_CIA402) return "ETHERCAT_CIA402";
@@ -35,9 +49,10 @@ const char* DriverFamilyForBackend(ControllerBackendKind kind) noexcept {
     return "SIMULATED_DRIVE";
 }
 
-BackendDescriptor NormalizeBackendDescriptor(const BackendDescriptor& desc) noexcept {
+BackendDescriptor NormalizeBackendDescriptor(const BackendDescriptor& desc) noexcept try {
     BackendDescriptor out{};
-    out.backend_kind = IsKnownBackendKind(desc.backend_kind) ? desc.backend_kind : ControllerBackendKind::SIMULATED;
+    const bool known = IsKnownBackendKind(desc.backend_kind);
+    out.backend_kind = known ? desc.backend_kind : ControllerBackendKind::SIMULATED;
     if (out.backend_kind == ControllerBackendKind::SMC606_STREAM) {
         out.execution_model = ExecutionModelKind::SEGMENT_STREAM;
     } else {
@@ -45,7 +60,18 @@ BackendDescriptor NormalizeBackendDescriptor(const BackendDescriptor& desc) noex
     }
     // Fail-closed under PENDING_LINUX_HW: software simulation/unqualified builds never assert hardware_validated=true.
     out.hardware_validated = kPendingLinuxHwValidated;
+    out.backend_verified = known && desc.backend_verified;
+    out.controller_boot_id = IsSafeCapabilityToken(desc.controller_boot_id, 8u, 128u) ? desc.controller_boot_id : std::string{};
+    const bool allow_sil = out.backend_verified && (out.backend_kind == ControllerBackendKind::SIMULATED) &&
+                           !desc.hardware_validated && desc.local_sil_only &&
+                           IsSafeCapabilityToken(desc.simulator_instance_id, 1u, 128u);
+    out.local_sil_only = allow_sil;
+    out.simulator_instance_id = allow_sil ? desc.simulator_instance_id : std::string{};
     return out;
+} catch (...) {
+    BackendDescriptor fb{};
+    fb.backend_verified = false;
+    return fb;
 }
 
 const char* NegotiateSchemaV1Version(const std::string& ver) noexcept {
@@ -136,13 +162,18 @@ nlohmann::json BuildControllerCapabilitiesJson(const ControllerCapabilitiesInput
 
     const BackendDescriptor norm = NormalizeBackendDescriptor(input.backend);
     const bool has_cia402_sim = (input.cell_ctx != nullptr && input.cell_ctx->Wave8() != nullptr);
+    const bool pos_sim = norm.backend_verified && norm.backend_kind == ControllerBackendKind::SIMULATED && !norm.hardware_validated;
     const nlohmann::json backend = {
         {"backend_kind", ToString(norm.backend_kind)},
         {"driver_family", DriverFamilyForBackend(norm.backend_kind)},
         {"execution_model", ToString(norm.execution_model)},
         {"is_simulation", norm.backend_kind == ControllerBackendKind::SIMULATED},
         {"hardware_validated", norm.hardware_validated},
-        {"cia402_sim_supervision_present", has_cia402_sim}
+        {"cia402_sim_supervision_present", has_cia402_sim},
+        {"backend_verified", norm.backend_verified},
+        {"positive_simulator_verified", pos_sim},
+        {"controller_boot_id", norm.controller_boot_id},
+        {"simulator_instance_id", norm.simulator_instance_id}
     };
 
     const char* user_role = (input.cell_ctx != nullptr && input.cell_ctx->NabotWeldMod() != nullptr)
@@ -163,11 +194,21 @@ nlohmann::json BuildControllerCapabilitiesJson(const ControllerCapabilitiesInput
         };
     }
 
+    const nlohmann::json studio_extensions = {
+        {"telemetry_identity_v1", true},
+        {"cell_snapshot_v1", true},
+        {"atomic_staging_v1", true},
+        {"execution_receipt_v1", true},
+        {"display_binding_v1", true},
+        {"local_sil_only", IsPositiveLocalSilBackend(norm)}
+    };
+
     return {
         {"morphology", std::move(morphology)},
         {"process", std::move(process)},
         {"backend", std::move(backend)},
-        {"control_authority", std::move(control_authority)}
+        {"control_authority", std::move(control_authority)},
+        {"studio_extensions", std::move(studio_extensions)}
     };
 }
 

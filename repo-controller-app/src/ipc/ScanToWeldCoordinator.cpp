@@ -3,6 +3,7 @@
 #include "robotcontroller/ipc/SeamTrackingIpcCoordinator.hpp"
 #include "robotcontroller/ipc/WorkcellPoseCalibCoordinator.hpp"
 #include "robotcontroller/planning/NdofCellSupport.hpp"
+#include "robotcontroller/planning/TeachingArtifactHasher.hpp"
 #include <robotcore/kinematics/AnalyticalPieperIK.hpp>  // PoseToFkTransform (IWYU)
 #include <robotcore/kinematics/ForwardKinematics.hpp>
 #include <robotcore/kinematics/WeldTorchOrientation.hpp>
@@ -15,6 +16,20 @@
 namespace robotcontroller::ipc {
 namespace {
 constexpr double kMaxCoordMm = 1.0e6;
+std::array<double, 3> Mat16ToRpyZyx(const std::array<double, 16>& tf) noexcept {
+    auto cz = [](double v) noexcept { return (v == 0.0) ? 0.0 : v; };
+    const double cp = std::hypot(tf[0], tf[4]), pitch = std::atan2(-tf[8], cp);
+    const double yaw = (cp > 1.0e-15) ? std::atan2(tf[4], tf[0]) : 0.0, cy = std::cos(yaw), sy = std::sin(yaw);
+    const double roll = std::atan2(sy * tf[2] - cy * tf[6], cy * tf[5] - sy * tf[1]);
+    return {cz(roll), cz(pitch), cz(yaw)};
+}
+bool HashProposalJson(const nlohmann::json& j, std::string& out_sha) noexcept {
+    try {
+        std::string c;
+        return planning::CanonicalizeTeachingJsonStrict(j.dump(-1, ' ', false, nlohmann::json::error_handler_t::strict), c, &out_sha) ==
+                   planning::TeachingHashStatus::OK && out_sha.size() == 64u;
+    } catch (...) { return false; }
+}
 bool IsActiveJob(jobs::JobState s) noexcept { return s == jobs::JobState::RUNNING || s == jobs::JobState::PAUSING || s == jobs::JobState::PAUSED || s == jobs::JobState::STOPPING; }
 bool IsPrintableVer(const std::string& s) noexcept { if (s.empty() || s.size() > 64u) return false; for (unsigned char c : s) if (c < 0x21u || c > 0x7Eu) return false; return true; }
 bool ReqStr(const nlohmann::json& j, const char* k, std::string& out) { const auto it = j.find(k); return it != j.end() && it->is_string() && (out = it->get<std::string>(), true); }
@@ -146,8 +161,9 @@ void ScanToWeldCoordinator::OnPostCommandAccepted(const std::string& req_type) n
         } else if (req_type == "SELECT_ACTIVE_TOOL") {
             base_calib_active_ = false; base_points_.clear(); has_pending_proposal_ = false; pending_ = {}; accepted_scan_job_active_ = false; accepted_raw_doc_.clear(); review_state_ = "none";
         } else if (req_type == "LOAD_JOB" || req_type == "IMPORT_WELD_JOB" || req_type == "PLAN_CONTINUOUS_WELD_JOB" || req_type == "PLAN_RTCP_WELD_JOB" ||
-                   req_type == "OPTIMIZE_RTCP_WELD_JOB" || req_type == "CALIBRATE_BASE_INDIRECT_4PT" || req_type == "FINISH_BASE_CALIBRATION" || req_type == "SET_POSITIONER_ANGLE" || req_type == "START_POSITIONER_CALIB") {
-            if (req_type == "CALIBRATE_BASE_INDIRECT_4PT" || req_type == "FINISH_BASE_CALIBRATION" || req_type == "SET_POSITIONER_ANGLE") ClearObservedWorkpiecePose();
+                   req_type == "OPTIMIZE_RTCP_WELD_JOB" || req_type == "CALIBRATE_BASE_INDIRECT_4PT" || req_type == "FINISH_BASE_CALIBRATION" || req_type == "SET_POSITIONER_ANGLE" || req_type == "START_POSITIONER_CALIB" || req_type == "PUBLISH_CALIBRATION_SET") {
+            if (req_type == "CALIBRATE_BASE_INDIRECT_4PT" || req_type == "FINISH_BASE_CALIBRATION" || req_type == "SET_POSITIONER_ANGLE" || req_type == "PUBLISH_CALIBRATION_SET") ClearObservedWorkpiecePose();
+            if (req_type == "PUBLISH_CALIBRATION_SET") (void)frame_reg_.LoadFromDisk();
             if (accepted_scan_job_active_) ClearAcceptedScanJob(0);
             has_pending_proposal_ = false; pending_ = {}; accepted_scan_job_active_ = false; accepted_raw_doc_.clear(); review_state_ = "none";
         } else if (req_type == "SET_WELD_RECIPE" && accepted_scan_job_active_) { ClearAcceptedScanJob(0); review_state_ = "none"; }
@@ -343,7 +359,9 @@ bool ScanToWeldCoordinator::TryInterceptCommand(const IpcEnvelope& req, const st
             if (!VerifyWeldDocPlansAndCollision(accepted_raw_doc_, cand_wv, accepted_scene_rev_, 30000000000ULL, ve, vd)) { if (req.type == "START_JOB" || ve == IpcErrorCode::PREFLIGHT_STALE) ClearAcceptedScanJob(ts_ms); return fail(ve, vd); }
             return false;
         }
-        const bool is_cal = (req.type == "START_TCP_CALIBRATION" || req.type == "RECORD_CALIBRATION_POINT" || req.type == "FINISH_CALIBRATION" || req.type == "START_BASE_CALIBRATION" || req.type == "RECORD_BASE_POINT" || req.type == "FINISH_BASE_CALIBRATION");
+        const bool is_cal = (req.type == "START_TCP_CALIBRATION" || req.type == "RECORD_CALIBRATION_POINT" || req.type == "FINISH_CALIBRATION" ||
+                             req.type == "SOLVE_TCP_XYZ_PROPOSAL" || req.type == "START_BASE_CALIBRATION" || req.type == "RECORD_BASE_POINT" ||
+                             req.type == "FINISH_BASE_CALIBRATION" || req.type == "SOLVE_BASE_3PT_PROPOSAL");
         const bool is_scn = (req.type == "SCAN_START" || req.type == "REVIEW_SEAM_PROPOSAL");
         if (!is_cal && !is_scn) return false;
         if (!runner_.IsConfigured() || active_model_id.empty()) return fail(IpcErrorCode::NOT_READY, "unconfigured");
@@ -375,6 +393,52 @@ bool ScanToWeldCoordinator::TryInterceptCommand(const IpcEnvelope& req, const st
             if (!log_op("tcp_calibration_point_recorded", "record_tcp_pt", tcp_calib_id_)) return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed");
             tcp_samples_.push_back(q); return ok_env("CALIBRATION_POINT_RECORDED", {{"tcp_id", tcp_calib_id_}, {"points_recorded", tcp_samples_.size()}});
         }
+        if (req.type == "SOLVE_TCP_XYZ_PROPOSAL") {
+            std::string tid = tcp_calib_id_; double max_rms = tcp_max_rms_mm_;
+            std::vector<std::array<double, 6>> samples;
+            if (p.contains("joint_samples_rad")) {
+                if (!OptSafeStr(p, "tcp_id", "tcp_calibrated", tid) || !OptFinite(p, "max_rms_mm", 2.0, max_rms) || max_rms <= 0.0 || max_rms > 20.0 ||
+                    !p["joint_samples_rad"].is_array() || p["joint_samples_rad"].size() < 4u || p["joint_samples_rad"].size() > 64u)
+                    return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_tcp_xyz_proposal_args");
+                const auto& sc = runner_.Package().safety; samples.reserve(p["joint_samples_rad"].size());
+                for (const auto& item : p["joint_samples_rad"]) {
+                    std::array<double, 6> q{};
+                    if (!ReqFiniteArr<6>(nlohmann::json{{"q", item}}, "q", q)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_joint_sample");
+                    for (std::size_t i = 0; i < 6u; ++i) if (q[i] < sc.q_min[i] || q[i] > sc.q_max[i]) return fail(IpcErrorCode::INVALID_PAYLOAD, "q_rad_out_of_limits");
+                    samples.push_back(q);
+                }
+            } else {
+                if (!tcp_calib_active_) return fail(IpcErrorCode::NOT_READY, "tcp_calibration_not_started");
+                if (p.contains("tcp_id") && !OptSafeStr(p, "tcp_id", tcp_calib_id_.c_str(), tid)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_tcp_id");
+                if (p.contains("max_rms_mm") && (!OptFinite(p, "max_rms_mm", tcp_max_rms_mm_, max_rms) || max_rms <= 0.0 || max_rms > 20.0)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_max_rms_mm");
+                samples = tcp_samples_;
+            }
+            planning::TcpCalibrationResult res{};
+            if (const auto cs = planning::SolveTcpPivotCalibration(runner_.Package(), samples, max_rms, res); cs != planning::CalibrationStatus::OK) return fail(IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(cs));
+            if (const auto lts = tool_reg_.LoadToolsFromDisk(); lts != planning::CatalogStatus::OK) {
+                return fail(lts == planning::CatalogStatus::IO_ERROR ? IpcErrorCode::IO_ERROR : IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(lts));
+            }
+            planning::ToolEntry base_te{};
+            const auto fts = tool_reg_.FindTool(tid, base_te);
+            if (fts != planning::CatalogStatus::OK && fts != planning::CatalogStatus::NOT_FOUND) {
+                return fail(fts == planning::CatalogStatus::IO_ERROR ? IpcErrorCode::IO_ERROR : IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(fts));
+            }
+            const bool found_base = (fts == planning::CatalogStatus::OK);
+            const std::string base_sha = found_base ? planning::ComputeToolEntrySha256(base_te) : std::string{};
+            nlohmann::json pp = {{"subject_id", tid}, {"frame_id", "base"}, {"translation_mm", res.tcp_xyz_mm},
+                                 {"rms_error_mm", res.rms_residual_mm}, {"max_error_mm", res.max_residual_mm}, {"sample_count", samples.size()}};
+            if (found_base && base_sha.size() == 64u) pp["base_tool_sha256"] = base_sha;
+            if (found_base && !base_te.orientation_source_sha256.empty()) pp["orientation_source_sha256"] = base_te.orientation_source_sha256;
+            std::string psha; if (!HashProposalJson(pp, psha)) return fail(IpcErrorCode::IO_ERROR, "proposal_hash_failed");
+            return ok_env("TCP_XYZ_PROPOSAL", {{"persisted", false}, {"calibration_kind", "TCP_XYZ_4PT"}, {"mount_frame", "flange"},
+                {"proposal_id", "prop-xyz-" + psha.substr(0u, 16u)}, {"proposal_content_sha256", psha}, {"proposal_payload", std::move(pp)},
+                {"tcp_id", tid}, {"tcp_xyz_mm", res.tcp_xyz_mm}, {"pivot_base_mm", res.pivot_base_mm},
+                {"rms_residual_mm", res.rms_residual_mm}, {"max_residual_mm", res.max_residual_mm}, {"condition_number", res.condition_number},
+                {"base_tool_found", found_base}, {"base_tool_sha256", base_sha},
+                {"preserved_tcp_rpy_rad", found_base ? nlohmann::json(base_te.tcp_rpy_rad) : nlohmann::json(nullptr)},
+                {"orientation_known", found_base ? base_te.orientation_known : false},
+                {"orientation_source_sha256", found_base ? base_te.orientation_source_sha256 : std::string{}}});
+        }
         if (req.type == "FINISH_CALIBRATION") {
             if (!tcp_calib_active_) return fail(IpcErrorCode::NOT_READY, "tcp_calibration_not_started");
             planning::TcpCalibrationResult res{};
@@ -400,6 +464,32 @@ bool ScanToWeldCoordinator::TryInterceptCommand(const IpcEnvelope& req, const st
             else if (!planning::ComputeAuthoritativeTcpPose11(runner_.Package(), jobs_.ActiveToolSnapshot(), runner_.CurrentAllJointPositions(), pt, rpy)) return fail(IpcErrorCode::PREFLIGHT_FAILED, "fk_pose_failed");
             if (!log_op("base_calibration_point_recorded", "record_base_pt", base_frame_id_)) return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed");
             base_points_.push_back(pt); return ok_env("BASE_POINT_RECORDED", {{"frame_id", base_frame_id_}, {"points_recorded", base_points_.size()}, {"point_base_mm", pt}});
+        }
+        if (req.type == "SOLVE_BASE_3PT_PROPOSAL") {
+            std::string fid = base_frame_id_; std::vector<std::array<double, 3>> pts;
+            if (p.contains("points_base_mm")) {
+                if (!ReqStr(p, "frame_id", fid) || !IsSafeIpcId(fid) || fid == "base" ||
+                    !p["points_base_mm"].is_array() || p["points_base_mm"].size() != 3u) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_base_3pt_proposal_args");
+                for (const auto& item : p["points_base_mm"]) {
+                    std::array<double, 3> pt{};
+                    if (!ReqFiniteArr<3>(nlohmann::json{{"p", item}}, "p", pt) || std::hypot(pt[0], std::hypot(pt[1], pt[2])) > kMaxCoordMm) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_point_base_mm");
+                    pts.push_back(pt);
+                }
+            } else {
+                if (!base_calib_active_) return fail(IpcErrorCode::NOT_READY, "base_calibration_not_started");
+                if (base_points_.size() != 3u) return fail(IpcErrorCode::PREFLIGHT_FAILED, "three_base_points_required");
+                pts = base_points_;
+            }
+            planning::CalibratedFrameEntry fe{};
+            if (const auto cs = planning::SolveWorkpieceFrame3Point(fid, pts[0], pts[1], pts[2], fe); cs != planning::CalibrationStatus::OK) return fail(IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(cs));
+            const std::array<double, 3> xyz{fe.transform_parent_to_frame[3], fe.transform_parent_to_frame[7], fe.transform_parent_to_frame[11]};
+            const std::array<double, 3> rpy = Mat16ToRpyZyx(fe.transform_parent_to_frame);
+            nlohmann::json pp = {{"subject_id", fe.frame_id}, {"frame_id", "base"}, {"translation_mm", xyz}, {"rpy_rad", rpy}, {"sample_count", 3ULL}};
+            std::string psha; if (!HashProposalJson(pp, psha)) return fail(IpcErrorCode::IO_ERROR, "proposal_hash_failed");
+            return ok_env("BASE_3PT_PROPOSAL", {{"persisted", false}, {"calibration_kind", "BASE_4PT"}, {"mount_frame", "flange"},
+                {"proposal_id", "prop-b3-" + psha.substr(0u, 16u)}, {"proposal_content_sha256", psha}, {"proposal_payload", std::move(pp)},
+                {"frame_id", fe.frame_id}, {"parent_id", fe.parent_id}, {"transform_parent_to_frame", fe.transform_parent_to_frame},
+                {"base_xyz_mm", xyz}, {"base_rpy_rad", rpy}});
         }
         if (req.type == "FINISH_BASE_CALIBRATION") {
             if (!base_calib_active_) return fail(IpcErrorCode::NOT_READY, "base_calibration_not_started");

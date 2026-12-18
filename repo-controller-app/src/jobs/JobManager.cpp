@@ -1,5 +1,6 @@
 #include "robotcontroller/jobs/JobManager.hpp"
 #include "robotcontroller/planning/NdofCellSupport.hpp"
+#include "robotcontroller/planning/TeachingArtifactHasher.hpp"
 #include <nlohmann/json.hpp>
 #include <robotcore/safety/SafetyShield.hpp>
 #include <algorithm>
@@ -101,6 +102,22 @@ JobStatus LogJobEvent(dataplane::SessionEventLogger* logger, const char* ev_name
 bool IsActiveJobState(JobState s) noexcept {
     return s == JobState::RUNNING || s == JobState::PAUSING || s == JobState::PAUSED || s == JobState::STOPPING;
 }
+nlohmann::json QuantizeJoint6E7(const std::array<double, 6>& q) {
+    nlohmann::json arr = nlohmann::json::array();
+    for (double v : q) arr.push_back(static_cast<int64_t>(std::llround(v * 10000000.0)));
+    return arr;
+}
+bool HashCanonicalObj(const nlohmann::json& obj, std::string& out_sha) noexcept {
+    try {
+        std::string canon;
+        return planning::CanonicalizeTeachingJsonStrict(
+                   obj.dump(-1, ' ', false, nlohmann::json::error_handler_t::strict), canon, &out_sha) ==
+                   planning::TeachingHashStatus::OK &&
+               out_sha.size() == 64u;
+    } catch (...) {
+        return false;
+    }
+}
 }  // namespace
 
 const char* ToString(JobState s) noexcept {
@@ -116,7 +133,7 @@ const char* ToString(JobStatus s) noexcept {
 JobManager::JobManager(MotionSimRunner& runner) : runner_(runner) {}
 void JobManager::ResetLoadedJob() noexcept {
     loaded_job_ = {}; resolved_targets_.clear(); segment_plans_.clear(); cont_segments_.clear(); active_corr_id_.clear();
-    seg_idx_ = 0; paused_cont_step_ = 0; using_cont_segments_ = false; state_ = JobState::EMPTY;
+    seg_idx_ = 0; paused_cont_step_ = 0; using_cont_segments_ = false; committed_dry_run_only_ = false; state_ = JobState::EMPTY;
 }
 JobStatus JobManager::CheckIdleReady(bool need_tool) const noexcept {
     if (!runner_.IsConfigured() || (need_tool && !tool_synced_)) return JobStatus::NOT_READY;
@@ -274,39 +291,39 @@ JobStatus JobManager::ReadJobFromFile(const std::filesystem::path& path, Waypoin
     out = std::move(parsed);
     return JobStatus::OK;
 }
-JobStatus JobManager::LoadAndPreflightJobFromFile(const std::filesystem::path& path, const std::string& correlation_id) {
-    if (const auto s = CheckIdleReady(true); s != JobStatus::OK) return s;
-    WaypointJob job{};
-    const JobStatus rd = ReadJobFromFile(path, job);
-    if (rd != JobStatus::OK) { ResetLoadedJob(); return rd; }
-    return LoadAndPreflightJob(job, correlation_id);
+JobStatus JobManager::CapturePreflightSnapshot(PreflightSnapshot& out) const noexcept {
+    try {
+        if (const auto s = CheckIdleReady(true); s != JobStatus::OK) return s;
+        out = {&runner_.Package(), active_tool_, synced_robot_name_, runner_.Mode(), runner_.T1Limits(), runner_.AutoLimits(), runner_.CurrentJointPositions()};
+        return JobStatus::OK;
+    } catch (...) { return JobStatus::IO_ERROR; }
 }
-JobStatus JobManager::LoadAndPreflightJob(const WaypointJob& job, const std::string& correlation_id) {
-    if (const auto s = CheckIdleReady(true); s != JobStatus::OK) return s;
-    const OperationMode pf_mode = runner_.Mode();
-    if (!AllowsProgramPreflight(pf_mode)) { ResetLoadedJob(); return JobStatus::MODE_FORBIDDEN; }
-    if (!IsValidId(job.job_id) || job.waypoints.empty() || job.waypoints.size() > kMaxWaypoints) { ResetLoadedJob(); return JobStatus::INVALID_ARGUMENT; }
-    if (job.frame_id != "base") { ResetLoadedJob(); return JobStatus::UNSUPPORTED_FRAME; }
-    if (job.robot_name != runner_.Package().kinematics.name || synced_robot_name_ != runner_.Package().kinematics.name) {
-        ResetLoadedJob(); return JobStatus::ROBOT_MISMATCH;
+JobStatus JobManager::PrepareJob(const WaypointJob& job, const PreflightSnapshot& snap,
+                                 const std::vector<bool>* opt_weld_mask, PreparedJobArtifact& out) {
+    out = {};
+    if (snap.package == nullptr) return JobStatus::NOT_READY;
+    if (!AllowsProgramPreflight(snap.mode)) return JobStatus::MODE_FORBIDDEN;
+    if (!IsValidId(job.job_id) || job.waypoints.empty() || job.waypoints.size() > kMaxWaypoints) return JobStatus::INVALID_ARGUMENT;
+    if (job.frame_id != "base") return JobStatus::UNSUPPORTED_FRAME;
+    if (job.robot_name != snap.package->kinematics.name || snap.synced_robot_name != snap.package->kinematics.name) {
+        return JobStatus::ROBOT_MISMATCH;
     }
-    if (job.tcp_id != active_tool_.tcp_id || !MatchesRunnerTcp(active_tool_, runner_.Package().safety)) {
-        ResetLoadedJob(); return JobStatus::TOOL_MISMATCH;
+    if (job.tcp_id != snap.active_tool.tcp_id || !MatchesRunnerTcp(snap.active_tool, snap.package->safety)) {
+        return JobStatus::TOOL_MISMATCH;
     }
-    const auto& lim = RequiresT1SpeedCap(pf_mode) ? runner_.T1Limits() : runner_.AutoLimits();
-    const robotcore::safety::SafetyShield shield(runner_.Package().safety, planning::BuildPackageSafetyModel(runner_.Package()));
-    const auto start_q = runner_.CurrentJointPositions();
-    if (!VerifyStaticPoseThroughShield(shield, start_q)) { ResetLoadedJob(); return JobStatus::PREFLIGHT_FAILED; }
+    const auto& lim = RequiresT1SpeedCap(snap.mode) ? snap.t1_limits : snap.auto_limits;
+    const robotcore::safety::SafetyShield shield(snap.package->safety, planning::BuildPackageSafetyModel(*snap.package));
+    if (!VerifyStaticPoseThroughShield(shield, snap.start_q_rad)) return JobStatus::PREFLIGHT_FAILED;
     std::vector<std::array<double, 6>> targets;
     std::vector<robotcore::trajectory::JointPtp6Plan> plans;
     targets.reserve(job.waypoints.size()); plans.reserve(job.waypoints.size());
-    auto q_prev = start_q;
+    auto q_prev = snap.start_q_rad;
     for (const auto& wp : job.waypoints) {
-        if (!std::isfinite(wp.speed_scale) || wp.speed_scale <= 0.0 || wp.speed_scale > 1.0) { ResetLoadedJob(); return JobStatus::INVALID_ARGUMENT; }
-        if (RequiresT1SpeedCap(pf_mode) && wp.speed_scale > MotionSimRunner::kManualT1MaxScale) { ResetLoadedJob(); return JobStatus::MODE_FORBIDDEN; }
+        if (!std::isfinite(wp.speed_scale) || wp.speed_scale <= 0.0 || wp.speed_scale > 1.0) return JobStatus::INVALID_ARGUMENT;
+        if (RequiresT1SpeedCap(snap.mode) && wp.speed_scale > MotionSimRunner::kManualT1MaxScale) return JobStatus::MODE_FORBIDDEN;
         std::array<double, 6> q_goal{};
         if (wp.kind == WaypointKind::JOINT) {
-            for (double q : wp.joint_q_rad) if (!std::isfinite(q)) { ResetLoadedJob(); return JobStatus::INVALID_ARGUMENT; }
+            for (double q : wp.joint_q_rad) if (!std::isfinite(q)) return JobStatus::INVALID_ARGUMENT;
             q_goal = wp.joint_q_rad;
         } else if (wp.kind == WaypointKind::CARTESIAN) {
             robotcore::kinematics::FkTransform tf{};
@@ -314,32 +331,93 @@ JobStatus JobManager::LoadAndPreflightJob(const WaypointJob& job, const std::str
                     wp.pos_mm[0], wp.pos_mm[1], wp.pos_mm[2],
                     wp.quat_wxyz[0], wp.quat_wxyz[1], wp.quat_wxyz[2], wp.quat_wxyz[3], tf) ||
                 !planning::SolvePackageNearestIk6(
-                    runner_.Package(), tf, active_tool_.tcp_xyz_mm, active_tool_.tcp_rpy_rad, q_prev, q_goal)) {
-                ResetLoadedJob(); return JobStatus::PREFLIGHT_FAILED;
+                    *snap.package, tf, snap.active_tool.tcp_xyz_mm, snap.active_tool.tcp_rpy_rad, q_prev, q_goal)) {
+                return JobStatus::PREFLIGHT_FAILED;
             }
         } else {
-            ResetLoadedJob(); return JobStatus::INVALID_ARGUMENT;
+            return JobStatus::INVALID_ARGUMENT;
         }
         robotcore::trajectory::JointPtp6Plan plan{};
         if (!VerifyStaticPoseThroughShield(shield, q_goal) ||
             robotcore::trajectory::PlanJointPtp6(lim, {q_prev, q_goal, std::min(0.99, wp.speed_scale)}, plan) !=
-                robotcore::trajectory::Ptp6PlanStatus::OK) { ResetLoadedJob(); return JobStatus::PREFLIGHT_FAILED; }
+                robotcore::trajectory::Ptp6PlanStatus::OK) return JobStatus::PREFLIGHT_FAILED;
         for (int s = 1; s < 16; ++s) {
             robotcore::trajectory::JointPtp6Sample mid{};
             if (robotcore::trajectory::SampleJointPtp6(plan, (plan.total_duration * s) / 16.0, mid) !=
                     robotcore::trajectory::SampleStatus::OK || !VerifyStaticPoseThroughShield(shield, mid.q)) {
-                ResetLoadedJob(); return JobStatus::PREFLIGHT_FAILED;
+                return JobStatus::PREFLIGHT_FAILED;
             }
         }
         targets.push_back(q_goal); plans.push_back(plan); q_prev = q_goal;
     }
-    if (LogJobEvent(runner_.Logger(), "job_state_change", job.job_id, "preflight_ok", correlation_id) != JobStatus::OK) {
-        ResetLoadedJob(); return JobStatus::LOG_ERROR;
+    nlohmann::json targets_e7 = nlohmann::json::array(), weld_arr = nlohmann::json::array(), segs_json = nlohmann::json::array();
+    for (std::size_t k = 0; k < targets.size(); ++k) {
+        targets_e7.push_back(QuantizeJoint6E7(targets[k]));
+        const bool w_on = (k > 0u && opt_weld_mask != nullptr && (k - 1u) < opt_weld_mask->size()) && (*opt_weld_mask)[k - 1u];
+        weld_arr.push_back(w_on);
+        const int64_t sc_e6 = static_cast<int64_t>(std::llround(std::min(0.99, job.waypoints[k].speed_scale) * 1000000.0));
+        segs_json.push_back({{"index", k}, {"speed_scale_e6", sc_e6}, {"weld_active", w_on}});
     }
-    loaded_job_ = job; resolved_targets_ = std::move(targets); segment_plans_ = std::move(plans); cont_segments_.clear();
-    preflight_start_q_ = start_q; preflight_mode_ = pf_mode; active_corr_id_ = correlation_id;
-    seg_idx_ = 0; paused_cont_step_ = 0; using_cont_segments_ = false; state_ = JobState::PREFLIGHT_OK;
+    std::string sp_sha, rjp_sha, sm_sha, mp_sha;
+    if (!HashCanonicalObj({{"domain", "robotcontroller.start-pose/1"}, {"q_rad_e7", QuantizeJoint6E7(snap.start_q_rad)},
+                           {"robot_name", job.robot_name}, {"tcp_id", job.tcp_id}}, sp_sha) ||
+        !HashCanonicalObj({{"domain", "robotcontroller.resolved-joint-path/1"}, {"robot_name", job.robot_name},
+                           {"start_q_e7", QuantizeJoint6E7(snap.start_q_rad)}, {"targets_q_e7", std::move(targets_e7)},
+                           {"tcp_id", job.tcp_id}}, rjp_sha) ||
+        !HashCanonicalObj({{"domain", "robotcontroller.segment-map/1"}, {"segment_count", targets.size()},
+                           {"weld_active", std::move(weld_arr)}}, sm_sha) ||
+        !HashCanonicalObj({{"domain", "robotcontroller.motion-plan/1"}, {"interpolation", "JOINT_PTP6"},
+                           {"operation_mode", ToString(snap.mode)}, {"resolved_joint_path_digest", rjp_sha},
+                           {"robot_name", job.robot_name}, {"segment_map_digest", sm_sha}, {"segments", std::move(segs_json)},
+                           {"start_pose_digest", sp_sha}, {"tcp_id", job.tcp_id}}, mp_sha)) {
+        return JobStatus::PREFLIGHT_FAILED;
+    }
+    out = {job, std::move(targets), std::move(plans), snap.active_tool, snap.mode, snap.start_q_rad,
+           std::move(rjp_sha), std::move(mp_sha), std::move(sp_sha), std::move(sm_sha)};
     return JobStatus::OK;
+}
+JobStatus JobManager::CommitPreparedJob(PreparedJobArtifact&& prepared, bool dry_run_only, const std::string& correlation_id) {
+    if (const auto s = CheckIdleReady(true); s != JobStatus::OK) return s;
+    if (!AllowsProgramPreflight(runner_.Mode()) || runner_.Mode() != prepared.preflight_mode) return JobStatus::MODE_FORBIDDEN;
+    if (prepared.job.robot_name != runner_.Package().kinematics.name || synced_robot_name_ != runner_.Package().kinematics.name) {
+        return JobStatus::ROBOT_MISMATCH;
+    }
+    if (prepared.job.tcp_id != active_tool_.tcp_id || !SameToolSnapshot(active_tool_, prepared.tool) ||
+        !MatchesRunnerTcp(active_tool_, runner_.Package().safety)) return JobStatus::TOOL_MISMATCH;
+    if (prepared.segment_plans.empty() || prepared.resolved_targets.size() != prepared.segment_plans.size()) return JobStatus::INVALID_ARGUMENT;
+    if (MaxDiff6(runner_.CurrentJointPositions(), prepared.start_q_rad) > kPoseMatchTol) return JobStatus::PREFLIGHT_STALE;
+    const JobStatus log_st = LogJobEvent(runner_.Logger(), "job_state_change", prepared.job.job_id, "preflight_ok", correlation_id);
+    if (!dry_run_only && log_st != JobStatus::OK) return JobStatus::LOG_ERROR;
+    loaded_job_ = std::move(prepared.job);
+    resolved_targets_ = std::move(prepared.resolved_targets);
+    segment_plans_ = std::move(prepared.segment_plans);
+    cont_segments_.clear();
+    preflight_start_q_ = prepared.start_q_rad;
+    preflight_mode_ = prepared.preflight_mode;
+    active_corr_id_ = correlation_id;
+    seg_idx_ = 0; paused_cont_step_ = 0; using_cont_segments_ = false;
+    committed_dry_run_only_ = dry_run_only;
+    state_ = JobState::PREFLIGHT_OK;
+    return (log_st == JobStatus::OK) ? JobStatus::OK : JobStatus::LOG_ERROR;
+}
+JobStatus JobManager::LoadAndPreflightJobFromFile(const std::filesystem::path& path, const std::string& correlation_id) {
+    if (const auto s = CheckIdleReady(true); s != JobStatus::OK) return s;
+    WaypointJob job{};
+    const JobStatus rd = ReadJobFromFile(path, job);
+    if (rd != JobStatus::OK) return rd;
+    return LoadAndPreflightJob(job, correlation_id);
+}
+JobStatus JobManager::LoadAndPreflightJob(const WaypointJob& job, const std::string& correlation_id) {
+    if (job.job_id.empty() && job.robot_name.empty() && job.waypoints.empty()) {
+        if (const auto s = CheckIdleReady(true); s != JobStatus::OK) return s;
+        ClearLoadedJob();
+        return AllowsProgramPreflight(runner_.Mode()) ? JobStatus::INVALID_ARGUMENT : JobStatus::MODE_FORBIDDEN;
+    }
+    PreflightSnapshot snap{};
+    if (const auto cs = CapturePreflightSnapshot(snap); cs != JobStatus::OK) return cs;
+    PreparedJobArtifact prep{};
+    if (const auto ps = PrepareJob(job, snap, nullptr, prep); ps != JobStatus::OK) return ps;
+    return CommitPreparedJob(std::move(prep), false, correlation_id);
 }
 JobStatus JobManager::LoadContinuousSegmentsJob(const std::string& job_id, const std::string& robot_name,
                                                 const std::string& tcp_id,
@@ -366,13 +444,14 @@ JobStatus JobManager::LoadContinuousSegmentsJob(const std::string& job_id, const
     if (LogJobEvent(runner_.Logger(), "job_state_change", job_id, "preflight_ok", correlation_id) != JobStatus::OK) { ResetLoadedJob(); return JobStatus::LOG_ERROR; }
     loaded_job_ = {job_id, robot_name, tcp_id, "base", {}}; resolved_targets_ = std::move(targets); segment_plans_.clear(); cont_segments_ = segments;
     preflight_start_q_ = start_q; preflight_mode_ = pf_mode; active_corr_id_ = correlation_id;
-    seg_idx_ = 0; paused_cont_step_ = 0; using_cont_segments_ = true; state_ = JobState::PREFLIGHT_OK;
+    seg_idx_ = 0; paused_cont_step_ = 0; using_cont_segments_ = true; committed_dry_run_only_ = false; state_ = JobState::PREFLIGHT_OK;
     return JobStatus::OK;
 }
 JobStatus JobManager::StartJob(bool allow_t1_dry_run, const std::string& correlation_id) {
     if (LatchIfFaulted()) return JobStatus::FAULT_LATCHED;
     const std::size_t n_segs = using_cont_segments_ ? cont_segments_.size() : segment_plans_.size();
     if (state_ != JobState::PREFLIGHT_OK || n_segs == 0u) return JobStatus::NOT_READY;
+    if (committed_dry_run_only_ && !allow_t1_dry_run) return JobStatus::MODE_FORBIDDEN;
     if (!AllowsJobStart(runner_.Mode(), allow_t1_dry_run, runner_.Interlocks())) return JobStatus::MODE_FORBIDDEN;
     if (runner_.State() != RunnerState::IDLE) return JobStatus::BUSY;
     if (!MatchesLoadedProvenance() || MaxDiff6(runner_.CurrentJointPositions(), preflight_start_q_) > kPoseMatchTol) {

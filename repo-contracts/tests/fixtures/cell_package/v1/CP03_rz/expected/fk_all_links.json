@@ -1,0 +1,271 @@
+{
+  "all_links": {
+    "bench_1": {
+      "translation_mm": [
+        1000.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "cam_eih_mount": {
+      "translation_mm": [
+        600.0,
+        50.0,
+        380.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "cam_eih_optical": {
+      "translation_mm": [
+        600.0,
+        50.0,
+        350.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "cam_eth_mount": {
+      "translation_mm": [
+        500.0,
+        -500.0,
+        1200.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "cam_eth_optical": {
+      "translation_mm": [
+        500.0,
+        -500.0,
+        1150.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "fixture_1": {
+      "translation_mm": [
+        1000.0,
+        100.0,
+        50.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.707106781187,
+        0.707106781187
+      ]
+    },
+    "flange_A": {
+      "translation_mm": [
+        600.0,
+        0.0,
+        400.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "pedestal_A": {
+      "translation_mm": [
+        0.0,
+        0.0,
+        100.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "pos_base": {
+      "translation_mm": [
+        1000.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "pos_faceplate": {
+      "translation_mm": [
+        1000.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.707106781187,
+        0.707106781187
+      ]
+    },
+    "robot_A_base": {
+      "translation_mm": [
+        0.0,
+        0.0,
+        100.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "robot_A_link1": {
+      "translation_mm": [
+        0.0,
+        0.0,
+        200.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "robot_A_link2": {
+      "translation_mm": [
+        0.0,
+        0.0,
+        400.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "robot_A_link3": {
+      "translation_mm": [
+        300.0,
+        0.0,
+        400.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "robot_A_link4": {
+      "translation_mm": [
+        550.0,
+        0.0,
+        400.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "robot_A_link5": {
+      "translation_mm": [
+        550.0,
+        0.0,
+        400.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "tcp_A": {
+      "translation_mm": [
+        600.0,
+        0.0,
+        300.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "torch_A_mount": {
+      "translation_mm": [
+        600.0,
+        0.0,
+        400.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "workpiece_1": {
+      "translation_mm": [
+        1000.0,
+        100.0,
+        50.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.707106781187,
+        0.707106781187
+      ]
+    },
+    "world": {
+      "translation_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "relative_tcp_in_workpiece_mm": {
+    "tcp_A_in_workpiece_1": [
+      -100.0,
+      400.0,
+      250.0
+    ]
+  }
+}

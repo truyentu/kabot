@@ -2,6 +2,8 @@
 #include "robotcontroller/ipc/MultiSeamCadZoneCoordinator.hpp"
 #include "robotcontroller/ipc/PositionerRtcpCoordinator.hpp"
 #include "robotcontroller/ipc/ScanToWeldCoordinator.hpp"
+#include "robotcontroller/planning/CalibrationSetRegistry.hpp"
+#include "robotcontroller/planning/TeachingArtifactHasher.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -9,6 +11,20 @@
 namespace robotcontroller::ipc {
 namespace {
 constexpr double kMaxCoordMm = 1.0e6;
+std::array<double, 3> Mat16ToRpyZyx(const std::array<double, 16>& tf) noexcept {
+    auto cz = [](double v) noexcept { return (v == 0.0) ? 0.0 : v; };
+    const double cp = std::hypot(tf[0], tf[4]), pitch = std::atan2(-tf[8], cp);
+    const double yaw = (cp > 1.0e-15) ? std::atan2(tf[4], tf[0]) : 0.0, cy = std::cos(yaw), sy = std::sin(yaw);
+    const double roll = std::atan2(sy * tf[2] - cy * tf[6], cy * tf[5] - sy * tf[1]);
+    return {cz(roll), cz(pitch), cz(yaw)};
+}
+bool HashProposalJson(const nlohmann::json& j, std::string& out_sha) noexcept {
+    try {
+        std::string c;
+        return planning::CanonicalizeTeachingJsonStrict(j.dump(-1, ' ', false, nlohmann::json::error_handler_t::strict), c, &out_sha) ==
+                   planning::TeachingHashStatus::OK && out_sha.size() == 64u;
+    } catch (...) { return false; }
+}
 bool IsActiveJob(jobs::JobState s) noexcept { return s == jobs::JobState::RUNNING || s == jobs::JobState::PAUSING || s == jobs::JobState::PAUSED || s == jobs::JobState::STOPPING; }
 bool IsPrintableVer(const std::string& s) noexcept { if (s.empty() || s.size() > 64u) return false; for (unsigned char c : s) if (c < 0x21u || c > 0x7Eu) return false; return true; }
 bool ReqStr(const nlohmann::json& j, const char* k, std::string& out) { const auto it = j.find(k); return it != j.end() && it->is_string() && (out = it->get<std::string>(), true); }
@@ -63,6 +79,9 @@ void WorkcellPoseCalibCoordinator::SyncSensorCalibrationState(const std::string&
 }
 
 bool WorkcellPoseCalibCoordinator::SyncSensorToPerception(const std::string& cid, int64_t ts_ms, int timeout_ms, IpcErrorCode& out_err, std::string& out_det) {
+    if (sensor_calib_.mount_frame != "flange") {
+        sensor_synced_to_perception_ = false; out_err = IpcErrorCode::PREFLIGHT_FAILED; out_det = "sensor_mount_frame_not_flange"; return false;
+    }
     nlohmann::json rep;
     if (!ctx_.CallPerceptionIpc("SET_SENSOR_CALIBRATION", cid + "-sc", ts_ms, {{"calibration_id", sensor_calib_.sensor_id}, {"T_flange_sensor", sensor_calib_.T_flange_sensor}}, timeout_ms, rep)) {
         sensor_synced_to_perception_ = false; out_err = IpcErrorCode::IO_ERROR; out_det = "perception_unavailable"; return false;
@@ -76,8 +95,9 @@ void WorkcellPoseCalibCoordinator::OnPostCommandAccepted(const std::string& req_
         if (req_type == "SELECT_ROBOT_MODEL") {
             synced_model_id_.clear(); last_abc_valid_ = last_base4_valid_ = has_pose_proposal_ = dp_armed_ = false; pending_pose_ = {}; pose_review_status_ = "none"; accepted_pose_id_.clear(); accepted_wp_frame_id_.clear();
             accepted_t_base_wp_ = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; accepted_pose_rms_mm_ = accepted_inlier_ratio_ = accepted_confidence_ = 0.0;
-        } else if (req_type == "SELECT_ACTIVE_TOOL" || req_type == "UPSERT_TOOL" || req_type == "CALIBRATE_TCP_ORIENTATION_ABC") {
-            if (req_type == "UPSERT_TOOL") (void)ctx_.tool_reg.LoadToolsFromDisk();
+        } else if (req_type == "SELECT_ACTIVE_TOOL" || req_type == "UPSERT_TOOL" || req_type == "CALIBRATE_TCP_ORIENTATION_ABC" || req_type == "PUBLISH_CALIBRATION_SET") {
+            if (req_type == "UPSERT_TOOL" || req_type == "PUBLISH_CALIBRATION_SET") (void)ctx_.tool_reg.LoadToolsFromDisk();
+            if (req_type == "PUBLISH_CALIBRATION_SET") { synced_model_id_.clear(); sensor_synced_to_perception_ = false; }
             has_pose_proposal_ = dp_armed_ = false; pending_pose_ = {}; if (pose_review_status_ != "none") pose_review_status_ = "none";
         } else if (req_type == "LOAD_JOB" || req_type == "IMPORT_WELD_JOB" || req_type == "PLAN_CONTINUOUS_WELD_JOB" || req_type == "PLAN_RTCP_WELD_JOB" || req_type == "SCAN_START" ||
                    req_type == "REVIEW_SEAM_PROPOSAL" || req_type == "CALIBRATE_BASE_INDIRECT_4PT" || req_type == "FINISH_BASE_CALIBRATION" || req_type == "SET_POSITIONER_ANGLE" || req_type == "START_POSITIONER_CALIB" || req_type == "PLAN_MULTISEAM_WELD_JOB" || req_type == "CALIBRATE_EXTERNAL_ROOT_4PIN" || req_type == "CONFIGURE_WORKSPACE_ZONES") {
@@ -106,7 +126,8 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
             return ok_env("WORKCELL_6D_STATE", {{"configured", cfgd}, {"perception_configured", !ctx_.perception_ep.empty()}, {"perception_online", ctx_.perception_online}, {"sensor_id", sensor_calib_.sensor_id}, {"hand_eye_calibrated", sensor_calib_.calibrated && !sensor_calib_corrupt_}, {"hand_eye_corrupt", sensor_calib_corrupt_}, {"hand_eye_synced", he_synced}, {"hand_eye_revision", sensor_reg_.Revision()}, {"hand_eye_rms_mm", sensor_calib_.rms_residual_mm}, {"hand_eye_rot_deg", sensor_calib_.max_rot_residual_deg}, {"T_flange_sensor", sensor_calib_.T_flange_sensor}, {"last_abc_valid", last_abc_valid_}, {"last_abc_tcp_id", last_abc_tcp_id_}, {"last_abc_rpy_rad", last_abc_.tcp_rpy_rad}, {"last_base4_valid", last_base4_valid_}, {"last_base4_frame_id", last_base4_.frame.frame_id}, {"last_base4_rms_mm", last_base4_.rms_error_mm}, {"has_pose_proposal", has_pose_proposal_}, {"pose_review_status", pose_review_status_}, {"pose_proposal_id", has_pose_proposal_ ? pending_pose_.proposal_id : accepted_pose_id_}, {"workpiece_frame_id", has_pose_proposal_ ? pending_pose_.workpiece_frame_id : accepted_wp_frame_id_}, {"pose_rms_mm", has_pose_proposal_ ? pending_pose_.rms_residual_mm : accepted_pose_rms_mm_}, {"pose_inlier_ratio", has_pose_proposal_ ? pending_pose_.inlier_ratio : accepted_inlier_ratio_}, {"pose_confidence", has_pose_proposal_ ? pending_pose_.confidence : accepted_confidence_}, {"T_base_workpiece", has_pose_proposal_ ? pending_pose_.t_base_workpiece : accepted_t_base_wp_}, {"has_verified_world", scan != nullptr && scan->LastVerifiedWorldSnapshot() != nullptr}, {"has_observed_pose_overlay", obs != nullptr && obs->valid}, {"observed_workpiece_frame_id", (obs != nullptr && obs->valid) ? obs->frame_id : ""}, {"observation_revision", (obs != nullptr && obs->valid) ? obs->observation_revision : 0ULL}, {"observed_nominal_calibration_revision", (obs != nullptr && obs->valid) ? obs->nominal_calibration_revision : 0ULL}, {"T_base_workpiece_observed", (obs != nullptr && obs->valid) ? obs->t_base_workpiece_observed : id16}, {"dp_armed", dp_ok}, {"last_dp_cost", last_dp_cost_}, {"last_dp_max_gravity_deg", last_dp_max_grav_deg_}, {"last_dp_min_sigma", last_dp_min_sigma_}, {"last_dp_used_numerical_ik", last_dp_used_num_ik_}, {"last_collision_verdict", planning::ToString(col.verdict)}, {"last_colliding_id", col.colliding_id}});
         }
 
-        const bool is_cal = (req.type == "CALIBRATE_TCP_ORIENTATION_ABC" || req.type == "CALIBRATE_BASE_INDIRECT_4PT" || req.type == "CALIBRATE_HAND_EYE");
+        const bool is_cal = (req.type == "CALIBRATE_TCP_ORIENTATION_ABC" || req.type == "CALIBRATE_BASE_INDIRECT_4PT" || req.type == "CALIBRATE_HAND_EYE" ||
+                             req.type == "SOLVE_TCP_ABC_PROPOSAL" || req.type == "SOLVE_BASE_4PT_PROPOSAL" || req.type == "SOLVE_HAND_EYE_PROPOSAL");
         const bool is_ops = (req.type == "LOCATE_WORKPIECE_6D" || req.type == "REVIEW_WORKPIECE_POSE" || req.type == "OPTIMIZE_RTCP_WELD_JOB");
         if (!is_cal && !is_ops) return false;
         if (!cfgd) return fail(IpcErrorCode::NOT_READY, "unconfigured");
@@ -120,19 +141,40 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
         if (is_cal && !jobs::AllowsManualTeachOrJog(ctx_.runner.Mode())) return fail(IpcErrorCode::MODE_FORBIDDEN, "calibration_requires_manual_t1");
         if (is_ops && !jobs::AllowsProgramPreflight(ctx_.runner.Mode())) return fail(IpcErrorCode::MODE_FORBIDDEN, "unsupported_mode");
 
-        if (req.type == "CALIBRATE_TCP_ORIENTATION_ABC") {
+        if (req.type == "CALIBRATE_TCP_ORIENTATION_ABC" || req.type == "SOLVE_TCP_ABC_PROPOSAL") {
+            const bool proposal_only = (req.type == "SOLVE_TCP_ABC_PROPOSAL");
             std::string tid; std::array<double, 6> qr{}, qx{}, qy{}; planning::TcpOrientationAbcPolicy pol{}; const auto& sc = ctx_.runner.Package().safety;
             if (!OptSafeStr(p, "tcp_id", "tcp_calibrated", tid) || !ReqFiniteArr<6>(p, "q_ref_rad", qr) || !ReqFiniteArr<6>(p, "q_negx_rad", qx) || !ReqFiniteArr<6>(p, "q_negy_rad", qy) ||
                 !InQ6(sc, qr) || !InQ6(sc, qx) || !InQ6(sc, qy) || !OptFinite(p, "min_baseline_mm", 10.0, pol.min_baseline_mm) || !OptFinite(p, "min_xy_angle_deg", 15.0, pol.min_xy_angle_deg))
                 return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_tcp_abc_args");
-            std::array<double, 3> xyz = ctx_.jobs.ActiveToolSnapshot().tcp_xyz_mm;
-            if (p.contains("preserved_tcp_xyz_mm")) { if (!ReqFiniteArr<3>(p, "preserved_tcp_xyz_mm", xyz) || std::hypot(xyz[0], std::hypot(xyz[1], xyz[2])) > kMaxCoordMm) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_preserved_tcp_xyz_mm"); }
-            else {
-                if (const auto lts = ctx_.tool_reg.LoadToolsFromDisk(); lts != planning::CatalogStatus::OK) return fail(lts == planning::CatalogStatus::IO_ERROR ? IpcErrorCode::IO_ERROR : IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(lts));
-                planning::ToolEntry ex{}; if (ctx_.tool_reg.FindTool(tid, ex) == planning::CatalogStatus::OK) xyz = ex.tcp_xyz_mm;
+            std::array<double, 3> xyz{};
+            planning::ToolEntry ex{};
+            const auto lts = ctx_.tool_reg.LoadToolsFromDisk();
+            if (lts != planning::CatalogStatus::OK) {
+                return fail(lts == planning::CatalogStatus::IO_ERROR ? IpcErrorCode::IO_ERROR : IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(lts));
             }
+            const auto fts = ctx_.tool_reg.FindTool(tid, ex);
+            if (fts != planning::CatalogStatus::OK && fts != planning::CatalogStatus::NOT_FOUND) {
+                return fail(fts == planning::CatalogStatus::IO_ERROR ? IpcErrorCode::IO_ERROR : IpcErrorCode::PREFLIGHT_FAILED, planning::ToString(fts));
+            }
+            const bool found_base = (fts == planning::CatalogStatus::OK);
+            if (p.contains("preserved_tcp_xyz_mm")) { if (!ReqFiniteArr<3>(p, "preserved_tcp_xyz_mm", xyz) || std::hypot(xyz[0], std::hypot(xyz[1], xyz[2])) > kMaxCoordMm) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_preserved_tcp_xyz_mm"); }
+            else if (found_base) xyz = ex.tcp_xyz_mm;
+            else if (!proposal_only) xyz = ctx_.jobs.ActiveToolSnapshot().tcp_xyz_mm;
+            else return fail(IpcErrorCode::NOT_READY, "preserved_tcp_xyz_required_for_unknown_tool");
             planning::TcpOrientationAbcResult res{};
             if (const auto cs = planning::SolveTcpOrientationAbc2Point(ctx_.runner.Package(), xyz, qr, qx, qy, res, pol); cs != planning::CalibrationStatus::OK) return fail(MapCalibErr(cs), planning::ToString(cs));
+            if (proposal_only) {
+                const std::string base_sha = found_base ? planning::ComputeToolEntrySha256(ex) : std::string{};
+                nlohmann::json pp = {{"subject_id", tid}, {"frame_id", "base"}, {"translation_mm", res.preserved_tcp_xyz_mm}, {"rpy_rad", res.tcp_rpy_rad}, {"sample_count", 3ULL}};
+                if (found_base && base_sha.size() == 64u) pp["base_tool_sha256"] = base_sha;
+                std::string psha; if (!HashProposalJson(pp, psha)) return fail(IpcErrorCode::IO_ERROR, "proposal_hash_failed");
+                return ok_env("TCP_ABC_PROPOSAL", {{"persisted", false}, {"calibration_kind", "TCP_ABC_ORIENT"}, {"mount_frame", "flange"},
+                    {"proposal_id", "prop-abc-" + psha.substr(0u, 16u)}, {"proposal_content_sha256", psha}, {"proposal_payload", std::move(pp)},
+                    {"tcp_id", tid}, {"preserved_tcp_xyz_mm", res.preserved_tcp_xyz_mm}, {"tcp_rpy_rad", res.tcp_rpy_rad}, {"r_flange_tcp", res.r_flange_tcp},
+                    {"baseline_x_mm", res.baseline_x_mm}, {"baseline_y_mm", res.baseline_y_mm}, {"xy_angle_deg", res.xy_angle_deg},
+                    {"roundtrip_frobenius", res.roundtrip_frobenius}, {"base_tool_found", found_base}, {"base_tool_sha256", base_sha}});
+            }
             if (tid == ctx_.jobs.ActiveToolSnapshot().tcp_id && !planning::MatchesCertifiedSafetyTcp(res.preserved_tcp_xyz_mm, res.tcp_rpy_rad, sc))
                 return fail(IpcErrorCode::PREFLIGHT_FAILED, "cannot_overwrite_certified_active_tcp");
             const auto ts = ctx_.tool_reg.UpsertTool({tid, "base", "6D 2-point ABC calibrated TCP", res.preserved_tcp_xyz_mm, res.tcp_rpy_rad});
@@ -142,7 +184,8 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
             return ok_env("TCP_ORIENTATION_ABC_CALIBRATED", {{"tcp_id", tid}, {"preserved_tcp_xyz_mm", res.preserved_tcp_xyz_mm}, {"tcp_rpy_rad", res.tcp_rpy_rad}, {"r_flange_tcp", res.r_flange_tcp}, {"baseline_x_mm", res.baseline_x_mm}, {"baseline_y_mm", res.baseline_y_mm}, {"xy_angle_deg", res.xy_angle_deg}, {"roundtrip_frobenius", res.roundtrip_frobenius}, {"tool_revision", ctx_.tool_reg.Revision()}});
         }
 
-        if (req.type == "CALIBRATE_BASE_INDIRECT_4PT") {
+        if (req.type == "CALIBRATE_BASE_INDIRECT_4PT" || req.type == "SOLVE_BASE_4PT_PROPOSAL") {
+            const bool proposal_only = (req.type == "SOLVE_BASE_4PT_PROPOSAL");
             std::string fid; std::vector<std::array<double, 3>> cad_pts, tcp_pts; planning::BaseIndirectPolicy pol{};
             if (!ReqStr(p, "frame_id", fid) || !IsSafeIpcId(fid) || fid == "base" || !ReqArrSeq<3>(p, "cad_points_wp_mm", 4u, 64u, cad_pts) ||
                 !OptFinite(p, "max_error_mm", 1.5, pol.max_error_mm) || !OptFinite(p, "min_pairwise_distance_mm", 20.0, pol.min_pairwise_distance_mm))
@@ -162,6 +205,16 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
             }
             planning::BaseIndirectResult res{};
             if (const auto cs = planning::SolveBaseIndirectKabsch(fid, cad_pts, tcp_pts, res, pol); cs != planning::CalibrationStatus::OK) return fail(MapCalibErr(cs), planning::ToString(cs));
+            if (proposal_only) {
+                nlohmann::json pp = {{"subject_id", fid}, {"frame_id", "base"}, {"translation_mm", res.base_xyz_mm}, {"rpy_rad", res.base_rpy_rad},
+                                     {"rms_error_mm", res.rms_error_mm}, {"max_error_mm", res.max_error_mm}, {"sample_count", cad_pts.size()}};
+                std::string psha; if (!HashProposalJson(pp, psha)) return fail(IpcErrorCode::IO_ERROR, "proposal_hash_failed");
+                return ok_env("BASE_4PT_PROPOSAL", {{"persisted", false}, {"calibration_kind", "BASE_4PT"}, {"mount_frame", "flange"},
+                    {"proposal_id", "prop-b4-" + psha.substr(0u, 16u)}, {"proposal_content_sha256", psha}, {"proposal_payload", std::move(pp)},
+                    {"frame_id", fid}, {"parent_id", "base"}, {"transform_parent_to_frame", res.frame.transform_parent_to_frame},
+                    {"base_xyz_mm", res.base_xyz_mm}, {"base_rpy_rad", res.base_rpy_rad}, {"rms_error_mm", res.rms_error_mm},
+                    {"max_error_mm", res.max_error_mm}, {"condition_number", res.condition_number}});
+            }
             if (const auto fs = ctx_.frame_reg.UpsertFrame(res.frame); fs != planning::CalibrationStatus::OK) return fail(MapCalibErr(fs), planning::ToString(fs));
             if (scan != nullptr) scan->ClearObservedWorkpiecePose();
             if (!log_op("base_indirect_calibration_finished", "finish_base_indirect", fid, res.rms_error_mm)) return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed");
@@ -171,14 +224,16 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
                                                        {"max_error_mm", res.max_error_mm}, {"condition_number", res.condition_number}, {"frame_revision", ctx_.frame_reg.Revision()}});
         }
 
-        if (req.type == "CALIBRATE_HAND_EYE") {
-            if (sensor_calib_corrupt_) return fail(IpcErrorCode::IO_ERROR, "corrupt_sensor_calib_registry");
-            std::string sid; std::vector<std::array<double, 16>> b_seq, a_seq; std::vector<std::array<double, 6>> qs; planning::HandEyePolicy pol{}; bool sync_perc = !ctx_.perception_ep.empty();
-            if (!OptSafeStr(p, "sensor_id", "seam_laser_01", sid) || !ReqArrSeq<16>(p, "T_sensor_target_seq", 4u, 64u, b_seq) ||
-                !OptFinite(p, "max_rms_mm", 1.0, pol.max_rms_mm) || !OptFinite(p, "max_rot_residual_deg", 1.5, pol.max_rot_residual_deg) || !OptBool(p, "sync_to_perception", !ctx_.perception_ep.empty(), sync_perc))
+        if (req.type == "CALIBRATE_HAND_EYE" || req.type == "SOLVE_HAND_EYE_PROPOSAL") {
+            const bool proposal_only = (req.type == "SOLVE_HAND_EYE_PROPOSAL");
+            if (!proposal_only && sensor_calib_corrupt_) return fail(IpcErrorCode::IO_ERROR, "corrupt_sensor_calib_registry");
+            std::string sid, mframe = "flange"; std::vector<std::array<double, 16>> b_seq, a_seq; std::vector<std::array<double, 6>> qs; planning::HandEyePolicy pol{}; bool sync_perc = !proposal_only && !ctx_.perception_ep.empty();
+            if (!OptSafeStr(p, "sensor_id", "seam_laser_01", sid) || !OptSafeStr(p, "mount_frame", "flange", mframe) || !planning::IsSupportedMountFrame(mframe) ||
+                !ReqArrSeq<16>(p, "T_sensor_target_seq", 4u, 64u, b_seq) || !OptFinite(p, "max_rms_mm", 1.0, pol.max_rms_mm) ||
+                !OptFinite(p, "max_rot_residual_deg", 1.5, pol.max_rot_residual_deg) || (!proposal_only && !OptBool(p, "sync_to_perception", !ctx_.perception_ep.empty(), sync_perc)))
                 return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_hand_eye_args");
-            if (sync_perc && ctx_.perception_ep.empty()) return fail(IpcErrorCode::NOT_READY, "perception_endpoint_unconfigured");
-            planning::PersistedSensorCalib cal{}; planning::CalibrationStatus cs = planning::CalibrationStatus::INVALID_ARGUMENT;
+            if (!proposal_only && sync_perc && ctx_.perception_ep.empty()) return fail(IpcErrorCode::NOT_READY, "perception_endpoint_unconfigured");
+            planning::PersistedSensorCalib cal{}; cal.mount_frame = mframe; planning::CalibrationStatus cs = planning::CalibrationStatus::INVALID_ARGUMENT;
             if (p.contains("joint_samples_rad")) {
                 if (!ReqArrSeq<6>(p, "joint_samples_rad", b_seq.size(), b_seq.size(), qs)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_joint_samples_rad");
                 for (const auto& q : qs) if (!InQ6(ctx_.runner.Package().safety, q)) return fail(IpcErrorCode::INVALID_PAYLOAD, "q_out_of_limits");
@@ -187,6 +242,18 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
                 cs = planning::SolveHandEyeAxXb(sid, a_seq, b_seq, cal, pol);
             } else return fail(IpcErrorCode::INVALID_PAYLOAD, "missing_flange_or_joint_samples");
             if (cs != planning::CalibrationStatus::OK) return fail(MapCalibErr(cs), planning::ToString(cs));
+            if (proposal_only) {
+                const std::array<double, 3> xyz{cal.T_flange_sensor[3], cal.T_flange_sensor[7], cal.T_flange_sensor[11]};
+                const std::array<double, 3> rpy = Mat16ToRpyZyx(cal.T_flange_sensor);
+                nlohmann::json pp = {{"subject_id", cal.sensor_id}, {"frame_id", cal.mount_frame}, {"translation_mm", xyz}, {"rpy_rad", rpy},
+                                     {"rms_error_mm", cal.rms_residual_mm}, {"max_error_mm", cal.max_residual_mm}, {"sample_count", cal.sample_count}};
+                std::string psha; if (!HashProposalJson(pp, psha)) return fail(IpcErrorCode::IO_ERROR, "proposal_hash_failed");
+                return ok_env("HAND_EYE_PROPOSAL", {{"persisted", false}, {"calibration_kind", "HAND_EYE_AX_XB"}, {"mount_frame", cal.mount_frame},
+                    {"proposal_id", "prop-he-" + psha.substr(0u, 16u)}, {"proposal_content_sha256", psha}, {"proposal_payload", std::move(pp)},
+                    {"sensor_id", cal.sensor_id}, {"sample_count", cal.sample_count}, {"rms_residual_mm", cal.rms_residual_mm},
+                    {"max_residual_mm", cal.max_residual_mm}, {"max_rot_residual_deg", cal.max_rot_residual_deg},
+                    {"condition_number", cal.condition_number}, {"T_flange_sensor", cal.T_flange_sensor}});
+            }
             if (const auto ss = sensor_reg_.Save(cal); ss != planning::CalibrationStatus::OK) { sensor_calib_corrupt_ = true; return fail(MapCalibErr(ss), planning::ToString(ss)); }
             sensor_calib_ = cal; sensor_synced_to_perception_ = false;
             if (sync_perc) {
@@ -194,7 +261,7 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
                 if (!SyncSensorToPerception(cid, ts_ms, static_cast<int>(ctx_.perception_timeout_ms), se, sd)) return fail(se, sd);
             }
             if (!log_op("hand_eye_calibration_finished", "finish_hand_eye", sid, cal.rms_residual_mm)) return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed");
-            return ok_env("HAND_EYE_CALIBRATED", {{"sensor_id", cal.sensor_id}, {"revision", sensor_reg_.Revision()}, {"sample_count", cal.sample_count},
+            return ok_env("HAND_EYE_CALIBRATED", {{"sensor_id", cal.sensor_id}, {"mount_frame", cal.mount_frame}, {"revision", sensor_reg_.Revision()}, {"sample_count", cal.sample_count},
                                                   {"rms_residual_mm", cal.rms_residual_mm}, {"max_residual_mm", cal.max_residual_mm}, {"max_rot_residual_deg", cal.max_rot_residual_deg},
                                                   {"condition_number", cal.condition_number}, {"T_flange_sensor", cal.T_flange_sensor}, {"synced_to_perception", sensor_synced_to_perception_}});
         }
@@ -231,6 +298,9 @@ bool WorkcellPoseCalibCoordinator::TryInterceptCommand(const IpcEnvelope& req, c
                 return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_scene_or_fixture_obstacles");
             const auto t0 = std::chrono::steady_clock::now();
             auto rem_ms = [&]() { return static_cast<int>(ctx_.perception_timeout_ms) - static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()); };
+            if (sensor_calib_.calibrated && sensor_calib_.mount_frame != "flange") {
+                sensor_synced_to_perception_ = false; return fail(IpcErrorCode::PREFLIGHT_FAILED, "sensor_mount_frame_not_flange");
+            }
             if (sensor_calib_.calibrated && (!sensor_synced_to_perception_ || !ctx_.perception_online)) {
                 IpcErrorCode se = IpcErrorCode::NONE; std::string sd;
                 if (!SyncSensorToPerception(cid, ts_ms, rem_ms(), se, sd)) return fail(se, sd);

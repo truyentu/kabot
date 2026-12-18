@@ -119,6 +119,9 @@ bool ParseSensorRev(const std::string& fn, uint64_t& out_rev) noexcept {
     for (std::size_t i = 0; i < digits; ++i) { const char c = fn[kPL + i]; if (c < '0' || c > '9') return false; val = val * 10ULL + static_cast<uint64_t>(c - '0'); }
     return val > 0ULL && (out_rev = val, true);
 }
+bool IsValidSensorMountFrame(const std::string& mf) noexcept {
+    return mf == "flange" || mf == "world_fixed" || mf == "cell_frame";
+}
 }  // namespace
 
 CalibrationStatus SolveTcpOrientationAbc2Point(
@@ -213,7 +216,8 @@ CalibrationStatus SolveHandEyeAxXb(
     const std::string& sensor_id, const std::vector<std::array<double, 16>>& t_base_flange_seq,
     const std::vector<std::array<double, 16>>& t_sensor_target_seq, PersistedSensorCalib& out, const HandEyePolicy& policy) noexcept {
     try {
-        if (!IsSafeCatalogId(sensor_id) || t_base_flange_seq.size() != t_sensor_target_seq.size() || t_base_flange_seq.size() > 256u ||
+        if (!IsSafeCatalogId(sensor_id) || (!out.mount_frame.empty() && out.mount_frame != "flange") ||
+            t_base_flange_seq.size() != t_sensor_target_seq.size() || t_base_flange_seq.size() > 256u ||
             !Fin(policy.max_rms_mm) || policy.max_rms_mm <= 0.0 || policy.max_rms_mm > 50.0 || !Fin(policy.max_rot_residual_deg) ||
             policy.max_rot_residual_deg <= 0.0 || policy.max_rot_residual_deg > 30.0 || !Fin(policy.max_condition_number) ||
             policy.max_condition_number < 1.0 || policy.max_condition_number > 1000.0)
@@ -340,7 +344,7 @@ CalibrationStatus SensorCalibRegistry::LoadLatest(PersistedSensorCalib& out) {
         PersistedSensorCalib c{j["sensor_id"].get<std::string>(), j["mount_frame"].get<std::string>(), {}, j["rms_residual_mm"].get<double>(),
                                j["max_residual_mm"].get<double>(), j["max_rot_residual_deg"].get<double>(), j["condition_number"].get<double>(),
                                j["sample_count"].get<std::size_t>(), j["calibrated"].get<bool>()};
-        if (!IsSafeCatalogId(c.sensor_id) || c.mount_frame != "flange") return CalibrationStatus::PARSE_ERROR;
+        if (!IsSafeCatalogId(c.sensor_id) || !IsValidSensorMountFrame(c.mount_frame)) return CalibrationStatus::PARSE_ERROR;
         for (std::size_t i = 0; i < 16u; ++i) { if (!j["T_flange_sensor"][i].is_number()) return CalibrationStatus::PARSE_ERROR; c.T_flange_sensor[i] = CleanZero(j["T_flange_sensor"][i].get<double>()); }
         std::array<double, 16> inv{}; double err = 1.0;
         if (!Fin(c.rms_residual_mm) || c.rms_residual_mm < 0.0 || !Fin(c.max_residual_mm) || c.max_residual_mm < 0.0 ||
@@ -353,7 +357,7 @@ CalibrationStatus SensorCalibRegistry::LoadLatest(PersistedSensorCalib& out) {
 
 CalibrationStatus SensorCalibRegistry::Save(const PersistedSensorCalib& e) {
     std::array<double, 16> inv{}; double err = 1.0;
-    if (dir_.empty() || !IsSafeCatalogId(e.sensor_id) || e.mount_frame != "flange" || !Fin(e.rms_residual_mm) || e.rms_residual_mm < 0.0 ||
+    if (dir_.empty() || !IsSafeCatalogId(e.sensor_id) || !IsValidSensorMountFrame(e.mount_frame) || !Fin(e.rms_residual_mm) || e.rms_residual_mm < 0.0 ||
         !Fin(e.max_residual_mm) || e.max_residual_mm < 0.0 || !Fin(e.max_rot_residual_deg) || e.max_rot_residual_deg < 0.0 ||
         !Fin(e.condition_number) || e.condition_number < 0.0 || !Fin3({e.T_flange_sensor[3], e.T_flange_sensor[7], e.T_flange_sensor[11]}, 5000.0))
         return CalibrationStatus::INVALID_ARGUMENT;

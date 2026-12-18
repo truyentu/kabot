@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grc:ipc:stage-receipt:1.0",
+  "title": "StageReceipt v1.0 (Durable G-06 Stage Publication Receipt / QUERY_STAGE_RECEIPT)",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "U53": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "PosU53": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "Hex64": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "OptHex64": { "oneOf": [{ "$ref": "#/$defs/Hex64" }, { "type": "null" }] },
+    "Id128": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+    "BootId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$" },
+    "Slug64": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "UpperSnake64": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" },
+    "OptPath1024": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\u0000-\\u001f\\u007f]+$" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "ok",
+    "request_id",
+    "stage_receipt_id",
+    "staging_revision",
+    "controller_boot_id",
+    "producer_app_id",
+    "process_domain",
+    "job_id",
+    "job_hash",
+    "execution_manifest_sha256",
+    "binding_key_sha256",
+    "cell_context_sha256",
+    "cell_revision",
+    "calibration_revision",
+    "frame_revision",
+    "resolved_joint_path_digest",
+    "motion_plan_digest",
+    "receipt_status",
+    "job_state",
+    "execution_intent",
+    "hardware_validated",
+    "live_arc_execution_authorized"
+  ],
+  "dependentRequired": {
+    "display_mesh_manifest_sha256": ["stl_sha256"],
+    "stl_sha256": ["display_mesh_manifest_sha256"]
+  },
+  "properties": {
+    "schema": { "const": "robotcontroller.stage_receipt/1" },
+    "ok": { "const": true },
+    "request_id": { "$ref": "#/$defs/Id128" },
+    "stage_receipt_id": { "$ref": "#/$defs/Id128" },
+    "staging_revision": { "$ref": "#/$defs/PosU53" },
+    "controller_boot_id": { "$ref": "#/$defs/BootId" },
+    "producer_app_id": { "$ref": "#/$defs/Slug64" },
+    "process_domain": { "$ref": "#/$defs/Slug64" },
+    "job_id": { "$ref": "#/$defs/Id128" },
+    "job_hash": { "$ref": "#/$defs/Hex64" },
+    "content_hash": { "$ref": "#/$defs/Hex64" },
+    "execution_manifest_sha256": { "$ref": "#/$defs/Hex64" },
+    "binding_key_sha256": { "$ref": "#/$defs/Hex64" },
+    "cell_context_sha256": { "$ref": "#/$defs/Hex64" },
+    "cell_revision": { "$ref": "#/$defs/U53" },
+    "calibration_revision": { "$ref": "#/$defs/U53" },
+    "frame_revision": { "$ref": "#/$defs/U53" },
+    "resolved_joint_path_digest": { "$ref": "#/$defs/Hex64" },
+    "motion_plan_digest": { "$ref": "#/$defs/Hex64" },
+    "artifact_root": { "$ref": "#/$defs/OptPath1024" },
+    "artifact_set_sha256": { "$ref": "#/$defs/OptHex64" },
+    "frame_binding_sha256": { "$ref": "#/$defs/OptHex64" },
+    "display_mesh_manifest_sha256": { "$ref": "#/$defs/OptHex64" },
+    "stl_sha256": { "$ref": "#/$defs/OptHex64" },
+    "journal_chain_sha256": { "$ref": "#/$defs/Hex64" },
+    "committed_ts_ms": { "$ref": "#/$defs/U53" },
+    "total_segments": { "$ref": "#/$defs/U53" },
+    "weld_segments": { "$ref": "#/$defs/U53" },
+    "scan_revision": {
+      "oneOf": [{ "$ref": "#/$defs/Id128" }, { "$ref": "#/$defs/U53" }, { "type": "null" }]
+    },
+    "upstream_ik_checked": { "type": "boolean" },
+    "weave_ownership": {
+      "type": "string",
+      "enum": ["none", "upstream_preexpanded", "controller_parametric"]
+    },
+    "trajectory_contains_weave": { "type": "boolean" },
+    "detail": { "type": "string", "maxLength": 512, "pattern": "^[^\\u0000-\\u001f\\u007f]*$" },
+    "receipt_status": {
+      "type": "string",
+      "enum": ["COMMITTED", "COMMITTED_AUDIT_DEGRADED", "SUPERSEDED", "STALE"]
+    },
+    "job_state": { "$ref": "#/$defs/UpperSnake64" },
+    "execution_intent": { "const": "DRY_RUN" },
+    "hardware_validated": { "const": false },
+    "live_arc_execution_authorized": { "const": false }
+  },
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "required": ["display_mesh_manifest_sha256", "stl_sha256"],
+          "properties": {
+            "display_mesh_manifest_sha256": { "type": "string" },
+            "stl_sha256": { "type": "string" }
+          }
+        },
+        {
+          "properties": {
+            "display_mesh_manifest_sha256": { "type": "null" },
+            "stl_sha256": { "type": "null" }
+          }
+        }
+      ]
+    }
+  ]
+}

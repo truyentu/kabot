@@ -3,6 +3,7 @@
 #include "robotcontroller/adapters/WeldJobAdapter.hpp"
 #include "robotcontroller/dataplane/WeldProcessLogger.hpp"
 #include "robotcontroller/ipc/IpcEnvelope.hpp"
+#include "robotcontroller/ipc/StageTransactionStore.hpp"
 #include "robotcontroller/planning/CollisionPreflightChecker.hpp"
 #include "robotcontroller/welding/WeldProcessController.hpp"
 #include <cstdint>
@@ -32,11 +33,17 @@ public:
     dataplane::LogStatus FinalizeSessionReport(const std::string& session_id) noexcept;
     bool IsWeldFaultLatched() const noexcept { return weld_ctrl_.State() == welding::WeldState::FAULT_LATCHED; }
     bool HasImportedWeldJob() const noexcept { return has_imported_job_; }
+    bool HasTransactionalStage() const noexcept { return has_transactional_stage_; }
     bool IsD3LogFaulted() const noexcept { return d3_log_faulted_; }
     bool HasActiveBurstD3() const noexcept { return last_burst_d3_state_ != welding::WeldState::IDLE || last_burst_d3_arc_; }
     uint64_t LastD3LogTsNs() const noexcept { return last_d3_mono_ns_; }
     welding::WeldProcessController& ProcessController() noexcept { return weld_ctrl_; }
     const welding::WeldProcessController& ProcessController() const noexcept { return weld_ctrl_; }
+    StageTransactionStore& StageStore() noexcept { return stage_store_; }
+    const StageTransactionStore& StageStore() const noexcept { return stage_store_; }
+    void BindBootIdentity(const std::string& boot_id) noexcept;
+    void SyncDispatcherContext(const CellBindingTokens& tokens, uint64_t now_mono_ns) noexcept;
+    void InvalidateTransactionalStage(const char* reason) noexcept;
 
 private:
     uint64_t AdvanceWeldClockNs(uint64_t delta_ns = 1000000ULL) noexcept;
@@ -55,6 +62,10 @@ private:
     IpcWorkspaceConfig workspace_;
     dataplane::SessionEventLogger* logger_;
     welding::WeldProcessController weld_ctrl_;
+    StageTransactionStore stage_store_;
+    CellBindingTokens cell_tokens_{};
+    std::string bound_boot_id_, active_attempt_id_, active_stage_rcpt_id_;
+    uint64_t mono_now_ns_ = 0ULL, active_op_gen_ = 0ULL;
     std::unique_ptr<dataplane::WeldProcessLogger> d3_logger_;
     adapters::ConvertedWeldJob imported_job_{};
     std::string imported_raw_json_;
@@ -66,7 +77,7 @@ private:
     welding::WeldFaultCode last_pub_fault_ = welding::WeldFaultCode::NONE;
     std::string last_burst_recipe_id_, last_burst_program_id_;
     bool last_pub_arc_ = false, last_d3_arc_ = false, pub_dirty_ = false, report_written_ = false, d3_log_faulted_ = false;
-    bool has_imported_job_ = false, has_continuous_job_ = false, has_cont_scene_ = false;
+    bool has_imported_job_ = false, has_transactional_stage_ = false, has_continuous_job_ = false, has_cont_scene_ = false;
     bool active_weld_run_ = false, active_dry_run_ = false, manual_arc_active_ = false;
     bool manual_arc_inhibited_ = false, seam_end_dwell_ = false;
 };

@@ -46,8 +46,8 @@ bool StartsWithStudioPrefix(const std::string& cid) noexcept {
     }
     return true;
 }
-constexpr std::array<const char*, 7u> kClientKindNames{"UNSPECIFIED_LEGACY", "HMI_PENDANT", "HMI_KUKA",
-    "HMI_COBOT", "STUDIO_READONLY", "DIAGNOSTIC_READONLY", "TEACHING_PROPOSAL_ONLY"};
+constexpr std::array<const char*, 8u> kClientKindNames{"UNSPECIFIED_LEGACY", "HMI_PENDANT", "HMI_KUKA",
+    "HMI_COBOT", "STUDIO_READONLY", "DIAGNOSTIC_READONLY", "TEACHING_PROPOSAL_ONLY", "LOCAL_SIL_HARNESS"};
 bool ParseClientKindStr(const std::string& s, AuthorityClientKind& out) noexcept {
     if (s.empty()) { out = AuthorityClientKind::UNSPECIFIED_LEGACY; return true; }
     for (std::size_t i = 1u; i < kClientKindNames.size(); ++i)
@@ -61,7 +61,9 @@ bool IsActiveJobState(jobs::JobState s) noexcept {
 bool IsStudioSafeReadOnly(const std::string& t) noexcept {
     static constexpr const char* kList[] = {
         "PING", "HELLO", "GET_CONTROLLER_CAPABILITIES", "GET_CONTROL_AUTHORITY_STATE", "GET_STATUS",
-        "GET_JOINT_POSITIONS", "GET_ROBOT_CATALOG", "GET_ACTIVE_ROBOT", "GET_TOOL_LIST", "GET_STAGED_WELD_JOB"
+        "GET_JOINT_POSITIONS", "GET_ROBOT_CATALOG", "GET_ACTIVE_ROBOT", "GET_TOOL_LIST", "GET_STAGED_WELD_JOB",
+        "GET_ACTIVE_CELL_SNAPSHOT", "QUERY_STAGE_RECEIPT", "GET_STAGE_RECEIPT",
+        "QUERY_EXECUTION_RECEIPT", "GET_EXECUTION_RECEIPT", "QUERY_CALIBRATION_RECEIPT"
     };
     for (const char* x : kList) if (t == x) return true;
     return false;
@@ -167,9 +169,11 @@ bool ResolveRequestIdentity(const IpcEnvelope& req, ResolvedIdentity& out, std::
         out.token = !req.mastership_token.empty() ? req.mastership_token : pl_tok;
         if (!ParseClientKindStr(!req.client_kind.empty() ? req.client_kind : pl_kind, out.kind)) { out_detail = "unknown_client_kind"; return false; }
         if (out.kind == AuthorityClientKind::TEACHING_PROPOSAL_ONLY && !out.token.empty()) { out_detail = "teaching_mastership_token_forbidden"; return false; }
+        if (out.kind == AuthorityClientKind::LOCAL_SIL_HARNESS && !out.token.empty()) { out_detail = "local_sil_mastership_token_forbidden"; return false; }
         if (StartsWithStudioPrefix(req.correlation_id)) {
             if (out.kind == AuthorityClientKind::HMI_PENDANT || out.kind == AuthorityClientKind::HMI_KUKA ||
-                out.kind == AuthorityClientKind::HMI_COBOT || out.kind == AuthorityClientKind::TEACHING_PROPOSAL_ONLY) { out_detail = "studio_correlation_kind_mismatch"; return false; }
+                out.kind == AuthorityClientKind::HMI_COBOT || out.kind == AuthorityClientKind::TEACHING_PROPOSAL_ONLY ||
+                out.kind == AuthorityClientKind::LOCAL_SIL_HARNESS) { out_detail = "studio_correlation_kind_mismatch"; return false; }
             if (out.kind == AuthorityClientKind::UNSPECIFIED_LEGACY) out.kind = AuthorityClientKind::STUDIO_READONLY;
         }
         return true;
@@ -217,6 +221,7 @@ AuthorityCommandClass ClassifyAuthorityCommand(const std::string& type, const nl
         return AuthorityCommandClass::MASTERSHIP_CONTROL;
     if (IsStudioSafeReadOnly(type)) return AuthorityCommandClass::READ_ONLY_STUDIO_SAFE;
     if (IsHmiSafeReadOnly(type)) return AuthorityCommandClass::READ_ONLY_HMI_SAFE;
+    if (type == "STAGE_PREPARE") return AuthorityCommandClass::STUDIO_STAGING_PREPARE;
     if (type == "IMPORT_WELD_JOB" || type == "SET_WELD_RECIPE") return AuthorityCommandClass::STUDIO_STAGING_JOB_RECIPE;
     if (type == "SELECT_ROBOT_MODEL") return AuthorityCommandClass::STUDIO_STAGING_MODEL;
     return AuthorityCommandClass::MUTATOR;
@@ -357,10 +362,13 @@ bool ControlAuthorityManager::PreCheckAndHandle(const IpcEnvelope& req, const Co
     if (!ResolveRequestIdentity(req, id, id_err)) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, id_err);
     if (id.kind == AuthorityClientKind::TEACHING_PROPOSAL_ONLY)
         return IsTeachingProposalAllowedCommand(req.type) ? false : deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "teaching_command_not_allowed");
+    if (id.kind == AuthorityClientKind::LOCAL_SIL_HARNESS && !ctx.local_sil_authorized)
+        return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "local_sil_harness_not_authorized");
     if (req.type == "GET_CONTROL_AUTHORITY_STATE")
         return reply_ok("CONTROL_AUTHORITY_STATE", BuildAuthorityStatePayloadJson(CurrentUserRoleStr(ctx), CurrentOpModeStr(ctx)));
     const bool is_studio = (id.kind == AuthorityClientKind::STUDIO_READONLY);
     const bool is_diag = (id.kind == AuthorityClientKind::DIAGNOSTIC_READONLY);
+    const bool is_local_sil = (id.kind == AuthorityClientKind::LOCAL_SIL_HARNESS);
     auto verify_active_master = [&](const char* no_lease_detail) -> const char* {
         if (!lease_active_) return no_lease_detail;
         if (!ConstantTimeEqualsHex32(id.token, lease_token_)) return id.token.empty() ? "mastership_required" : "invalid_mastership_token";
@@ -369,7 +377,7 @@ bool ControlAuthorityManager::PreCheckAndHandle(const IpcEnvelope& req, const Co
     };
 
     if (req.type == "ACQUIRE_CONTROL_MASTERSHIP") {
-        if (is_studio || is_diag) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_cannot_acquire_mastership");
+        if (is_studio || is_diag || is_local_sil) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_cannot_acquire_mastership");
         if (id.client_id.empty()) return deny(IpcErrorCode::INVALID_PAYLOAD, "missing_client_id");
         uint32_t ttl_ms = policy_.default_ttl_ms;
         if (!ParseOptionalTtlMs(req.payload, policy_.default_ttl_ms, ttl_ms)) return deny(IpcErrorCode::INVALID_PAYLOAD, "invalid_lease_ttl_ms");
@@ -420,7 +428,7 @@ bool ControlAuthorityManager::PreCheckAndHandle(const IpcEnvelope& req, const Co
         });
     }
     if (req.type == "RENEW_CONTROL_MASTERSHIP") {
-        if (is_studio || is_diag) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_cannot_renew_mastership");
+        if (is_studio || is_diag || is_local_sil) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_cannot_renew_mastership");
         if (const char* err = verify_active_master("no_active_mastership_lease"); err != nullptr) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, err);
         uint32_t ttl_ms = lease_ttl_ms_;
         if (!ParseOptionalTtlMs(req.payload, lease_ttl_ms_, ttl_ms)) return deny(IpcErrorCode::INVALID_PAYLOAD, "invalid_lease_ttl_ms");
@@ -431,7 +439,7 @@ bool ControlAuthorityManager::PreCheckAndHandle(const IpcEnvelope& req, const Co
         });
     }
     if (req.type == "RELEASE_CONTROL_MASTERSHIP") {
-        if (is_studio || is_diag) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_cannot_release_mastership");
+        if (is_studio || is_diag || is_local_sil) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_cannot_release_mastership");
         if (const char* err = verify_active_master("no_active_mastership_lease"); err != nullptr) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, err);
         const std::string prev_client = lease_client_id_, prev_kind = ToString(lease_client_kind_);
         CutMotionAndResetRole(ctx, "mastership_released", ts_ms);
@@ -447,11 +455,38 @@ bool ControlAuthorityManager::PreCheckAndHandle(const IpcEnvelope& req, const Co
     const AuthorityCommandClass cls = ClassifyAuthorityCommand(req.type, req.payload);
     const bool strict = (policy_.mode == ControlAuthorityPolicyMode::STRICT_MASTERSHIP_REQUIRED);
     if (is_diag) return (cls == AuthorityCommandClass::READ_ONLY_STUDIO_SAFE) ? false : deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "diagnostic_readonly_denied");
-    if (is_studio) {
-        if (cls == AuthorityCommandClass::READ_ONLY_STUDIO_SAFE) return false;
-        if (cls == AuthorityCommandClass::STUDIO_STAGING_JOB_RECIPE) {
+    if (is_local_sil) {
+        if (cls == AuthorityCommandClass::READ_ONLY_STUDIO_SAFE ||
+            req.type == "GET_WAVE8_CELL_OPS_STATE" || req.type == "GET_WELD_STATE" || req.type == "GET_IO_STATE") return false;
+        if (cls == AuthorityCommandClass::STUDIO_STAGING_PREPARE) {
             const auto st = CheckCellIdleForStudioStaging(ctx);
             return (st == IpcErrorCode::NONE) ? false : deny(st, "studio_staging_requires_cell_idle");
+        }
+        if (req.type == "IMPORT_WELD_JOB" || req.type == "SET_WELD_RECIPE" || req.type == "WEAVE_CONFIG" ||
+            req.type == "SELECT_ROBOT_MODEL" || req.type == "START_HOMING" || req.type == "SET_OPERATION_MODE" ||
+            req.type == "ACKNOWLEDGE_SAFETY_FAULT") {
+            return lease_active_ ? deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "CONTROL_AUTHORITY_MASTERSHIP_HELD") : false;
+        }
+        if (req.type == "START_JOB") {
+            if (lease_active_) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "CONTROL_AUTHORITY_MASTERSHIP_HELD");
+            const bool t1_ok = req.payload.is_object() && req.payload.contains("allow_t1_dry_run") &&
+                               req.payload["allow_t1_dry_run"].is_boolean() && req.payload["allow_t1_dry_run"].get<bool>();
+            const bool bad_dr = req.payload.is_object() && req.payload.contains("dry_run") &&
+                                (!req.payload["dry_run"].is_boolean() || !req.payload["dry_run"].get<bool>());
+            return (t1_ok && !bad_dr) ? false : deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "local_sil_requires_dry_run");
+        }
+        return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "local_sil_command_not_allowed");
+    }
+    if (is_studio) {
+        if (cls == AuthorityCommandClass::READ_ONLY_STUDIO_SAFE) return false;
+        if (cls == AuthorityCommandClass::STUDIO_STAGING_PREPARE) {
+            const auto st = CheckCellIdleForStudioStaging(ctx);
+            return (st == IpcErrorCode::NONE) ? false : deny(st, "studio_staging_requires_cell_idle");
+        }
+        if (cls == AuthorityCommandClass::STUDIO_STAGING_JOB_RECIPE) {
+            const auto st = CheckCellIdleForStudioStaging(ctx);
+            if (st != IpcErrorCode::NONE) return deny(st, "studio_staging_requires_cell_idle");
+            return lease_active_ ? deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "CONTROL_AUTHORITY_MASTERSHIP_HELD") : false;
         }
         if (cls == AuthorityCommandClass::STUDIO_STAGING_MODEL) {
             if (lease_active_ || strict) return deny(IpcErrorCode::CONTROL_AUTHORITY_DENIED, "studio_select_model_blocked_under_mastership");

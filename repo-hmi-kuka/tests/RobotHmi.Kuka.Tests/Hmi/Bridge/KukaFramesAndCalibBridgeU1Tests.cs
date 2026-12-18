@@ -19,19 +19,17 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
     private sealed class StatefulCalibTransport : IHmiIpcTransport
     {
         private readonly InMemoryMockTransport _inner;
-        private readonly Dictionary<string, (string FrameId, string Desc, double[] Xyz, double[] Rpy)> _tools = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string FrameId, string Desc, double[] Xyz, double[] Rpy, bool OrientKnown, ulong ToolRev)> _tools = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (string ParentId, double[] Tf16)> _bases = new(StringComparer.Ordinal);
-        private ulong _toolRev = 1, _frameRev = 1;
-        private string _activeTcp = "welding_torch", _tcpCalId = "", _baseCalId = "";
-        private bool _tcpCalActive, _baseCalActive;
-        private readonly List<double[]> _tcpPts = [], _basePts = [];
+        private ulong _toolRev = 1, _frameRev = 1, _calRev = 0;
+        private string _activeTcp = "welding_torch", _calDigest = new string('0', 64);
+        private readonly string _bindingKey = new string('1', 64), _cellDigest = new string('2', 64);
 
         public List<(string Type, JsonObject? Payload)> Recorded { get; } = [];
         public MockFaultInjector Faults => _inner.Faults;
         public bool ForceNextSolveBadQuality { get; set; }
         public bool FailNextGetToolList { get; set; }
         public bool FailNextGetCalibState { get; set; }
-        public int FailRecordTcpAtCount { get; set; } = -1;
         public bool InjectBadParentAndNonOrthoFrames { get; set; }
         public int ActiveJointsOverride { get; set; } = 6;
         public bool ForceJobRunning { get; set; }
@@ -42,11 +40,15 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
         public StatefulCalibTransport(bool startHomed = true)
         {
             _inner = new InMemoryMockTransport(new MockServerOptions(StartHomed: startHomed, ActiveJoints: 6, ArmDof: 6, InitialTcpId: "welding_torch"));
-            _tools["welding_torch"] = ("base", "Welding Torch", [0, 0, 150], [0, 0, 0]);
-            _tools["tool_cal"] = ("base", "Spare Tool", [10, -5, 120], [0.1, -0.2, 0.3]);
+            _tools["welding_torch"] = ("base", "Welding Torch", [0, 0, 150], [0, 0, 0], true, 1UL);
+            _tools["tool_cal"] = ("base", "Spare Tool", [10, -5, 120], [0.1, -0.2, 0.3], true, 1UL);
             _bases["table_01"] = ("base", [1, 0, 0, 500, 0, 1, 0, 100, 0, 0, 1, 200, 0, 0, 0, 1]);
             _bases["table_02"] = ("base", [1, 0, 0, 800, 0, 1, 0, -50, 0, 0, 1, 300, 0, 0, 0, 1]);
         }
+        private static string Sha64(string s) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
+        private string ToolSha(string id, (string FrameId, string Desc, double[] Xyz, double[] Rpy, bool OrientKnown, ulong ToolRev) v) =>
+            Sha64($"{id}|{v.FrameId}|{v.Desc}|{string.Join(',', v.Xyz)}|{string.Join(',', v.Rpy)}|{v.OrientKnown}");
+        private string CatalogSha() => Sha64(string.Join(";", _tools.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}:{ToolSha(k.Key, k.Value)}")));
 
         public bool IsConnected => _inner.IsConnected;
         public void Connect(string repEndpoint, string pubEndpoint, int timeoutMs = 2000) => _inner.Connect(repEndpoint, pubEndpoint, timeoutMs);
@@ -88,17 +90,151 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
                 if (FailNextGetToolList) { FailNextGetToolList = false; return Err(cid, "IO_ERROR", "tool_catalog_io_fail"); }
                 var arr = new JsonArray();
                 foreach (var (id, v) in _tools)
-                    arr.Add(new JsonObject { ["tcp_id"] = id, ["frame_id"] = v.FrameId, ["description"] = v.Desc, ["tcp_xyz_mm"] = Arr(v.Xyz), ["tcp_rpy_rad"] = Arr(v.Rpy), ["is_active"] = id == _activeTcp, ["compatible_with_active_robot"] = true });
-                return Ok("TOOL_LIST", cid, new JsonObject { ["revision"] = _toolRev, ["active_tcp_id"] = _activeTcp, ["tools"] = arr });
+                    arr.Add(new JsonObject
+                    {
+                        ["tcp_id"] = id, ["frame_id"] = v.FrameId, ["description"] = v.Desc,
+                        ["tcp_xyz_mm"] = Arr(v.Xyz), ["tcp_rpy_rad"] = Arr(v.Rpy),
+                        ["is_active"] = id == _activeTcp, ["compatible_with_active_robot"] = true,
+                        ["tool_revision"] = v.ToolRev, ["tool_content_sha256"] = ToolSha(id, v), ["orientation_known"] = v.OrientKnown
+                    });
+                return Ok("TOOL_LIST", cid, new JsonObject { ["revision"] = _toolRev, ["content_sha256"] = CatalogSha(), ["binding_key_sha256"] = _bindingKey, ["active_tcp_id"] = _activeTcp, ["tools"] = arr });
             }
             if (type == "UPSERT_TOOL")
             {
+                if (payload?["expected_revision"] is JsonValue er && er.GetValue<ulong>() != _toolRev) return Err(cid, "PREFLIGHT_STALE", "REVISION_CONFLICT");
+                if (payload?["expected_content_sha256"] is JsonValue es && es.GetValue<string>() != CatalogSha()) return Err(cid, "PREFLIGHT_STALE", "REVISION_CONFLICT");
                 string id = payload!["tcp_id"]!.GetValue<string>();
                 string fid = payload["frame_id"]?.GetValue<string>() ?? "base";
                 string desc = payload["description"]?.GetValue<string>() ?? id;
-                _tools[id] = (fid, desc, ReadArr(payload["tcp_xyz_mm"]!.AsArray(), 3), ReadArr(payload["tcp_rpy_rad"]!.AsArray(), 3));
+                bool okOrient = payload["orientation_known"] is JsonValue ov ? ov.GetValue<bool>() : true;
+                ulong nextTRev = _tools.TryGetValue(id, out var prev) ? prev.ToolRev + 1UL : 1UL;
+                _tools[id] = (fid, desc, ReadArr(payload["tcp_xyz_mm"]!.AsArray(), 3), ReadArr(payload["tcp_rpy_rad"]!.AsArray(), 3), okOrient, nextTRev);
                 _toolRev++;
-                return Ok("TOOL_SAVED", cid, new JsonObject { ["tcp_id"] = id, ["revision"] = _toolRev });
+                return Ok("TOOL_SAVED", cid, new JsonObject { ["tcp_id"] = id, ["revision"] = _toolRev, ["tool_revision"] = nextTRev, ["content_sha256"] = CatalogSha(), ["tool_content_sha256"] = ToolSha(id, _tools[id]), ["idempotent_replay"] = false });
+            }
+            if (type == "GET_ACTIVE_CELL_SNAPSHOT")
+            {
+                return Ok("ACTIVE_CELL_SNAPSHOT", cid, new JsonObject
+                {
+                    ["schema"] = "robotcontroller.active_cell_snapshot/1", ["controller_boot_id"] = "boot-0123456789abcdef0123456789abcdef",
+                    ["telemetry_epoch"] = 1UL, ["staging_revision"] = 0UL, ["robot_config_revision"] = 1UL, ["cell_id"] = "cell_default", ["cell_revision"] = 1UL,
+                    ["cell_digest"] = _cellDigest, ["binding_key_sha256"] = _bindingKey, ["cell_context_sha256"] = new string('3', 64),
+                    ["robot_instance_id"] = "robot_0", ["active_model_id"] = "kuka_kr10r1420", ["motion_group_id"] = "arm_6r", ["active_tcp_id"] = _activeTcp,
+                    ["tool_catalog_revision"] = _toolRev, ["tool_catalog_sha256"] = CatalogSha(),
+                    ["calibration_revision"] = _calRev, ["calibration_digest"] = _calDigest,
+                    ["frame_revision"] = _frameRev, ["setup_revision"] = 1UL, ["maintenance_revision"] = 0UL,
+                    ["runner_state"] = "IDLE", ["mastership_active"] = false, ["hardware_validated"] = false, ["live_arc_execution_authorized"] = false
+                });
+            }
+            if (type == "SOLVE_TCP_XYZ_PROPOSAL")
+            {
+                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "DEGENERATE_POSES"); }
+                var qs = payload!["joint_samples_rad"]!.AsArray();
+                if (qs.Count < 4) return Err(cid, "PREFLIGHT_FAILED", "INSUFFICIENT_POINTS");
+                string tid = payload["tcp_id"]!.GetValue<string>();
+                double[] solved = [14.25, -7.5, 148.75];
+                var pp = new JsonObject { ["subject_id"] = tid, ["frame_id"] = "base", ["translation_mm"] = Arr(solved), ["rms_error_mm"] = 0.04, ["max_error_mm"] = 0.07, ["sample_count"] = (ulong)qs.Count };
+                string psha = Sha64(pp.ToJsonString());
+                return Ok("TCP_XYZ_PROPOSAL", cid, new JsonObject
+                {
+                    ["persisted"] = false, ["calibration_kind"] = "TCP_XYZ_4PT", ["mount_frame"] = "flange",
+                    ["proposal_id"] = "prop-xyz-" + psha[..16], ["proposal_content_sha256"] = psha, ["proposal_payload"] = pp,
+                    ["tcp_id"] = tid, ["tcp_xyz_mm"] = Arr(solved), ["rms_residual_mm"] = 0.04, ["max_residual_mm"] = 0.07, ["condition_number"] = 2.1,
+                    ["base_tool_found"] = _tools.ContainsKey(tid), ["orientation_known"] = false
+                });
+            }
+            if (type == "SOLVE_TCP_ABC_PROPOSAL")
+            {
+                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "ANGLE_TOO_SMALL"); }
+                string id = payload!["tcp_id"]!.GetValue<string>();
+                double[] xyz = payload["preserved_tcp_xyz_mm"] is JsonArray pa ? ReadArr(pa, 3) : _tools[id].Xyz;
+                double[] rpy = [HmiUnits.DegToRad(15.0), HmiUnits.DegToRad(-10.0), HmiUnits.DegToRad(30.0)];
+                var pp = new JsonObject { ["subject_id"] = id, ["frame_id"] = "base", ["translation_mm"] = Arr(xyz), ["rpy_rad"] = Arr(rpy), ["sample_count"] = 3UL };
+                string psha = Sha64(pp.ToJsonString());
+                return Ok("TCP_ABC_PROPOSAL", cid, new JsonObject
+                {
+                    ["persisted"] = false, ["calibration_kind"] = "TCP_ABC_ORIENT", ["mount_frame"] = "flange",
+                    ["proposal_id"] = "prop-abc-" + psha[..16], ["proposal_content_sha256"] = psha, ["proposal_payload"] = pp,
+                    ["tcp_id"] = id, ["preserved_tcp_xyz_mm"] = Arr(xyz), ["tcp_rpy_rad"] = Arr(rpy), ["baseline_x_mm"] = 45.0, ["baseline_y_mm"] = 42.0, ["xy_angle_deg"] = 88.5
+                });
+            }
+            if (type == "SOLVE_BASE_3PT_PROPOSAL")
+            {
+                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "DEGENERATE_POSES"); }
+                string fid = payload!["frame_id"]!.GetValue<string>();
+                var pts = payload["points_base_mm"]!.AsArray();
+                if (pts.Count != 3) return Err(cid, "PREFLIGHT_FAILED", "three_base_points_required");
+                var p0Arr = ReadArr(pts[0]!.AsArray(), 3); var p1Arr = ReadArr(pts[1]!.AsArray(), 3); var p2Arr = ReadArr(pts[2]!.AsArray(), 3);
+                var p0 = new Vec3d(p0Arr[0], p0Arr[1], p0Arr[2]);
+                var exRaw = new Vec3d(p1Arr[0], p1Arr[1], p1Arr[2]) - p0; var ex = exRaw * (1.0 / exRaw.Length);
+                var ezRaw = Vec3d.Cross(ex, new Vec3d(p2Arr[0], p2Arr[1], p2Arr[2]) - p0); var ez = ezRaw * (1.0 / ezRaw.Length);
+                var ey = Vec3d.Cross(ez, ex);
+                double[] tf16 = [ex.X, ey.X, ez.X, p0.X, ex.Y, ey.Y, ez.Y, p0.Y, ex.Z, ey.Z, ez.Z, p0.Z, 0, 0, 0, 1];
+                var r = new Mat3d(ex.X, ey.X, ez.X, ex.Y, ey.Y, ez.Y, ex.Z, ey.Z, ez.Z).ToRpy();
+                var pp = new JsonObject { ["subject_id"] = fid, ["frame_id"] = "base", ["translation_mm"] = Arr([p0.X, p0.Y, p0.Z]), ["rpy_rad"] = Arr([r.X, r.Y, r.Z]), ["sample_count"] = 3UL };
+                string psha = Sha64(pp.ToJsonString());
+                return Ok("BASE_3PT_PROPOSAL", cid, new JsonObject
+                {
+                    ["persisted"] = false, ["calibration_kind"] = "BASE_4PT", ["mount_frame"] = "flange",
+                    ["proposal_id"] = "prop-b3-" + psha[..16], ["proposal_content_sha256"] = psha, ["proposal_payload"] = pp,
+                    ["frame_id"] = fid, ["parent_id"] = "base", ["transform_parent_to_frame"] = Arr(tf16)
+                });
+            }
+            if (type == "SOLVE_BASE_4PT_PROPOSAL")
+            {
+                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "HIGH_RESIDUAL"); }
+                string fid = payload!["frame_id"]!.GetValue<string>();
+                double[] tf16 = [0, -1, 0, 620, 1, 0, 0, -120, 0, 0, 1, 410, 0, 0, 0, 1];
+                var r = new Mat3d(0, -1, 0, 1, 0, 0, 0, 0, 1).ToRpy();
+                var pp = new JsonObject { ["subject_id"] = fid, ["frame_id"] = "base", ["translation_mm"] = Arr([620, -120, 410]), ["rpy_rad"] = Arr([r.X, r.Y, r.Z]), ["sample_count"] = 4UL };
+                string psha = Sha64(pp.ToJsonString());
+                return Ok("BASE_4PT_PROPOSAL", cid, new JsonObject
+                {
+                    ["persisted"] = false, ["calibration_kind"] = "BASE_4PT", ["mount_frame"] = "flange",
+                    ["proposal_id"] = "prop-b4-" + psha[..16], ["proposal_content_sha256"] = psha, ["proposal_payload"] = pp,
+                    ["frame_id"] = fid, ["parent_id"] = "base", ["transform_parent_to_frame"] = Arr(tf16),
+                    ["rms_error_mm"] = 0.002, ["max_error_mm"] = 0.004, ["condition_number"] = 1.8
+                });
+            }
+            if (type == "PUBLISH_CALIBRATION_SET")
+            {
+                if (payload!["expected_revision"]!.GetValue<ulong>() != _calRev || payload["expected_content_sha256"]!.GetValue<string>() != _calDigest)
+                    return Err(cid, "PREFLIGHT_STALE", "REVISION_CONFLICT");
+                string kind = payload["calibration_kind"]!.GetValue<string>();
+                var pp = payload["proposal_payload"]!.AsObject();
+                string sid = pp["subject_id"]!.GetValue<string>();
+                double[] xyz = ReadArr(pp["translation_mm"]!.AsArray(), 3);
+                if (kind == "TCP_XYZ_4PT")
+                {
+                    (string FrameId, string Desc, double[] Xyz, double[] Rpy, bool OrientKnown, ulong ToolRev) prev =
+                        _tools.TryGetValue(sid, out var ex) ? ex : ("base", sid, [0, 0, 0], [0, 0, 0], false, 0UL);
+                    _tools[sid] = (prev.FrameId, prev.Desc, xyz, prev.Rpy, false, prev.ToolRev + 1UL);
+                    _toolRev++;
+                }
+                else if (kind == "TCP_ABC_ORIENT")
+                {
+                    double[] rpy = ReadArr(pp["rpy_rad"]!.AsArray(), 3);
+                    (string FrameId, string Desc, double[] Xyz, double[] Rpy, bool OrientKnown, ulong ToolRev) prev =
+                        _tools.TryGetValue(sid, out var ex) ? ex : ("base", sid, xyz, rpy, true, 0UL);
+                    _tools[sid] = (prev.FrameId, prev.Desc, xyz, rpy, true, prev.ToolRev + 1UL);
+                    _toolRev++;
+                }
+                else if (kind == "BASE_4PT")
+                {
+                    double[] rpy = ReadArr(pp["rpy_rad"]!.AsArray(), 3);
+                    var tf = RigidTransform3d.FromXyzRpy(new Vec3d(xyz[0], xyz[1], xyz[2]), new Vec3d(rpy[0], rpy[1], rpy[2]));
+                    double[] m = [tf.R.M00, tf.R.M01, tf.R.M02, tf.P.X, tf.R.M10, tf.R.M11, tf.R.M12, tf.P.Y, tf.R.M20, tf.R.M21, tf.R.M22, tf.P.Z, 0, 0, 0, 1];
+                    _bases[sid] = ("base", m);
+                    _frameRev++;
+                }
+                _calRev++;
+                _calDigest = Sha64($"{_calRev}|{kind}|{pp.ToJsonString()}");
+                return Ok("CALIBRATION_SET_PUBLISHED", cid, new JsonObject
+                {
+                    ["idempotent_replay"] = false, ["binding_key_sha256"] = _bindingKey, ["revision"] = _calRev,
+                    ["content_sha256"] = _calDigest, ["artifact_sha256"] = Sha64(pp.ToJsonString()),
+                    ["tool_catalog_revision"] = _toolRev, ["tool_catalog_sha256"] = CatalogSha()
+                });
             }
             if (type == "SELECT_ACTIVE_TOOL")
             {
@@ -119,71 +255,6 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
                     arr.Add(new JsonObject { ["frame_id"] = "bad_non_ortho", ["parent_id"] = "base", ["transform_parent_to_frame"] = Arr([2, 0, 0, 10, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) });
                 }
                 return Ok("CALIBRATION_STATE", cid, new JsonObject { ["configured"] = true, ["frame_revision"] = _frameRev, ["frames"] = arr });
-            }
-            if (type == "START_TCP_CALIBRATION")
-            {
-                _tcpCalId = payload!["tcp_id"]!.GetValue<string>(); _tcpPts.Clear(); _tcpCalActive = true;
-                return Ok("TCP_CALIBRATION_STARTED", cid, new JsonObject { ["tcp_id"] = _tcpCalId, ["points_recorded"] = 0 });
-            }
-            if (type == "RECORD_CALIBRATION_POINT")
-            {
-                if (!_tcpCalActive) return Err(cid, "NOT_READY", "tcp_calibration_not_started");
-                if (FailRecordTcpAtCount >= 0 && _tcpPts.Count == FailRecordTcpAtCount) { FailRecordTcpAtCount = -1; return Err(cid, "IO_ERROR", "simulated_replay_failure"); }
-                double[] q = payload?["q_rad"] is JsonArray qa ? ReadArr(qa, 6) : [.. LiveQ6];
-                _tcpPts.Add(q);
-                return Ok("CALIBRATION_POINT_RECORDED", cid, new JsonObject { ["tcp_id"] = _tcpCalId, ["points_recorded"] = _tcpPts.Count });
-            }
-            if (type == "FINISH_CALIBRATION")
-            {
-                if (!_tcpCalActive) return Err(cid, "NOT_READY", "tcp_calibration_not_started");
-                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "DEGENERATE_POSES"); }
-                if (_tcpPts.Count < 4) return Err(cid, "PREFLIGHT_FAILED", "INSUFFICIENT_POINTS");
-                double[] solved = [14.25, -7.5, 148.75];
-                _tools[_tcpCalId] = ("base", "SVD 4-pt+ calibrated TCP", solved, _tools[_activeTcp].Rpy);
-                _toolRev++; _tcpCalActive = false;
-                return Ok("TCP_CALIBRATION_FINISHED", cid, new JsonObject { ["tcp_id"] = _tcpCalId, ["tcp_xyz_mm"] = Arr(solved), ["rms_residual_mm"] = 0.04, ["max_residual_mm"] = 0.07, ["condition_number"] = 2.1, ["tool_revision"] = _toolRev });
-            }
-            if (type == "CALIBRATE_TCP_ORIENTATION_ABC")
-            {
-                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "ANGLE_TOO_SMALL"); }
-                string id = payload!["tcp_id"]!.GetValue<string>();
-                double[] xyz = payload["preserved_tcp_xyz_mm"] is JsonArray pa ? ReadArr(pa, 3) : _tools[id].Xyz;
-                double[] rpy = [HmiUnits.DegToRad(15.0), HmiUnits.DegToRad(-10.0), HmiUnits.DegToRad(30.0)];
-                _tools[id] = ("base", "6D 2-point ABC calibrated TCP", xyz, rpy); _toolRev++;
-                return Ok("TCP_ORIENTATION_ABC_CALIBRATED", cid, new JsonObject { ["tcp_id"] = id, ["preserved_tcp_xyz_mm"] = Arr(xyz), ["tcp_rpy_rad"] = Arr(rpy), ["baseline_x_mm"] = 45.0, ["baseline_y_mm"] = 42.0, ["xy_angle_deg"] = 88.5, ["tool_revision"] = _toolRev });
-            }
-            if (type == "START_BASE_CALIBRATION")
-            {
-                _baseCalId = payload!["frame_id"]!.GetValue<string>(); _basePts.Clear(); _baseCalActive = true;
-                return Ok("BASE_CALIBRATION_STARTED", cid, new JsonObject { ["frame_id"] = _baseCalId, ["points_recorded"] = 0 });
-            }
-            if (type == "RECORD_BASE_POINT")
-            {
-                if (!_baseCalActive) return Err(cid, "NOT_READY", "base_calibration_not_started");
-                double[] pt = payload?["point_base_mm"] is JsonArray pa ? ReadArr(pa, 3) : [.. LiveTcpXyz];
-                _basePts.Add(pt);
-                return Ok("BASE_POINT_RECORDED", cid, new JsonObject { ["frame_id"] = _baseCalId, ["points_recorded"] = _basePts.Count, ["point_base_mm"] = Arr(pt) });
-            }
-            if (type == "FINISH_BASE_CALIBRATION")
-            {
-                if (!_baseCalActive) return Err(cid, "NOT_READY", "base_calibration_not_started");
-                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "DEGENERATE_POSES"); }
-                if (_basePts.Count != 3) return Err(cid, "PREFLIGHT_FAILED", "three_base_points_required");
-                var p0 = new Vec3d(_basePts[0][0], _basePts[0][1], _basePts[0][2]);
-                var exRaw = new Vec3d(_basePts[1][0], _basePts[1][1], _basePts[1][2]) - p0; var ex = exRaw * (1.0 / exRaw.Length);
-                var ezRaw = Vec3d.Cross(ex, new Vec3d(_basePts[2][0], _basePts[2][1], _basePts[2][2]) - p0); var ez = ezRaw * (1.0 / ezRaw.Length);
-                var ey = Vec3d.Cross(ez, ex);
-                double[] tf16 = [ex.X, ey.X, ez.X, p0.X, ex.Y, ey.Y, ez.Y, p0.Y, ex.Z, ey.Z, ez.Z, p0.Z, 0, 0, 0, 1];
-                _bases[_baseCalId] = ("base", tf16); _frameRev++; _baseCalActive = false;
-                return Ok("BASE_CALIBRATION_FINISHED", cid, new JsonObject { ["frame_id"] = _baseCalId, ["parent_id"] = "base", ["transform_parent_to_frame"] = Arr(tf16), ["frame_revision"] = _frameRev });
-            }
-            if (type == "CALIBRATE_BASE_INDIRECT_4PT")
-            {
-                if (ForceNextSolveBadQuality) { ForceNextSolveBadQuality = false; return Err(cid, "PREFLIGHT_FAILED", "HIGH_RESIDUAL"); }
-                string fid = payload!["frame_id"]!.GetValue<string>();
-                double[] tf16 = [0, -1, 0, 620, 1, 0, 0, -120, 0, 0, 1, 410, 0, 0, 0, 1];
-                _bases[fid] = ("base", tf16); _frameRev++;
-                return Ok("BASE_INDIRECT_CALIBRATED", cid, new JsonObject { ["frame_id"] = fid, ["parent_id"] = "base", ["transform_parent_to_frame"] = Arr(tf16), ["rms_error_mm"] = 0.002, ["max_error_mm"] = 0.004, ["condition_number"] = 1.8, ["frame_revision"] = _frameRev });
             }
             return _inner.SendRequest(type, cid, payload, timeoutMs);
         }
@@ -368,18 +439,21 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
         Assert.False(vm.CanUse);
         Assert.Equal("TOOL_ABC_UNKNOWN", (await adapter.SendHmiRequestAsync("HMI_SIM", new { op = "FRAME_USE", kind = "tool", id = "tool_cal" }))!.Payload.GetProperty("error").GetString());
 
-        // 3) CAL_CANCEL after CAL_SOLVE restores exact PreSessionRevision
+        // 3) 06-E R3-D2: CAL_CANCEL after CAL_SOLVE performs 0 daemon mutations (rolled_back=false, persisted=false, 0 UPSERT_TOOL/PUBLISH writes!)
         string revBeforeCancel = vm.Selected.Revision;
+        int writesBeforeCancel = tr.Recorded.Count(r => r.Type is "UPSERT_TOOL" or "PUBLISH_CALIBRATION_SET");
         var beginRb = await session.Runtime.SendAsync("CAL_BEGIN", new() { ["kind"] = "tool", ["id"] = "tool_cal", ["expected_revision"] = revBeforeCancel });
         string tokRb = beginRb.GetProperty("token").GetString()!;
         for (int i = 0; i < 4; i++)
             await session.Runtime.SendAsync("CAL_CAPTURE", new() { ["token"] = tokRb, ["index"] = i, ["q_rad"] = new[] { 0.1 * i, -0.3, 0.5, 0.2 * i, -0.7, 0.0 } });
         await session.Runtime.SendAsync("CAL_SOLVE", new() { ["token"] = tokRb });
         var cancelRes = await session.Runtime.SendAsync("CAL_CANCEL", new() { ["token"] = tokRb });
-        Assert.True(cancelRes.GetProperty("rolled_back").GetBoolean());
+        Assert.False(cancelRes.GetProperty("rolled_back").GetBoolean());
+        Assert.False(cancelRes.GetProperty("persisted").GetBoolean());
+        Assert.Equal(writesBeforeCancel, tr.Recorded.Count(r => r.Type is "UPSERT_TOOL" or "PUBLISH_CALIBRATION_SET"));
         Assert.Equal(revBeforeCancel, vm.Selected!.Revision);
 
-        // 4) CAL_BEGIN replacing SolvedPendingSave session checks CAS against PreSessionTool and rolls back cleanly before capturing preTool
+        // 4) CAL_BEGIN replacing SolvedPendingSave session checks CAS and discards local draft without daemon mutation; local CAL_RETAKE truncates cleanly
         var bRep1 = await session.Runtime.SendAsync("CAL_BEGIN", new() { ["kind"] = "tool", ["id"] = "tool_cal", ["expected_revision"] = revBeforeCancel });
         string tokRep1 = bRep1.GetProperty("token").GetString()!;
         for (int i = 0; i < 4; i++)
@@ -388,14 +462,12 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
         var bRep2 = await session.Runtime.SendAsync("CAL_BEGIN", new() { ["kind"] = "tool", ["id"] = "tool_cal", ["expected_revision"] = revBeforeCancel });
         string tokRep2 = bRep2.GetProperty("token").GetString()!;
         Assert.NotEqual(tokRep1, tokRep2);
-        // Simulate mid-replay failure during CAL_RETAKE: bridge Samples.Count must match daemon's replayed count (1)!
         for (int i = 0; i < 3; i++)
             await session.Runtime.SendAsync("CAL_CAPTURE", new() { ["token"] = tokRep2, ["index"] = i, ["q_rad"] = new[] { 0.1 * i, -0.3, 0.5, 0.2 * i, -0.7, 0.0 } });
-        tr.FailRecordTcpAtCount = 1;
-        var retFail = await adapter.SendHmiRequestAsync("HMI_SIM", new { op = "CAL_RETAKE", token = tokRep2, index = 2 });
-        Assert.False(retFail!.Payload.GetProperty("success").GetBoolean());
+        var retOk = await session.Runtime.SendAsync("CAL_RETAKE", new() { ["token"] = tokRep2, ["index"] = 2 });
+        Assert.Equal(2, retOk.GetProperty("count").GetInt32());
         await session.Runtime.SyncAsync();
-        Assert.Equal(1, session.Runtime.Facts!.Value.GetProperty("calibration").GetProperty("samples").GetArrayLength());
+        Assert.Equal(2, session.Runtime.Facts!.Value.GetProperty("calibration").GetProperty("samples").GetArrayLength());
         await session.Runtime.SendAsync("CAL_CANCEL", new() { ["token"] = tokRep2 });
 
         // 5) Base 3-point + Back -> Next + Save + UseAsync
@@ -678,6 +750,7 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
             await session.ConnectAsync();
             Assert.True(adapter.Client.SendRaw("START_HOMING", new JsonObject { ["speed_scale"] = 0.25 }, 2000).IsOk);
             await WaitHomedIdleAsync(adapter);
+            Assert.True(await adapter.AcquireMastershipAsync());
             await session.Runtime.SyncAsync();
             Assert.True(session.Runtime.Fresh);
 
@@ -725,13 +798,14 @@ public sealed class KukaFramesAndCalibBridgeU1Tests
             AssertHex64(svXyz.GetProperty("revision").GetString());
             Assert.Equal("TOOL_ABC_UNKNOWN", (await adapter.SendHmiRequestAsync("HMI_SIM", new { op = "FRAME_USE", kind = "tool", id = "tool_u1_xyz4" }))!.Payload.GetProperty("error").GetString());
 
-            // 4) Live CAL_CANCEL after CAL_SOLVE on existing tool_u1_sec restores exact PreSessionRevision on daemon
+            // 4) Live 06-E R3-D2: CAL_CANCEL after CAL_SOLVE performs 0 daemon mutations (rolled_back=false, exact PreSessionRevision intact)
             var bCancel = await session.Runtime.SendAsync("CAL_BEGIN", new() { ["kind"] = "tool", ["method"] = "XYZ_4PT", ["id"] = "tool_u1_sec", ["expected_revision"] = secRev });
             string tCancel = bCancel.GetProperty("token").GetString()!;
             for (int i = 0; i < 4; i++) await session.Runtime.SendAsync("CAL_CAPTURE", new() { ["token"] = tCancel, ["index"] = i, ["q_rad"] = wristPoses[i] });
             await session.Runtime.SendAsync("CAL_SOLVE", new() { ["token"] = tCancel });
             var cancelLive = await session.Runtime.SendAsync("CAL_CANCEL", new() { ["token"] = tCancel });
-            Assert.True(cancelLive.GetProperty("rolled_back").GetBoolean());
+            Assert.False(cancelLive.GetProperty("rolled_back").GetBoolean());
+            Assert.False(cancelLive.GetProperty("persisted").GetBoolean());
             string secRevAfterCancel = session.Runtime.Facts!.Value.GetProperty("tools").EnumerateArray().First(t => t.GetProperty("id").GetString() == "tool_u1_sec").GetProperty("revision").GetString()!;
             Assert.Equal(secRev, secRevAfterCancel);
 

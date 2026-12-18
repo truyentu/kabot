@@ -1,0 +1,62 @@
+{
+  "contract": "robotcontroller.cell_package/1",
+  "version": "1.0.0-local-candidate",
+  "normative_precedence": "DA-07-03 (T_joint_from_child optional default Identity; models[] provenance-only; nullable positive jerk; schema vs schema_id)",
+  "fingerprint_domains": {
+    "cell_package": "robotcontroller.cell_package/1",
+    "kinematic_graph": "robotcontroller.kinematic-graph/1",
+    "visual_assets": "robotcontroller.visual-assets/1",
+    "collision_assets": "robotcontroller.collision-assets/1",
+    "binding_key": "robotcontroller.binding-key/1",
+    "axis_projection": "robotcontroller.axis-projection/1"
+  },
+  "canonicalization": {
+    "translation_quantum_mm": 1e-6,
+    "rotation_quantum": 1e-12,
+    "rounding": "half_to_even",
+    "quaternion_hemisphere_order": ["w", "x", "y", "z"],
+    "normalize_negative_zero": true
+  },
+  "semantic_rules": [
+    { "id": "CELL-001", "code": "INVALID_JSON", "severity": "ERROR", "summary": "Strict UTF-8 JSON; reject duplicate keys, NaN, Infinity, and numbers outside +/-2^53." },
+    { "id": "CELL-002", "code": "DUPLICATE_ID", "severity": "ERROR", "summary": "Every collection has unique IDs; each model_id resolves to a single digest." },
+    { "id": "CELL-003", "code": "INVALID_REFERENCE", "severity": "ERROR", "summary": "All cross-references exist and match required entity kind." },
+    { "id": "CELL-004", "code": "INVALID_ROOT", "severity": "ERROR", "summary": "Exactly one world root frame with owner=null and zero incoming edges." },
+    { "id": "CELL-005", "code": "MULTIPLE_PARENTS", "severity": "ERROR", "summary": "Every non-root frame has exactly one incoming transform edge." },
+    { "id": "CELL-006", "code": "CYCLE_OR_ORPHAN", "severity": "ERROR", "summary": "Every frame is reachable from world with zero transform cycles." },
+    { "id": "CELL-007", "code": "INVALID_JOINT_GRAPH", "severity": "ERROR", "summary": "Each joint owns exactly one edge; fixed joints cannot be mapped to controller slots or motion chains." },
+    { "id": "CELL-008", "code": "INVALID_ROTATION", "severity": "ERROR", "summary": "All edge and geometry quaternions are finite, unit-norm (tol 1e-6), and canonical hemisphere sign." },
+    { "id": "CELL-009", "code": "INVALID_AXIS", "severity": "ERROR", "summary": "Motion joint axis is finite, non-zero, unit-norm (tol 1e-6), with sign in {-1, +1}." },
+    { "id": "CELL-010", "code": "INVALID_LIMITS", "severity": "ERROR", "summary": "min < max, min <= home <= max, velocity > 0, acceleration > 0, and jerk is null or > 0." },
+    { "id": "CELL-011", "code": "UNIT_MISMATCH", "severity": "ERROR", "summary": "Revolute uses rad/rad; prismatic uses mm/m wire_unit; never mix coordinate suffixes." },
+    { "id": "CELL-012", "code": "INVALID_POSITIONER", "severity": "ERROR", "summary": "RZ has 1 Z-axis revolute joint; RYRZ has 2 ordered Y then Z revolute joints in local frames." },
+    { "id": "CELL-013", "code": "INVALID_BRANCH", "severity": "ERROR", "summary": "Track joints equal all moving ancestors of robot root; arm joints equal moving joints from root to flange; positioner joints equal all moving ancestors of workpiece_mount_frame; no orphan moving joints in graph." },
+    { "id": "CELL-014", "code": "CHAIN_ORDER_MISMATCH", "severity": "ERROR", "summary": "arm_joint_ids, track_joint_ids, and positioner joint_ids match root-to-leaf graph order." },
+    { "id": "CELL-015", "code": "INVALID_SHARED_JOINT", "severity": "ERROR", "summary": "shared_joint_ids contains only physical joints actually referenced by >= 2 motion groups." },
+    { "id": "CELL-016", "code": "INVALID_SLOT_MAP", "severity": "ERROR", "summary": "Controller bindings are non-empty and form an exact ordered 1-to-1 bijection matching each group's arm||track||positioner joint order with contiguous 0..N-1 slots." },
+    { "id": "CELL-017", "code": "UNSUPPORTED_DOF", "severity": "WARNING", "summary": "ADR-009 bounds: arm 3..7, track 0..3, external 0..5, total 3..11 per controller projection." },
+    { "id": "CELL-018", "code": "SENSOR_MOUNT_MISMATCH", "severity": "ERROR", "summary": "eye_in_hand mounts on a robot flange/tool branch; eye_to_hand mounts outside robot moving arm branch." },
+    { "id": "CELL-019", "code": "CALIBRATION_BINDING_MISMATCH", "severity": "ERROR", "summary": "Calibration subjects and binding_keys match valid entities and physical binding hashes." },
+    { "id": "CELL-020", "code": "ASSET_INTEGRITY_ERROR", "severity": "ERROR", "summary": "Referenced asset paths are confined relative POSIX paths without traversal/reparse and match SHA-256." },
+    { "id": "CELL-021", "code": "COLLISION_GEOMETRY_INCOMPLETE", "severity": "WARNING", "summary": "Collision geometry coverage required for Tier 4+ operations." },
+    { "id": "CELL-022", "code": "CELL_DIGEST_MISMATCH", "severity": "ERROR", "summary": "content_sha256 equals canonical weldstudio.fp/1 digest under domain robotcontroller.cell_package/1." }
+  ],
+  "capability_tiers": [
+    "SCHEMA_VALID",
+    "RENDERABLE",
+    "KINEMATICALLY_SUPPORTED",
+    "COLLISION_CHECKABLE",
+    "PLANNABLE",
+    "STAGEABLE",
+    "EXECUTION_AUTHORIZED"
+  ],
+  "capability_states": ["SUPPORTED", "UNSUPPORTED", "UNKNOWN", "STALE"],
+  "r1_policy": {
+    "fixed_6r_plannable": true,
+    "external_axis_plannable": false,
+    "dual_robot_plannable": false,
+    "external_and_dual_allowed_operation": "EVALUATE_STATIC_SNAPSHOT",
+    "execution_authorized_allowed": false,
+    "jerk_missing_code": "JERK_LIMITS_MISSING"
+  }
+}

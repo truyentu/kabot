@@ -3,6 +3,7 @@
 #include "robotcontroller/ipc/ControlAuthorityManager.hpp"
 #include "robotcontroller/ipc/ControllerCapabilities.hpp"
 #include "robotcontroller/jobs/JobManager.hpp"
+#include "robotcontroller/planning/CalibrationSetRegistry.hpp"
 #include "robotcontroller/planning/ToolCatalogRegistry.hpp"
 #include <nlohmann/json.hpp>
 #include <cstddef>
@@ -64,19 +65,22 @@ public:
     bool ConsumeHomingStateChanged(jobs::RunnerState prev_runner) noexcept;
     int64_t NextMonotonicMs() noexcept;
     void SetWeldCoordinator(WeldWorkflowCoordinator* weld) noexcept { weld_ = weld; emit_weld_pub_ = false; }
-    void SetScanCoordinator(ScanToWeldCoordinator* scan) noexcept { scan_ = scan; }
+    void SetScanCoordinator(ScanToWeldCoordinator* scan) noexcept;
     void SetFlywheelCoordinator(FlywheelIpcCoordinator* fw) noexcept { flywheel_ = fw; }
-    void SetCellContext(CellSharedContext* ctx) noexcept { cell_ctx_ = ctx; }
-    void SetBackendDescriptor(BackendDescriptor desc) noexcept { backend_desc_ = NormalizeBackendDescriptor(desc); }
-    BackendDescriptor Backend() const noexcept { return backend_desc_; }
+    void SetCellContext(CellSharedContext* ctx) noexcept;
+    void SetBackendDescriptor(BackendDescriptor desc) noexcept; BackendDescriptor Backend() const noexcept { return backend_desc_; }
     void SetControlAuthorityPolicy(ControlAuthorityPolicy policy) noexcept { authority_.SetPolicy(policy); }
-    ControlAuthorityManager& ControlAuthority() noexcept { return authority_; }
-    const ControlAuthorityManager& ControlAuthority() const noexcept { return authority_; }
+    ControlAuthorityManager& ControlAuthority() noexcept { return authority_; } const ControlAuthorityManager& ControlAuthority() const noexcept { return authority_; }
     bool CheckMastershipExpiry(bool* out_audit_ok = nullptr) noexcept;
     const char* ConsumeAuthorityPubBroadcastPrefix() noexcept { return authority_.ConsumePubBroadcastPrefix(); }
     void ArmNextStatusAsWeldStatePub(bool arm = true) noexcept { emit_weld_pub_ = arm; }
-    jobs::MotionSimRunner& Runner() noexcept { return runner_; }
-    jobs::JobManager& Jobs() noexcept { return jobs_; }
+    IpcEnvelope BuildWeldStatePubEnvelope(const std::string& correlation_id) noexcept;
+    uint64_t NowMonotonicNs() const noexcept; const std::string& ControllerBootId() const noexcept { return controller_boot_id_; }
+    uint64_t TelemetryEpoch() const noexcept { return telemetry_epoch_; } uint64_t RobotConfigRevision() const noexcept { return robot_config_rev_; }
+    uint64_t CellRevision() const noexcept { return cell_rev_; } std::string ComputeCellContextSha256() const noexcept;
+    void BumpTelemetryAndCellRevision(bool bump_robot_cfg = false) noexcept;
+    bool StampTelemetryPayload(nlohmann::json& payload, uint64_t topic_seq, uint64_t sample_ts_ns) const noexcept;
+    jobs::MotionSimRunner& Runner() noexcept { return runner_; } jobs::JobManager& Jobs() noexcept { return jobs_; }
     bool HasActiveModel() const noexcept { return runner_.IsConfigured() && !active_model_id_.empty(); }
 private:
     std::string HandleIngress(std::string_view raw_json, const TeachingPeerIdentity* peer);
@@ -85,12 +89,11 @@ private:
     IpcEnvelope MakeErrorEnvelope(const std::string& corr_id, IpcErrorCode code, const std::string& detail);
     bool AuditUiEvent(const std::string& type, const std::string& corr_id, bool accepted, const std::string& detail);
     jobs::MotionSimRunner& runner_; jobs::JobManager& jobs_; IpcWorkspaceConfig workspace_;
-    planning::ToolCatalogRegistry catalog_; dataplane::SessionEventLogger* logger_;
-    const HmiSessionVerifierFn hmi_verifier_{};
-    WeldWorkflowCoordinator* weld_ = nullptr; ScanToWeldCoordinator* scan_ = nullptr;
-    FlywheelIpcCoordinator* flywheel_ = nullptr; CellSharedContext* cell_ctx_ = nullptr;
-    BackendDescriptor backend_desc_{}; ControlAuthorityManager authority_{};
-    std::string active_model_id_; int64_t last_ts_ms_ = 0;
-    bool pub_homed_tracked_ = false, last_pub_homed_ = false, emit_weld_pub_ = false;
+    planning::ToolCatalogRegistry catalog_; planning::CalibrationSetRegistry calib_set_; dataplane::SessionEventLogger* logger_; const HmiSessionVerifierFn hmi_verifier_{};
+    WeldWorkflowCoordinator* weld_ = nullptr; ScanToWeldCoordinator* scan_ = nullptr; FlywheelIpcCoordinator* flywheel_ = nullptr; CellSharedContext* cell_ctx_ = nullptr;
+    BackendDescriptor backend_desc_{}; ControlAuthorityManager authority_{}; std::string active_model_id_, controller_boot_id_;
+    mutable std::string cached_cell_ctx_sha256_; mutable uint64_t cached_tool_rev_ = 0ULL, cached_frame_rev_ = 0ULL, cached_calib_rev_ = 0ULL; mutable bool cell_ctx_dirty_ = true, cached_cfgd_ = false;
+    uint64_t telemetry_epoch_ = 1ULL, robot_config_rev_ = 0ULL, cell_rev_ = 1ULL, last_tool_rev_ = 0ULL, last_frame_rev_ = 0ULL;
+    int64_t last_ts_ms_ = 0; bool pub_homed_tracked_ = false, last_pub_homed_ = false, emit_weld_pub_ = false;
 };
 }  // namespace robotcontroller::ipc

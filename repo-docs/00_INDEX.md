@@ -2,7 +2,7 @@
 
 **Project:** AI-Native Welding Workcell Platform
 **Horizon:** 3 năm (2027 → 2030)
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-17
 **Trạng thái:** STRUCT-01 + ARCH-MASTER-SPEC-V5-R1 — structure & V5 target architecture documented; product outcomes tracked in CURRENT_STATE
 
 ---
@@ -26,7 +26,7 @@
 | Hiểu cơ chế an toàn (Safety Shield) | [architecture/SAFETY_MODEL.md](architecture/SAFETY_MODEL.md) |
 | Biết dữ liệu nào tồn tại, định dạng ra sao | [architecture/DATA_MODEL.md](architecture/DATA_MODEL.md) |
 | Biết 3 năm tới làm gì | [roadmap/ROADMAP.md](roadmap/ROADMAP.md) |
-| Biết quyết định kiến trúc nào đã chốt & tại sao | [decisions/README.md](decisions/README.md) |
+| Biết quyết định kiến trúc nào đã chốt & tại sao (gồm `ADR-013` Single Studio + 2 HMI & `ADR-014` Antigravity Gemini MCP Host cho `AI-TEACH-01`) | [decisions/README.md](decisions/README.md) |
 | Chuẩn bị code M1 | [roadmap/M1_core_data_plane/M1_PLAN.md](roadmap/M1_core_data_plane/M1_PLAN.md) |
 | Triển khai ra xưởng | [ops/DEPLOY.md](ops/DEPLOY.md) |
 | Thu thập dữ liệu hiện trường | [ops/DATA_COLLECTION_PLAYBOOK.md](ops/DATA_COLLECTION_PLAYBOOK.md) |

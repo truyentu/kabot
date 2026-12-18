@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grc:ipc:calibration-publish:1.0",
+  "title": "CalibrationPublish v1.0 (06-D/06-E Instance-Keyed Dual-CAS PUBLISH_CALIBRATION_SET)",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "U53": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "Hex64": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "Id128": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+    "Vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number", "minimum": -1000000.0, "maximum": 1000000.0 }
+    },
+    "QuatXyzw": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "type": "number", "minimum": -1.000001, "maximum": 1.000001 }
+    },
+    "ProposalPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject_id", "frame_id"],
+      "properties": {
+        "subject_id": { "$ref": "#/$defs/Id128" },
+        "frame_id": { "$ref": "#/$defs/Id128" },
+        "translation_mm": { "$ref": "#/$defs/Vec3" },
+        "rotation_xyzw": { "$ref": "#/$defs/QuatXyzw" },
+        "rpy_rad": { "$ref": "#/$defs/Vec3" },
+        "base_tool_sha256": { "$ref": "#/$defs/Hex64" },
+        "orientation_source_sha256": { "$ref": "#/$defs/Hex64" },
+        "normal": { "$ref": "#/$defs/Vec3" },
+        "offset_mm": { "type": "number", "minimum": -1000000.0, "maximum": 1000000.0 },
+        "axis_zero_offsets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 11,
+          "items": { "type": "number", "minimum": -1000000.0, "maximum": 1000000.0 }
+        },
+        "rms_error_mm": { "type": "number", "minimum": 0.0, "maximum": 1000.0 },
+        "max_error_mm": { "type": "number", "minimum": 0.0, "maximum": 1000.0 },
+        "inlier_count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "sample_count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "delay_ms": { "type": "number", "minimum": -10000.0, "maximum": 10000.0 }
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "command_id",
+    "proposal_id",
+    "proposal_content_sha256",
+    "binding_key_sha256",
+    "calibration_kind",
+    "mount_frame",
+    "expected_revision",
+    "expected_content_sha256",
+    "expected_tool_catalog_revision",
+    "expected_tool_catalog_sha256",
+    "expected_cell_digest",
+    "expected_setup_revision",
+    "expected_maintenance_revision",
+    "mastership_lease_id",
+    "proposal_payload",
+    "hardware_validated",
+    "live_arc_execution_authorized",
+    "physical_metrology_qualified"
+  ],
+  "properties": {
+    "schema": { "const": "robotcontroller.calibration_publish/1" },
+    "command_id": { "$ref": "#/$defs/Id128" },
+    "proposal_id": { "$ref": "#/$defs/Id128" },
+    "proposal_content_sha256": { "$ref": "#/$defs/Hex64" },
+    "binding_key_sha256": { "$ref": "#/$defs/Hex64" },
+    "bundle_content_hashes": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/Hex64" }
+    },
+    "calibration_kind": {
+      "type": "string",
+      "enum": [
+        "TCP_XYZ_4PT",
+        "TCP_ABC_ORIENT",
+        "BASE_4PT",
+        "HAND_EYE_AX_XB",
+        "LASER_PLANE_EXTRINSICS",
+        "SYNC_DELAY",
+        "POSITIONER_BENCH_FRAME"
+      ]
+    },
+    "mount_frame": {
+      "type": "string",
+      "enum": ["flange", "world_fixed", "cell_frame"]
+    },
+    "expected_revision": { "$ref": "#/$defs/U53" },
+    "expected_content_sha256": { "$ref": "#/$defs/Hex64" },
+    "expected_tool_catalog_revision": { "$ref": "#/$defs/U53" },
+    "expected_tool_catalog_sha256": { "$ref": "#/$defs/Hex64" },
+    "expected_cell_digest": { "$ref": "#/$defs/Hex64" },
+    "expected_setup_revision": { "$ref": "#/$defs/U53" },
+    "expected_maintenance_revision": { "$ref": "#/$defs/U53" },
+    "mastership_lease_id": { "$ref": "#/$defs/Id128" },
+    "proposal_payload": { "$ref": "#/$defs/ProposalPayload" },
+    "live_acquisition": { "const": false },
+    "hardware_validated": { "const": false },
+    "live_arc_execution_authorized": { "const": false },
+    "physical_metrology_qualified": { "const": false }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "calibration_kind": { "const": "TCP_XYZ_4PT" } } },
+      "then": {
+        "properties": {
+          "proposal_payload": {
+            "required": ["translation_mm"],
+            "not": {
+              "anyOf": [{ "required": ["rotation_xyzw"] }, { "required": ["rpy_rad"] }]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "calibration_kind": { "enum": ["TCP_ABC_ORIENT", "BASE_4PT", "HAND_EYE_AX_XB"] }
+        }
+      },
+      "then": {
+        "properties": {
+          "proposal_payload": {
+            "required": ["translation_mm"],
+            "anyOf": [{ "required": ["rotation_xyzw"] }, { "required": ["rpy_rad"] }]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "calibration_kind": { "const": "LASER_PLANE_EXTRINSICS" } } },
+      "then": { "properties": { "proposal_payload": { "required": ["normal", "offset_mm"] } } }
+    },
+    {
+      "if": { "properties": { "calibration_kind": { "const": "SYNC_DELAY" } } },
+      "then": { "properties": { "proposal_payload": { "required": ["delay_ms"] } } }
+    },
+    {
+      "if": { "properties": { "calibration_kind": { "const": "POSITIONER_BENCH_FRAME" } } },
+      "then": {
+        "properties": {
+          "proposal_payload": {
+            "anyOf": [
+              { "required": ["translation_mm", "rotation_xyzw"] },
+              { "required": ["translation_mm", "rpy_rad"] },
+              { "required": ["axis_zero_offsets"] }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

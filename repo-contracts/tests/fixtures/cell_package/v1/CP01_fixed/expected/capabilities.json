@@ -1,0 +1,17 @@
+{
+  "group_A": {
+    "is_fixed_6r": true,
+    "tiers": {
+      "SCHEMA_VALID": "SUPPORTED",
+      "RENDERABLE": "SUPPORTED",
+      "KINEMATICALLY_SUPPORTED": "SUPPORTED",
+      "COLLISION_CHECKABLE": "SUPPORTED",
+      "PLANNABLE": "SUPPORTED",
+      "STAGEABLE": "SUPPORTED",
+      "EXECUTION_AUTHORIZED": "UNSUPPORTED"
+    },
+    "reasons": [
+      "OFFLINE_DRY_RUN_NO_EXECUTION_AUTHORITY"
+    ]
+  }
+}

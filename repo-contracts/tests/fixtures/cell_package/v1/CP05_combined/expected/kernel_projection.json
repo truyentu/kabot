@@ -1,0 +1,109 @@
+[
+  {
+    "group_id": "group_A",
+    "slot_count": 9,
+    "joint_kind_mask11": 64,
+    "joint_kind_mask11_hex": "0x040",
+    "joints_si": [
+      {
+        "slot": 0,
+        "joint_id": "j_A1",
+        "unit": "rad",
+        "home": 0.0,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 1,
+        "joint_id": "j_A2",
+        "unit": "rad",
+        "home": 0.0,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 2,
+        "joint_id": "j_A3",
+        "unit": "rad",
+        "home": 0.0,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 3,
+        "joint_id": "j_A4",
+        "unit": "rad",
+        "home": 0.0,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 4,
+        "joint_id": "j_A5",
+        "unit": "rad",
+        "home": 0.0,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 5,
+        "joint_id": "j_A6",
+        "unit": "rad",
+        "home": 0.0,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 6,
+        "joint_id": "j_rail_x",
+        "unit": "m",
+        "home": 0.45,
+        "min": 0.0,
+        "max": 3.0,
+        "velocity": 0.5,
+        "acceleration": 1.0,
+        "jerk": 2.0
+      },
+      {
+        "slot": 7,
+        "joint_id": "j_pos_ry",
+        "unit": "rad",
+        "home": 1.570796327,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      },
+      {
+        "slot": 8,
+        "joint_id": "j_pos_rz",
+        "unit": "rad",
+        "home": 1.570796327,
+        "min": -3.141592654,
+        "max": 3.141592654,
+        "velocity": 3.0,
+        "acceleration": 10.0,
+        "jerk": 20.0
+      }
+    ]
+  }
+]

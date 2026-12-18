@@ -190,11 +190,13 @@ TEST(TeachingAuthorityR3Test, Unit_EnumValuesToStringAll256AndHelperAllowlist) {
     EXPECT_EQ(static_cast<uint8_t>(AuthorityClientKind::STUDIO_READONLY), 4u);
     EXPECT_EQ(static_cast<uint8_t>(AuthorityClientKind::DIAGNOSTIC_READONLY), 5u);
     EXPECT_EQ(static_cast<uint8_t>(AuthorityClientKind::TEACHING_PROPOSAL_ONLY), 6u);
+    EXPECT_EQ(static_cast<uint8_t>(AuthorityClientKind::LOCAL_SIL_HARNESS), 7u);
 
-    const std::array<const char*, 7u> kExp{"UNSPECIFIED_LEGACY", "HMI_PENDANT", "HMI_KUKA", "HMI_COBOT",
-                                           "STUDIO_READONLY", "DIAGNOSTIC_READONLY", "TEACHING_PROPOSAL_ONLY"};
+    const std::array<const char*, 8u> kExp{"UNSPECIFIED_LEGACY", "HMI_PENDANT", "HMI_KUKA", "HMI_COBOT",
+                                           "STUDIO_READONLY", "DIAGNOSTIC_READONLY", "TEACHING_PROPOSAL_ONLY",
+                                           "LOCAL_SIL_HARNESS"};
     for (int v = 0; v <= 255; ++v) {
-        const char* want = (v < 7) ? kExp[static_cast<std::size_t>(v)] : "UNSPECIFIED_LEGACY";
+        const char* want = (v < 8) ? kExp[static_cast<std::size_t>(v)] : "UNSPECIFIED_LEGACY";
         EXPECT_STREQ(ToString(static_cast<AuthorityClientKind>(static_cast<uint8_t>(v))), want) << v;
     }
     for (const char* rpc : kAllowedTeachingRpcs) {

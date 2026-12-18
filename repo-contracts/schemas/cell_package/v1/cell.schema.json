@@ -1,0 +1,594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:robotcontroller:cell_package:1",
+  "title": "robotcontroller.cell_package/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cell_id",
+    "cell_revision",
+    "content_sha256",
+    "units",
+    "models",
+    "instances",
+    "frames",
+    "edges",
+    "joints",
+    "robot_bindings",
+    "motion_groups",
+    "positioner_groups",
+    "controller_bindings",
+    "stations",
+    "tools",
+    "sensors",
+    "geometries",
+    "calibration_sets",
+    "zones"
+  ],
+  "properties": {
+    "schema": {
+      "const": "robotcontroller.cell_package/1"
+    },
+    "cell_id": { "$ref": "#/$defs/I" },
+    "cell_revision": {
+      "$ref": "#/$defs/U",
+      "minimum": 1
+    },
+    "content_sha256": { "$ref": "#/$defs/H" },
+    "units": {
+      "const": {
+        "handedness": "RH",
+        "cartesian_length": "mm",
+        "linear_joint_unit": "mm",
+        "angular_unit": "rad",
+        "quaternion": "xyzw",
+        "transform": "T_parent_from_child"
+      }
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/model" }
+    },
+    "instances": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/instance" }
+    },
+    "frames": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/$defs/frame" }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/edge" }
+    },
+    "joints": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/joint" }
+    },
+    "robot_bindings": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/robot" }
+    },
+    "motion_groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/group" }
+    },
+    "positioner_groups": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/pos" }
+    },
+    "controller_bindings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slot" }
+    },
+    "stations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/station" }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/tool" }
+    },
+    "sensors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/sensor" }
+    },
+    "geometries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/geo" }
+    },
+    "calibration_sets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/cal" }
+    },
+    "zones": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/zone" }
+    }
+  },
+  "$defs": {
+    "I": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+    },
+    "H": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "U": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "P": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "P_nullable": {
+      "oneOf": [
+        { "$ref": "#/$defs/P" },
+        { "type": "null" }
+      ]
+    },
+    "F": {
+      "type": "string",
+      "maxLength": 240,
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"
+    },
+    "V": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number" }
+    },
+    "L": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/I" }
+    },
+    "opt": {
+      "oneOf": [
+        { "$ref": "#/$defs/I" },
+        { "type": "null" }
+      ]
+    },
+    "T": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["translation_mm", "rotation_xyzw"],
+      "properties": {
+        "translation_mm": { "$ref": "#/$defs/V" },
+        "rotation_xyzw": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number" }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model_id", "model_digest", "kind"],
+      "properties": {
+        "model_id": { "$ref": "#/$defs/I" },
+        "model_digest": { "$ref": "#/$defs/H" },
+        "source_descriptor_path": {
+          "oneOf": [
+            { "$ref": "#/$defs/F" },
+            { "type": "null" }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "pedestal",
+            "rail",
+            "gantry",
+            "robot",
+            "positioner",
+            "bench",
+            "tool",
+            "camera",
+            "fixture",
+            "workpiece"
+          ]
+        }
+      }
+    },
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instance_id", "model_id", "root_frame"],
+      "properties": {
+        "instance_id": { "$ref": "#/$defs/I" },
+        "model_id": { "$ref": "#/$defs/I" },
+        "root_frame": { "$ref": "#/$defs/I" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_id", "owner"],
+      "properties": {
+        "frame_id": { "$ref": "#/$defs/I" },
+        "owner": { "$ref": "#/$defs/opt" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent_frame", "child_frame", "joint_id", "T_parent_from_joint"],
+      "properties": {
+        "parent_frame": { "$ref": "#/$defs/I" },
+        "child_frame": { "$ref": "#/$defs/I" },
+        "joint_id": { "$ref": "#/$defs/I" },
+        "T_parent_from_joint": { "$ref": "#/$defs/T" },
+        "T_joint_from_child": { "$ref": "#/$defs/T" }
+      }
+    },
+    "joint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["joint_id", "kind"],
+          "properties": {
+            "joint_id": { "$ref": "#/$defs/I" },
+            "kind": { "const": "fixed" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "joint_id",
+            "kind",
+            "role",
+            "coordinate_unit",
+            "axis",
+            "limits",
+            "home_rad",
+            "sign"
+          ],
+          "properties": {
+            "joint_id": { "$ref": "#/$defs/I" },
+            "kind": { "const": "revolute" },
+            "role": { "enum": ["arm", "positioner"] },
+            "coordinate_unit": { "const": "rad" },
+            "axis": { "$ref": "#/$defs/V" },
+            "sign": { "enum": [-1, 1] },
+            "home_rad": { "type": "number" },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min_rad",
+                "max_rad",
+                "velocity_rad_s",
+                "acceleration_rad_s2",
+                "jerk_rad_s3"
+              ],
+              "properties": {
+                "min_rad": { "type": "number" },
+                "max_rad": { "type": "number" },
+                "velocity_rad_s": { "$ref": "#/$defs/P" },
+                "acceleration_rad_s2": { "$ref": "#/$defs/P" },
+                "jerk_rad_s3": { "$ref": "#/$defs/P_nullable" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "joint_id",
+            "kind",
+            "role",
+            "coordinate_unit",
+            "axis",
+            "limits",
+            "home_mm",
+            "sign"
+          ],
+          "properties": {
+            "joint_id": { "$ref": "#/$defs/I" },
+            "kind": { "const": "prismatic" },
+            "role": { "enum": ["arm", "track"] },
+            "coordinate_unit": { "const": "mm" },
+            "axis": { "$ref": "#/$defs/V" },
+            "sign": { "enum": [-1, 1] },
+            "home_mm": { "type": "number" },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min_mm",
+                "max_mm",
+                "velocity_mm_s",
+                "acceleration_mm_s2",
+                "jerk_mm_s3"
+              ],
+              "properties": {
+                "min_mm": { "type": "number" },
+                "max_mm": { "type": "number" },
+                "velocity_mm_s": { "$ref": "#/$defs/P" },
+                "acceleration_mm_s2": { "$ref": "#/$defs/P" },
+                "jerk_mm_s3": { "$ref": "#/$defs/P_nullable" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "robot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["robot_instance_id", "flange_frame", "mount_revision", "physical"],
+      "properties": {
+        "robot_instance_id": { "$ref": "#/$defs/I" },
+        "flange_frame": { "$ref": "#/$defs/I" },
+        "mount_revision": { "$ref": "#/$defs/U" },
+        "physical": {
+          "oneOf": [
+            { "$ref": "#/$defs/key" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hardware_serial_digest", "binding_key_sha256"],
+      "properties": {
+        "hardware_serial_digest": { "$ref": "#/$defs/H" },
+        "binding_key_sha256": { "$ref": "#/$defs/H" }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group_id",
+        "robot_instance_id",
+        "station_id",
+        "arm_joint_ids",
+        "track_joint_ids",
+        "positioner_group_id",
+        "shared_joint_ids",
+        "task_space"
+      ],
+      "properties": {
+        "group_id": { "$ref": "#/$defs/I" },
+        "robot_instance_id": { "$ref": "#/$defs/I" },
+        "station_id": { "$ref": "#/$defs/I" },
+        "arm_joint_ids": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/I" }
+        },
+        "track_joint_ids": {
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/I" }
+        },
+        "positioner_group_id": { "$ref": "#/$defs/opt" },
+        "shared_joint_ids": { "$ref": "#/$defs/L" },
+        "task_space": {
+          "enum": ["XYZ_3DOF", "XYZ_YAW_4DOF", "XYZ_TOOL_AXIS_5DOF", "SE3_6DOF"]
+        }
+      }
+    },
+    "pos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "positioner_group_id",
+        "instance_id",
+        "base_frame",
+        "faceplate_frame",
+        "layout",
+        "joint_ids"
+      ],
+      "properties": {
+        "positioner_group_id": { "$ref": "#/$defs/I" },
+        "instance_id": { "$ref": "#/$defs/I" },
+        "base_frame": { "$ref": "#/$defs/I" },
+        "faceplate_frame": { "$ref": "#/$defs/I" },
+        "layout": { "enum": ["RZ", "RYRZ"] },
+        "joint_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/I" }
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group_id",
+        "joint_id",
+        "controller_id",
+        "controller_joint_name",
+        "logical_axis_id",
+        "slot",
+        "wire_unit"
+      ],
+      "properties": {
+        "group_id": { "$ref": "#/$defs/I" },
+        "joint_id": { "$ref": "#/$defs/I" },
+        "controller_id": { "$ref": "#/$defs/I" },
+        "controller_joint_name": { "$ref": "#/$defs/I" },
+        "logical_axis_id": {
+          "oneOf": [
+            { "$ref": "#/$defs/U" },
+            { "type": "null" }
+          ]
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "wire_unit": { "enum": ["m", "rad"] }
+      }
+    },
+    "station": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "station_id",
+        "bench_id",
+        "positioner_group_id",
+        "fixture_ids",
+        "workpiece_ids",
+        "workpiece_mount_frame"
+      ],
+      "properties": {
+        "station_id": { "$ref": "#/$defs/I" },
+        "bench_id": { "$ref": "#/$defs/I" },
+        "positioner_group_id": { "$ref": "#/$defs/opt" },
+        "fixture_ids": { "$ref": "#/$defs/L" },
+        "workpiece_ids": { "$ref": "#/$defs/L" },
+        "workpiece_mount_frame": { "$ref": "#/$defs/I" }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instance_id", "robot_instance_id", "tcp_id", "tcp_frame", "payload"],
+      "properties": {
+        "instance_id": { "$ref": "#/$defs/I" },
+        "robot_instance_id": { "$ref": "#/$defs/I" },
+        "tcp_id": { "$ref": "#/$defs/I" },
+        "tcp_frame": { "$ref": "#/$defs/I" },
+        "payload": {
+          "oneOf": [
+            { "$ref": "#/$defs/payload" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass_kg", "cog_xyz_mm", "principal_inertia_kgm2"],
+      "properties": {
+        "mass_kg": { "type": "number", "minimum": 0 },
+        "cog_xyz_mm": { "$ref": "#/$defs/V" },
+        "principal_inertia_kgm2": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "sensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance_id",
+        "mode",
+        "mount_frame",
+        "optical_frame",
+        "device_profile_sha256",
+        "fov_sha256"
+      ],
+      "properties": {
+        "instance_id": { "$ref": "#/$defs/I" },
+        "mode": { "enum": ["eye_in_hand", "eye_to_hand"] },
+        "mount_frame": { "$ref": "#/$defs/I" },
+        "optical_frame": { "$ref": "#/$defs/I" },
+        "device_profile_sha256": { "$ref": "#/$defs/H" },
+        "fov_sha256": { "$ref": "#/$defs/H" }
+      }
+    },
+    "geo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geometry_id",
+        "frame_id",
+        "role",
+        "path",
+        "sha256",
+        "source_length_unit",
+        "local_transform",
+        "format"
+      ],
+      "properties": {
+        "geometry_id": { "$ref": "#/$defs/I" },
+        "frame_id": { "$ref": "#/$defs/I" },
+        "role": { "enum": ["visual", "collision", "exact"] },
+        "path": { "$ref": "#/$defs/F" },
+        "sha256": { "$ref": "#/$defs/H" },
+        "source_length_unit": { "enum": ["m", "mm"] },
+        "local_transform": { "$ref": "#/$defs/T" },
+        "format": { "enum": ["stl", "primitive", "convex", "brep"] }
+      }
+    },
+    "cal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subject_id",
+        "subject_kind",
+        "calibration_kind",
+        "binding_keys",
+        "revision",
+        "content_sha256"
+      ],
+      "properties": {
+        "subject_id": { "$ref": "#/$defs/I" },
+        "subject_kind": { "$ref": "#/$defs/I" },
+        "calibration_kind": {
+          "enum": [
+            "hand_eye",
+            "tcp_position_only",
+            "tcp_full_6dof",
+            "laser_plane",
+            "drive_delay_and_sync",
+            "positioner_and_bench_frame"
+          ]
+        },
+        "binding_keys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/H" }
+        },
+        "revision": { "$ref": "#/$defs/U" },
+        "content_sha256": { "$ref": "#/$defs/H" }
+      }
+    },
+    "zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone_id", "geometry_id", "policy"],
+      "properties": {
+        "zone_id": { "$ref": "#/$defs/I" },
+        "geometry_id": { "$ref": "#/$defs/I" },
+        "policy": { "enum": ["keep_in", "keep_out"] }
+      }
+    }
+  }
+}

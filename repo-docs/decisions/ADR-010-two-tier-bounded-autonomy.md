@@ -1,3 +1,4 @@
+
 # ADR-010: Quyền Tự Chủ Có Biên 2 Tầng Cho Vision + LLM/VLA Dưới Sự Kiểm Soát Của `SafetyShield`
 
 **Trạng thái:** Accepted (by owner `/grill-me` decision, 2026-11-29)

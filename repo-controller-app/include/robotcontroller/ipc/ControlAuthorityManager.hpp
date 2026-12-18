@@ -17,11 +17,11 @@ struct IpcEnvelope;
 enum class ControlAuthorityPolicyMode : uint8_t { COMPAT_LEASE_ACTIVATED = 0, STRICT_MASTERSHIP_REQUIRED = 1 };
 enum class AuthorityClientKind : uint8_t {
     UNSPECIFIED_LEGACY = 0, HMI_PENDANT = 1, HMI_KUKA = 2, HMI_COBOT = 3, STUDIO_READONLY = 4, DIAGNOSTIC_READONLY = 5,
-    TEACHING_PROPOSAL_ONLY = 6
+    TEACHING_PROPOSAL_ONLY = 6, LOCAL_SIL_HARNESS = 7
 };
 enum class AuthorityCommandClass : uint8_t {
     EMERGENCY_STOP = 0, MASTERSHIP_CONTROL = 1, READ_ONLY_STUDIO_SAFE = 2, READ_ONLY_HMI_SAFE = 3,
-    STUDIO_STAGING_JOB_RECIPE = 4, STUDIO_STAGING_MODEL = 5, MUTATOR = 6
+    STUDIO_STAGING_JOB_RECIPE = 4, STUDIO_STAGING_MODEL = 5, MUTATOR = 6, STUDIO_STAGING_PREPARE = 7
 };
 using AuthorityNowNsFn = uint64_t (*)() noexcept;
 struct ControlAuthorityPolicy {
@@ -44,7 +44,7 @@ struct ControlAuthorityContext {
     WeldWorkflowCoordinator* weld = nullptr;
     CellSharedContext* cell_ctx = nullptr;
     dataplane::SessionEventLogger* logger = nullptr;
-    std::filesystem::path fallback_tools_root{};
+    std::filesystem::path fallback_tools_root{}; bool local_sil_authorized = false;
 };
 
 const char* ToString(ControlAuthorityPolicyMode mode) noexcept;
