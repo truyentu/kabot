@@ -13,7 +13,7 @@
 #include <vector>
 namespace robotcontroller::planning { class TeachingApprovalTransactionManager; class TeachingTransactionJournal; struct SkillTemplateRecord; struct TeachingSkillCatalog; struct TeachingWorldSnapshot; }
 namespace robotcontroller::exec {
-struct LoweredTeachingProgram; struct TeachingPreviewContext; class TeachingIdempotencyStore;
+struct LoweredTeachingProgram; struct TeachingPreviewContext; struct TeachingPoseObservation; struct TeachingPoseReverificationArtifact; class TeachingIdempotencyStore;
 inline constexpr const char* kTeachingOperationSchemaV10 = "teaching-operation-state/1.0";
 inline constexpr uint32_t kMinTeachingPreviewPollAfterMs = 50u, kDefaultTeachingPreviewPollAfterMs = 200u, kMaxTeachingPreviewPollAfterMs = 1000u;
 inline constexpr std::size_t kMaxRetainedTeachingOperations = 64u, kMaxTeachingOperationSemanticBytes = 65536u;
@@ -42,6 +42,7 @@ public:
     virtual ~ITeachingReplayBackend() noexcept = default;
     virtual TeachingOperationStatus StartVerifiedReplay(std::string_view operation_id, const TeachingPreviewArtifactHandle& artifact, const planning::TeachingApprovalTransaction& approval, std::string* out_detail) noexcept = 0;
     virtual TeachingOperationStatus RequestStopReplay(std::string_view operation_id, std::string* out_detail) noexcept = 0;
+    virtual TeachingOperationStatus AuthorizePoseReverifiedReplay(std::string_view, const TeachingPoseReverificationArtifact*, const planning::TeachingApprovalTransaction*, std::string* = nullptr) noexcept { return TeachingOperationStatus::OK; }
 };
 struct TeachingOperationStateView {
     std::string schema_version = kTeachingOperationSchemaV10, operation_id, request_id, idempotency_key, skill_version = "1.0", world_id, catalog_id, execution_backend = planning::kTeachingArtifactBackendSimOnly;
@@ -78,6 +79,7 @@ public:
     TeachingOperationStatus CommitApproval(const TeachingOperationCaller& caller, const TeachingOperationCommitApprovalRequest& req, const planning::TeachingApprovalLiveSnapshot& live, planning::TeachingApprovalTransaction& out_approved, TeachingOperationStateView* out_state = nullptr, std::string* out_detail = nullptr) noexcept;
     TeachingOperationStatus RejectApproval(const TeachingOperationCaller& caller, const TeachingOperationRejectApprovalRequest& req, const planning::TeachingApprovalLiveSnapshot& live, planning::TeachingApprovalTransaction& out_rejected, TeachingOperationStateView* out_state = nullptr, std::string* out_detail = nullptr) noexcept;
     TeachingOperationStatus StartSimulation(const TeachingOperationCaller& caller, const TeachingOperationStartRequest& req, const planning::TeachingApprovalLiveSnapshot& live, TeachingOperationStateView& out_state, std::string* out_detail = nullptr) noexcept;
+    TeachingOperationStatus ReverifyApprovedPose(const TeachingOperationCaller& caller, std::string_view operation_id, const TeachingPoseObservation& observation, const planning::TeachingApprovalLiveSnapshot& live, TeachingPoseReverificationArtifact& out_reverified, TeachingOperationStateView* out_state = nullptr, std::string* out_detail = nullptr) noexcept;
     TeachingOperationStatus GetOperationState(const TeachingOperationCaller& caller, std::string_view operation_id, TeachingOperationStateView& out_state, std::string* out_detail = nullptr) const noexcept;
     TeachingOperationStatus GetDiagnosticProjection(const TeachingOperationCaller& caller, std::string_view operation_id, std::string& out_diagnostic_json, std::string* out_detail = nullptr) const noexcept;
     TeachingOperationStatus GetPreviewArtifact(const TeachingOperationCaller& caller, std::string_view operation_id, TeachingPreviewArtifactHandle& out_artifact, std::string* out_detail = nullptr) const noexcept;
@@ -85,6 +87,9 @@ public:
     TeachingOperationStatus CompleteReplay(std::string_view operation_id, bool succeeded, std::string_view fault_code = {}, std::string* out_detail = nullptr) noexcept;
     TeachingOperationStatus AcknowledgeReplayStopped(std::string_view operation_id, std::string* out_detail = nullptr) noexcept;
     std::size_t OnSafetyInterlock(planning::TeachingInvalidationReason reason, uint64_t now_monotonic_ns, std::string_view fault_code = {}) noexcept;
+    std::size_t OnAuthorityInterlock(planning::TeachingInvalidationReason reason, uint64_t now_monotonic_ns, uint64_t invalidated_epoch = 0ULL, std::string_view fault_code = {}) noexcept;
+    std::size_t OnTeachingSessionDisconnected(std::string_view teaching_session_id, uint64_t now_monotonic_ns, std::string_view reason_code = {}, bool cancel_unreviewed_preview_ready = false) noexcept;
+    void SetSafetyGateBlocked(bool blocked, planning::TeachingInvalidationReason active_reason = planning::TeachingInvalidationReason::NONE, bool hmi_authority_blocked = false) noexcept;
     std::size_t ExpireStale(uint64_t now_monotonic_ns) noexcept;
     TeachingOperationStatus ReconcileWithJournal(uint64_t current_boot_epoch, std::string* out_detail = nullptr) noexcept;
     bool IsRecoveryRequired() const noexcept;
