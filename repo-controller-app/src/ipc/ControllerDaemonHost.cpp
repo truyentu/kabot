@@ -1,5 +1,6 @@
 #include "robotcontroller/ipc/ControllerDaemonHost.hpp"
 #include "robotcontroller/exec/HybridBurstOrchestrator.hpp"
+#include "robotcontroller/exec/TeachingSafetyInterlock.hpp"
 #include "robotcontroller/ipc/NabotWeldAndDiagIpcModule.hpp"
 #include "robotcontroller/ipc/PositionerRtcpCoordinator.hpp"
 #include "robotcontroller/ipc/SeamTrackingIpcCoordinator.hpp"
@@ -20,6 +21,7 @@ namespace detail {
 bool StageExclusiveTempFile(const std::filesystem::path& tmp, std::string_view body) noexcept; bool PublishStagedTempNoReplace(const std::filesystem::path& tmp, const std::filesystem::path& dst) noexcept;
 bool EvaluateTeachingBootPrecheck(const ControllerDaemonConfig& cfg, bool strict_env_or_flag, TeachingBootSnapshot& out_snap, std::wstring& out_pipe_name) noexcept;
 bool DispatchTeachingRequestAudited(IpcDispatcher* dispatcher, dataplane::SessionEventLogger* logger, uint64_t d3_before, bool (*sync_d1_fn)(void*, uint64_t) noexcept, void* sync_d1_ctx, bool& draining, bool& ep_faulted, bool& log_faulted, std::atomic<bool>& stop_req, const TeachingPeerIdentity& peer, std::string_view raw, std::string& resp) noexcept;
+void PumpTeachingDefaultBurst(TeachingPollResult (*poll_fn)(void*) noexcept, void* ctx, void (*req_stop_fn)(void*) noexcept, bool& io_draining, bool& out_had_activity, bool& out_stopped, bool& out_faulted) noexcept;
 void PollTeachingEndpointOnOwner(std::unique_ptr<TeachingRestrictedEndpoint>& ep, bool& faulted, bool& draining, std::mutex& state_mtx, std::wstring& bound_pipe, TeachingBootSnapshot& snap) noexcept; bool CloseTeachingEndpointOnOwner(std::unique_ptr<TeachingRestrictedEndpoint>& ep, bool& faulted, bool& draining, std::mutex& state_mtx, std::wstring& bound_pipe, TeachingBootSnapshot& snap) noexcept;
 DaemonStatus ActivateTeachingEndpointOnOwner(const ControllerDaemonConfig& cfg, const RoleAuthStore& live_store, const std::filesystem::path& tools_root, std::string_view rep_ep, std::string_view pub_ep, const std::atomic<bool>& stop_req, TeachingRestrictedEndpoint::Handler handler, std::unique_ptr<TeachingRestrictedEndpoint>& ep, TeachingBootSnapshot& boot_snap, bool& early_stop) noexcept;
 }  // namespace detail
@@ -107,8 +109,10 @@ std::string ControllerDaemonHost::BoundPubEndpoint() const {
 }
 std::wstring ControllerDaemonHost::BoundTeachingPipeName() const { std::lock_guard<std::mutex> lk(state_mtx_); return bound_teaching_pipe_; }
 TeachingBootSnapshot ControllerDaemonHost::TeachingBootState() const { std::lock_guard<std::mutex> lk(state_mtx_); return teaching_boot_; }
+bool ControllerDaemonHost::AttachTeachingSafetyInterlock(exec::TeachingSafetyInterlock* interlock) noexcept { try { std::lock_guard<std::mutex> lk(state_mtx_); if (active_session_) return false; teaching_interlock_ = interlock; return true; } catch (...) { return false; } }
 
 void ControllerDaemonHost::TeardownFailedInit() noexcept {
+    active_teach_sess_.clear(); StepTeachingInterlock(true);
     if (!detail::CloseTeachingEndpointOnOwner(teaching_ep_, teaching_ep_faulted_, teaching_ep_draining_, state_mtx_, bound_teaching_pipe_, teaching_boot_)) log_faulted_ = true;
     try { if (server_) server_->Stop(); } catch (...) { log_faulted_ = true; }
     if (dispatcher_) { dispatcher_->SetCellContext(nullptr); dispatcher_->SetWeldCoordinator(nullptr); }
@@ -120,7 +124,7 @@ void ControllerDaemonHost::TeardownFailedInit() noexcept {
 }
 
 DaemonStatus ControllerDaemonHost::InitializeOnOwnerThread() {
-    teaching_ep_faulted_ = false; teaching_ep_draining_ = false; early_stop_aborted_ = false; completed_cycles_.store(0ULL, std::memory_order_release);
+    bool init_ok = false; struct InitFailG { ControllerDaemonHost* h; bool* ok; ~InitFailG() noexcept { if (!*ok) h->StepTeachingInterlock(true); } } ifg{this, &init_ok}; teaching_ep_faulted_ = false; teaching_ep_draining_ = false; early_stop_aborted_ = false; configured_auth_ok_ = false; active_teach_sess_.clear(); teach_disc_seq_ = 0ULL; completed_cycles_.store(0ULL, std::memory_order_release);
     { std::lock_guard<std::mutex> lk(state_mtx_); bound_rep_.clear(); bound_pub_.clear(); bound_teaching_pipe_.clear(); teaching_boot_ = {}; teaching_boot_.requested = cfg_.enable_ai_teaching_sim; }
     if (!ValidateDaemonConfig(cfg_)) return DaemonStatus::INVALID_CONFIG;
     const bool strict_auth = cfg_.require_mastership || ControlAuthorityManager::IsStrictEnvEnabled() || cfg_.enable_ai_teaching_sim;
@@ -156,6 +160,7 @@ DaemonStatus ControllerDaemonHost::InitializeOnOwnerThread() {
     const IpcWorkspaceConfig ws_cfg{cfg_.packages_dir, cfg_.jobs_dir, cfg_.tools_dir};
     weld_coord_ = std::make_unique<WeldWorkflowCoordinator>(*runner_, *jobs_, weld_port_, ws_cfg, logger_.get());
     cell_ctx_ = std::make_unique<CellSharedContext>(*runner_, *jobs_, weld_coord_.get(), ws_cfg, ResolvePerceptionEndpoint(cfg_.perception_rep_endpoint), logger_.get(), cfg_.perception_timeout_ms, d1_logger_.get(), cfg_.session_id, true, &weld_port_);
+    { RoleAuthStore sa{}; sa.SetRequireConfiguredAuth(true); RoleAuthSource asrc = RoleAuthSource::NONE; configured_auth_ok_ = (cell_ctx_ && sa.VerifyRolePasscode(cell_ctx_->ToolsRoot(), AuthRole::EXPERT, "", asrc) == RoleAuthStatus::INVALID_CREDENTIALS && asrc == RoleAuthSource::NONE); }
     if (cfg_.enable_ai_teaching_sim) {
         if (!cell_ctx_->NabotWeldMod()) { boot_snap.configured_auth_verified = false; boot_snap.reject_reason = TeachingBootRejectReason::AUTH_CONFIG_CORRUPT; { std::lock_guard<std::mutex> lk(state_mtx_); teaching_boot_ = boot_snap; } TeardownFailedInit(); return DaemonStatus::INVALID_CONFIG; }
         cell_ctx_->NabotWeldMod()->AuthStore().SetRequireConfiguredAuth(true);
@@ -194,7 +199,7 @@ DaemonStatus ControllerDaemonHost::InitializeOnOwnerThread() {
     if (cfg_.enable_ai_teaching_sim) {
         if (!logger_ || !logger_->IsOpen()) { TeardownFailedInit(); return DaemonStatus::LOG_ERROR; }
         auto sync_d1 = +[](void* c, uint64_t d3_b) noexcept -> bool { return static_cast<ControllerDaemonHost*>(c)->SyncD1WithRecentEvents(d3_b, false); };
-        auto teach_h = [this, sync_d1](const TeachingPeerIdentity& p, std::string_view r, std::string& rep) noexcept -> bool { if (IsStopRequested()) return false; return detail::DispatchTeachingRequestAudited(dispatcher_.get(), logger_.get(), weld_coord_ ? weld_coord_->LastD3LogTsNs() : 0ULL, sync_d1, this, teaching_ep_draining_, teaching_ep_faulted_, log_faulted_, stop_requested_, p, r, rep); };
+        auto teach_h = [this, sync_d1](const TeachingPeerIdentity& p, std::string_view r, std::string& rep) noexcept -> bool { if (IsStopRequested()) return false; if (!active_teach_sess_.empty() && active_teach_sess_ != p.session_id && teaching_interlock_) { (void)teaching_interlock_->NotifyTeachingSessionDisconnected(active_teach_sess_, logger_ ? logger_->NowNs() : 0ULL, "TEACHING_SESSION_SUPERSEDED"); } try { active_teach_sess_.assign(p.session_id.data(), p.session_id.size()); } catch (...) { return false; } const bool ok = detail::DispatchTeachingRequestAudited(dispatcher_.get(), logger_.get(), weld_coord_ ? weld_coord_->LastD3LogTsNs() : 0ULL, sync_d1, this, teaching_ep_draining_, teaching_ep_faulted_, log_faulted_, stop_requested_, p, r, rep); if (!ok) { if (!active_teach_sess_.empty() && teaching_interlock_) (void)teaching_interlock_->NotifyTeachingSessionDisconnected(active_teach_sess_, logger_ ? logger_->NowNs() : 0ULL, "TEACHING_SESSION_DISCONNECTED"); active_teach_sess_.clear(); ++teach_disc_seq_; } return ok; };
         const DaemonStatus act_st = detail::ActivateTeachingEndpointOnOwner(cfg_, cell_ctx_->NabotWeldMod()->AuthStore(), cell_ctx_->ToolsRoot(), rep_ep, pub_ep, stop_requested_, std::move(teach_h), teaching_ep_, boot_snap, early_stop_aborted_);
         if (act_st != DaemonStatus::OK) { { std::lock_guard<std::mutex> lk(state_mtx_); teaching_boot_ = boot_snap; } TeardownFailedInit(); return act_st; }
         if (early_stop_aborted_ || IsStopRequested()) return cancel_init();
@@ -210,7 +215,29 @@ DaemonStatus ControllerDaemonHost::InitializeOnOwnerThread() {
     }
     if (commit_aborted) { if (!staged_tmp.empty()) { std::error_code ec; std::filesystem::remove(staged_tmp, ec); } return cancel_init(); }
     if (!publish_ok) { TeardownFailedInit(); return DaemonStatus::READY_FILE_ERROR; }
-    PollSimPins(); return DaemonStatus::OK;
+    init_ok = true; PollSimPins(); StepTeachingInterlock(false); return DaemonStatus::OK;
+}
+
+void ControllerDaemonHost::StepTeachingInterlock(bool shutting_down) noexcept {
+    if (!teaching_interlock_) return;
+    const uint64_t ts = logger_ ? logger_->NowNs() : dataplane::DefaultMonotonicNowNs();
+    if (shutting_down) { (void)teaching_interlock_->OnDaemonShutdown(ts); return; }
+    try {
+        exec::TeachingSafetySignalSnapshot s{}; s.now_monotonic_ns = ts; const auto io_s = (runner_ && runner_->IsConfigured()) ? runner_->ReadIoState() : fb_port_.ReadIoSnapshot(); const auto rs = runner_ ? runner_->State() : jobs::RunnerState::UNCONFIGURED;
+        s.estop_active = pin_estop_latched_ || io_s.estop_active || ((io_s.status_flags & RT_STATUS_ESTOP) != 0u) || (rs == jobs::RunnerState::FAULT_LATCHED && runner_->LastViolationCode() == RT_V_ESTOP);
+        const auto osn = cell_ctx_ ? cell_ctx_->Orchestrator().Snapshot() : exec::OrchestratorSnapshot{}; const bool w_flt = weld_coord_ && (weld_coord_->IsWeldFaultLatched() || weld_coord_->IsD3LogFaulted() || weld_coord_->ProcessController().LastFeedback().power_source_fault);
+        s.safety_fault_active = pin_fault_latched_ || io_s.drive_fault_active || io_s.drive_fault_pin_active || io_s.drive_fault_latched || (rs == jobs::RunnerState::FAULT_LATCHED) || w_flt || (cell_ctx_ && osn.state == exec::OrchestratorState::FAULTED) || log_faulted_;
+        const bool w_arc = weld_coord_ && (weld_coord_->ProcessController().LastCommand().arc_enable_cmd || weld_coord_->ProcessController().LastFeedback().arc_established || (!weld_coord_->ProcessController().IsDryRunActive() && weld_coord_->ProcessController().State() != welding::WeldState::IDLE && weld_coord_->ProcessController().State() != welding::WeldState::FAULT_LATCHED));
+        s.live_arc_active = w_arc || (cell_ctx_ && (osn.arc_enable_cmd || (!osn.dry_run && osn.weld_state != welding::WeldState::IDLE && osn.weld_state != welding::WeldState::FAULT_LATCHED)));
+        s.active_motion = (rs == jobs::RunnerState::JOGGING || rs == jobs::RunnerState::TRAJECTORY_ACTIVE || rs == jobs::RunnerState::STOPPING_HOLD || rs == jobs::RunnerState::HOMING) || (jobs_ && IsActiveJob(jobs_->State())) || (cell_ctx_ && (cell_ctx_->IsBurstSteppingActive() || cell_ctx_->IsVlaStreamActive()));
+        s.audit_available = !log_faulted_ && (!weld_coord_ || !weld_coord_->IsD3LogFaulted()) && (logger_ != nullptr && logger_->IsOpen()); s.operation_mode_is_t1 = (runner_ != nullptr && runner_->Mode() == jobs::OperationMode::MANUAL_T1);
+        if (dispatcher_) { const auto asn = dispatcher_->ControlAuthority().Snapshot(); s.strict_mastership_enforced = asn.mastership_strict_mode; s.mastership_active = asn.mastership_active; s.mastership_epoch = asn.mastership_epoch; s.expiry_count = asn.expiry_count; s.takeover_count = asn.takeover_count; s.mastership_owner_client_id = asn.client_id; s.transition_hint = exec::ParseTeachingAuthorityTransitionHint(asn.last_transition_reason); if (!asn.mastership_active && (s.transition_hint == exec::TeachingAuthorityTransitionHint::ACQUIRED || s.transition_hint == exec::TeachingAuthorityTransitionHint::RENEWED)) s.transition_hint = exec::TeachingAuthorityTransitionHint::EXPIRED; s.hmi_session_connected = (s.transition_hint != exec::TeachingAuthorityTransitionHint::HMI_DISCONNECTED); }
+        const auto* nw = cell_ctx_ ? cell_ctx_->NabotWeldMod() : nullptr; std::error_code aec;
+        const bool has_auth_cfg = (configured_auth_ok_ && nw != nullptr && cell_ctx_ != nullptr && std::filesystem::is_regular_file(cell_ctx_->ToolsRoot() / RoleAuthStore::kConfigSubdir / RoleAuthStore::kConfigFileName, aec) && !aec);
+        s.role_is_expert = (nw != nullptr && nw->UserRole() == ControllerUserRole::EXPERT); s.configured_auth_active = has_auth_cfg;
+        s.teaching_endpoint_online = (teaching_ep_ != nullptr && !teaching_ep_faulted_ && !teaching_ep_draining_); s.teaching_endpoint_faulted = teaching_ep_faulted_; s.teaching_disconnect_seq = teach_disc_seq_; s.active_teaching_session_id = active_teach_sess_;
+        (void)teaching_interlock_->EvaluateCycle(s);
+    } catch (...) {}
 }
 
 void ControllerDaemonHost::PollSimPins() noexcept {
@@ -329,7 +356,7 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
             std::error_code ec;
             if (std::filesystem::exists(cfg_.stop_file, ec) && !ec) break;
         }
-        PollSimPins();
+        PollSimPins(); StepTeachingInterlock(false);
         for (int burst = 0; burst < 8 && !IsStopRequested(); ++burst) {
             if (logger_) (void)logger_->DrainRecentEventTs(nullptr, 0u);
             const uint64_t pre_poll_ts = logger_ ? logger_->NowNs() : dataplane::DefaultMonotonicNowNs();
@@ -350,9 +377,14 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
             }
             // Sync D1 sample with every event timestamp emitted during PollOnce (keeps D1/D3/D7/D8/D9/D10 skew < 1 ms)
             if (!SyncD1WithRecentEvents(d3_before)) { log_faulted_ = true; stop_requested_.store(true, std::memory_order_release); break; }
+            StepTeachingInterlock(false);
         }
         if (IsStopRequested()) break;
-        detail::PollTeachingEndpointOnOwner(teaching_ep_, teaching_ep_faulted_, teaching_ep_draining_, state_mtx_, bound_teaching_pipe_, teaching_boot_);
+        if (teaching_ep_ && !teaching_ep_faulted_) {
+            struct EpCtx { TeachingRestrictedEndpoint* ep; std::string* sess; uint64_t* seq; exec::TeachingSafetyInterlock* il; uint64_t ts; } ep_ctx{teaching_ep_.get(), &active_teach_sess_, &teach_disc_seq_, teaching_interlock_, logger_ ? logger_->NowNs() : 0ULL}; bool act = false, stp = false, flt = false;
+            detail::PumpTeachingDefaultBurst(+[](void* c) noexcept { auto* x = static_cast<EpCtx*>(c); const auto r = x->ep->PollOnce(); if (r == TeachingPollResult::REJECTED || r == TeachingPollResult::STOPPING || r == TeachingPollResult::STOPPED || r == TeachingPollResult::FAULT) { if (!x->sess->empty() && x->il) (void)x->il->NotifyTeachingSessionDisconnected(*x->sess, x->ts, "TEACHING_SESSION_DISCONNECTED", r == TeachingPollResult::FAULT); x->sess->clear(); ++(*x->seq); } return r; }, &ep_ctx, +[](void* c) noexcept { static_cast<EpCtx*>(c)->ep->RequestStop(); }, teaching_ep_draining_, act, stp, flt);
+            if (flt || stp) { if (flt) { teaching_ep_faulted_ = true; } else { teaching_ep_.reset(); } try { std::lock_guard<std::mutex> lk(state_mtx_); bound_teaching_pipe_.clear(); teaching_boot_.restricted_endpoint_bound = false; if (flt) teaching_boot_.reject_reason = TeachingBootRejectReason::RESTRICTED_BIND_FAILED; } catch (...) {} }
+        } StepTeachingInterlock(false);
         if (IsStopRequested()) break;
         {
             if (logger_) (void)logger_->DrainRecentEventTs(nullptr, 0u);
@@ -362,6 +394,7 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
             if (!auth_audit_ok || !SyncD1WithRecentEvents(d3_pre_auth, false)) { log_faulted_ = true; stop_requested_.store(true, std::memory_order_release); break; }
             if (const char* apfx = dispatcher_->ConsumeAuthorityPubBroadcastPrefix(); apfx != nullptr)
                 (void)server_->PublishStatusSnapshot(std::string(apfx) + std::to_string(++weld_pub_seq_));
+            StepTeachingInterlock(false);
         }
         if (weld_coord_ && weld_coord_->ConsumePubBroadcastNeeded()) {
             dispatcher_->ArmNextStatusAsWeldStatePub(true);
@@ -375,7 +408,7 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
         if (due > 0ULL) {
             last_tick += std::chrono::nanoseconds(due * tick_ns);
             if (now - last_tick > std::chrono::milliseconds(100)) last_tick = now;
-            PollSimPins();
+            PollSimPins(); StepTeachingInterlock(false);
         }
         for (uint64_t s = 0; s < due; ++s) {
             if (logger_) (void)logger_->DrainRecentEventTs(nullptr, 0u);
@@ -386,6 +419,7 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
             if (!auth_ok) { log_faulted_ = true; stop_requested_.store(true, std::memory_order_release); break; }
             if (const char* apfx = dispatcher_->ConsumeAuthorityPubBroadcastPrefix(); apfx != nullptr)
                 (void)server_->PublishStatusSnapshot(std::string(apfx) + std::to_string(++weld_pub_seq_));
+            StepTeachingInterlock(false);
             const bool burst_step = runner_->IsConfigured() && cell_ctx_ && cell_ctx_->IsBurstSteppingActive();
             if (burst_step) {
                 const auto prev_rs = runner_->State();
@@ -457,6 +491,7 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
                 }
             }
             if (cell_ctx_) cell_ctx_->PublishVlaTelemetryIfArmed();
+            StepTeachingInterlock(false);
             ++cycles;
             completed_cycles_.store(cycles, std::memory_order_release);
             if (cfg_.pub_heartbeat_cycles > 0u && (cycles % cfg_.pub_heartbeat_cycles) == 0ULL) {
@@ -468,10 +503,12 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
             }
         }
     }
+    if (log_faulted_) StepTeachingInterlock(false);
 }
 
 DaemonStatus ControllerDaemonHost::ShutdownOnOwnerThread() noexcept {
     running_.store(false, std::memory_order_release); teaching_ep_draining_ = true; if (teaching_ep_) teaching_ep_->RequestStop();
+    active_teach_sess_.clear(); StepTeachingInterlock(true);
     try {
         if (runner_ && jobs_ && server_ && runner_->IsConfigured()) {
             if (logger_) (void)logger_->DrainRecentEventTs(nullptr, 0u);

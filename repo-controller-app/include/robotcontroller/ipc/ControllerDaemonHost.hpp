@@ -19,7 +19,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
-
+namespace robotcontroller::exec { class TeachingSafetyInterlock; }
 namespace robotcontroller::ipc {
 enum class DaemonStatus : uint8_t {
     OK = 0, INVALID_CONFIG = 1, ALREADY_RUNNING = 2, BIND_FAILED = 3,
@@ -72,13 +72,14 @@ public:
     uint64_t CompletedCycles() const noexcept { return completed_cycles_.load(std::memory_order_acquire); }
     adapters::MailboxFeedbackPort& FeedbackPort() noexcept { return fb_port_; }
     welding::SimulatedWeldProcessPort& WeldPort() noexcept { return weld_port_; }
+    bool AttachTeachingSafetyInterlock(exec::TeachingSafetyInterlock* interlock) noexcept;
 private:
     DaemonStatus ExecuteOwnedLifecycle();
     DaemonStatus InitializeOnOwnerThread();
     void RunCoordinatorLoop();
     DaemonStatus ShutdownOnOwnerThread() noexcept;
     void TeardownFailedInit() noexcept;
-    void PollSimPins() noexcept;
+    void PollSimPins() noexcept; void StepTeachingInterlock(bool shutting_down) noexcept;
     bool AppendD1Sample(uint64_t ts_hint_ns) noexcept;
     bool AppendD2SampleIfVlaFt(uint64_t ts_ns) noexcept;
     bool SyncD1WithRecentEvents(uint64_t d3_before, bool write_fallback = true, uint64_t fallback_ts_ns = 0ULL) noexcept;
@@ -89,9 +90,9 @@ private:
     std::unique_ptr<jobs::MotionSimRunner> runner_; std::unique_ptr<jobs::JobManager> jobs_; std::unique_ptr<WeldWorkflowCoordinator> weld_coord_; std::unique_ptr<CellSharedContext> cell_ctx_;
     std::unique_ptr<IpcDispatcher> dispatcher_; std::unique_ptr<ZmqIpcServer> server_; std::unique_ptr<TeachingRestrictedEndpoint> teaching_ep_;
     mutable std::mutex state_mtx_; std::condition_variable init_cv_;
-    std::string bound_rep_, bound_pub_; std::wstring bound_teaching_pipe_; TeachingBootSnapshot teaching_boot_{};
+    std::string bound_rep_, bound_pub_, active_teach_sess_; std::wstring bound_teaching_pipe_; TeachingBootSnapshot teaching_boot_{};
     std::thread async_thread_; std::thread::id owner_tid_{}; std::atomic<bool> running_{false}, stop_requested_{false}; std::atomic<uint64_t> completed_cycles_{0};
-    uint64_t weld_pub_seq_ = 0, last_d1_ts_ns_ = 0, last_d2_ft_count_ = 0, session_gen_ = 0; uint32_t stop_waiters_ = 0;
+    uint64_t weld_pub_seq_ = 0, last_d1_ts_ns_ = 0, last_d2_ft_count_ = 0, session_gen_ = 0, teach_disc_seq_ = 0; uint32_t stop_waiters_ = 0; exec::TeachingSafetyInterlock* teaching_interlock_ = nullptr; bool configured_auth_ok_ = false;
     DaemonStatus init_status_ = DaemonStatus::OK, final_status_ = DaemonStatus::OK;
     bool active_session_ = false, init_done_ = false, start_waiting_ = false, session_done_ = false, finished_once_ = false, pin_estop_latched_ = false, pin_fault_latched_ = false, log_faulted_ = false, teaching_ep_faulted_ = false, teaching_ep_draining_ = false, early_stop_aborted_ = false;
 };
