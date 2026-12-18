@@ -1,0 +1,165 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Dialogs.WeldRecipeCatalogModalSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RobotController.UI.Hmi.Welding">
+  <Grid Background="#44102329">
+    <Border Margin="10,14,10,0" VerticalAlignment="Top" Background="#EDF1F2" BorderBrush="#1C4652" BorderThickness="2"
+            AutomationProperties.Name="Welding recipe catalog modal">
+      <StackPanel>
+        <Border Background="{DynamicResource HmiTitle}" Padding="8,4">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Recipe Catalog (1..99) · weld_recipes.json · WELD_RECIPE_UPSERT / DELETE" Foreground="White" FontWeight="Bold" FontSize="9.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Column="1" Text="{Binding CatalogRecipeRevisionText}" Foreground="White" FontWeight="Bold" FontSize="9.5" VerticalAlignment="Center" Margin="6,0,0,0"/>
+          </Grid>
+        </Border>
+
+        <StackPanel Margin="7">
+          <Border Background="#244B55" Padding="4,3">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="36"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="120"/>
+                <ColumnDefinition Width="86"/>
+                <ColumnDefinition Width="48"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Job" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+              <TextBlock Grid.Column="1" Text="Recipe ID / Name" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+              <TextBlock Grid.Column="2" Text="Targets" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+              <TextBlock Grid.Column="3" Text="DefWeave" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+              <TextBlock Grid.Column="4" Text="Edit" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+            </Grid>
+          </Border>
+
+          <ScrollViewer MaxHeight="162" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding CatalogRecipes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type local:WeldRecipeCatalogRow}">
+                  <Border BorderBrush="#CDD7DA" BorderThickness="1,0,1,1" Padding="4,3">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Background" Value="White"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                            <Setter Property="Background" Value="#D8EEF5"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="36"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="86"/>
+                        <ColumnDefinition Width="48"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding JobId}" FontWeight="Bold" FontSize="9.5" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" Text="{Binding IdentityText}" FontSize="9.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Grid.Column="2" Text="{Binding TargetsText}" FontSize="9" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Grid.Column="3" Text="{Binding DefaultWeaveText}" FontSize="9" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      <Button Grid.Column="4" Content="Edit" Style="{DynamicResource WeldActionBtn}"
+                              Command="{Binding DataContext.SelectCatalogRecipeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding JobKey}"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Quick Edit Form -->
+          <Border Background="#DCE4E8" BorderBrush="#9BAAB1" BorderThickness="1" Padding="6" Margin="0,6,0,5">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <UniformGrid Columns="4" Margin="0,0,0,4">
+                <StackPanel Margin="0,0,4,0">
+                  <TextBlock Text="Job_ID [1..99]" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogJobIdInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CatalogRecipeIsNew}"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,4,0">
+                  <TextBlock Text="Recipe ID" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogRecipeIdInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,4,0">
+                  <TextBlock Text="Name" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogRecipeNameInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="PS # [1..65535]" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogSynergicInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+              </UniformGrid>
+              <UniformGrid Grid.Row="1" Columns="4">
+                <StackPanel Margin="0,0,4,0">
+                  <TextBlock Text="Speed [mm/s]" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogTravelSpeedInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,4,0">
+                  <TextBlock Text="Current [A]" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogCurrentInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,4,0">
+                  <TextBlock Text="Voltage [V]" FontSize="9"/>
+                  <TextBox Height="24" Padding="3,1" VerticalContentAlignment="Center" Text="{Binding CatalogVoltageInput, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="default_weave_id [0..99]" FontSize="9"/>
+                  <ComboBox Height="24" Padding="4,1" FontSize="9.5" ItemsSource="{Binding DefaultWeaveOptions}"
+                            SelectedValue="{Binding CatalogDefaultWeaveIdBox}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                            IsEnabled="{Binding CanMutateCatalog}"/>
+                </StackPanel>
+              </UniformGrid>
+            </Grid>
+          </Border>
+
+          <!-- Validation / CAS Hint Banner -->
+          <Border Padding="6,4" BorderThickness="1" Margin="0,0,0,6">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="#DCE7EC"/>
+                <Setter Property="BorderBrush" Value="#98AEB8"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasCatalogValidationError}" Value="True">
+                    <Setter Property="Background" Value="#FADAD6"/>
+                    <Setter Property="BorderBrush" Value="#B85C52"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock FontSize="9.5" TextWrapping="Wrap">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="expected_revision=0 creates; >0 enforces CAS. Blocks deleting active or seam-referenced Job_IDs."/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasCatalogValidationError}" Value="True">
+                      <Setter Property="Text" Value="{Binding CatalogValidationError}"/>
+                      <Setter Property="Foreground" Value="#74150D"/>
+                      <Setter Property="FontWeight" Value="Bold"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Border>
+
+          <!-- Actions -->
+          <WrapPanel>
+            <Button Content="Close" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,2" Command="{Binding CloseRecipeCatalogCommand}" AutomationProperties.Name="Recipe catalog close"/>
+            <Button Content="+ New Job" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,2" Command="{Binding NewRecipeSlotCommand}" AutomationProperties.Name="Recipe catalog new slot"/>
+            <Button Content="{Binding DeleteCatalogRecipeButtonLabel}" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,2" Command="{Binding DeleteCatalogRecipeCommand}" AutomationProperties.Name="Recipe catalog delete slot"/>
+            <Button Content="Pendeln / Weave ➜" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,2" Command="{Binding OpenWeaveTabCommand}" AutomationProperties.Name="Recipe catalog open weave tab"/>
+            <Button Content="Upsert Recipe (CAS)" Style="{DynamicResource WeldActionBtn}" Background="#F07D22" Margin="0,0,0,2" Command="{Binding UpsertCatalogRecipeCommand}" AutomationProperties.Name="Recipe catalog upsert"/>
+          </WrapPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

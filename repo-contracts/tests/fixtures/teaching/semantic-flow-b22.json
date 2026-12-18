@@ -1,0 +1,17 @@
+{
+  "schema_version": "semantic-skill-flow/1.0",
+  "world_id": "cell_b22_sim",
+  "world_revision": 42,
+  "catalog_id": "welding_mvp",
+  "catalog_revision": 1,
+  "nodes": [
+    {"node_id": "s1", "skill_id": "SelectSeam", "version": "1.0",
+     "args": {"workpiece_ref": "part_A", "seam_ref": "S1", "recipe_ref": "mig_steel"}},
+    {"node_id": "s2", "skill_id": "MoveToApprovedPose", "version": "1.0",
+     "args": {"pose_ref": "S1_entry"}},
+    {"node_id": "s3", "skill_id": "FollowSeam", "version": "1.0",
+     "args": {"seam_ref": "S1"}},
+    {"node_id": "s4", "skill_id": "MoveToApprovedPose", "version": "1.0",
+     "args": {"pose_ref": "S1_exit"}}
+  ]
+}

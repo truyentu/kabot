@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "SDK-SLICE-01",
+  "approval_reference": "2026-11-22 user: ok,tiến hành SDK-SLICE-01 after Scope Fence; isolated worktrees, R2/R3 review and strict gate, local_commit=false",
+  "goal": "Prove a relocated native consumer can build and run from installed contracts/core SDK packages with fail-closed invalid, stale and E-stop observations, without source checkout leakage",
+  "roadmap": "docs/roadmap/controller-execution-roadmap.md",
+  "scope": [
+    "repo-contracts/CMakeLists.txt",
+    "repo-contracts/cmake/",
+    "repo-contracts/tests/consumer/",
+    "repo-core-kernel/CMakeLists.txt",
+    "repo-core-kernel/cmake/",
+    "repo-core-kernel/README.md",
+    "repo-docs/tests/sdk_consumer/",
+    "docs/plans/2026-11-22-SDK-SLICE-01.md",
+    "docs/plans/SDK-SLICE-01.json",
+    "docs/plans/SDK-SLICE-01-checkpoint.md",
+    "docs/surveys/SDK-SLICE-01-results.md",
+    "CURRENT_STATE.md",
+    "DEBT.md",
+    "debug_output/SDK-SLICE-01/"
+  ],
+  "scope_out": [
+    "No ABI header, field, layout, transport or public API behavior changes",
+    "No SafetyShield, RtCycle, trajectory, motion algorithm, hardware, Linux RT or ACL security changes",
+    "No source/build-tree include or library leakage, credential/network/install actions or source copying",
+    "No protected governance, scripts, prompts, manifests, audit history/receipt edits or reseal",
+    "No commit, push, merge, deploy, hardware action or retry/recovery of CHAR-02-SCALAR/META pending units"
+  ],
+  "bases": {
+    "repo-core-kernel": {"head": "7f35b9d47619e22b0bc8a05e011f262b2dde1ee5", "branch": "sdk/sdk-slice-01-core"},
+    "repo-contracts": {"head": "053982fdd9bed66688ea129036ee38969e3c1048", "branch": "sdk/sdk-slice-01-contracts"},
+    "repo-hardware": {"head": "c2957cecd2168d9f16f528cdcf676d977219c37a", "branch": "sdk/sdk-slice-01-hardware"}
+  },
+  "tasks": [
+    {
+      "id": "CONTRACT-PKG",
+      "goal": "Install a relocatable versioned robotcontracts CMake package with C11/C++17 installed-consumer checks",
+      "risk": "R2",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-22-SDK-SLICE-01.md",
+      "scope": ["repo-contracts/CMakeLists.txt", "repo-contracts/cmake/", "repo-contracts/tests/consumer/", "docs/plans/2026-11-22-SDK-SLICE-01.md", "docs/plans/SDK-SLICE-01.json", "docs/plans/SDK-SLICE-01-checkpoint.md", "docs/surveys/SDK-SLICE-01-results.md", "CURRENT_STATE.md", "DEBT.md", "debug_output/SDK-SLICE-01/"],
+      "allowed_api": ["Preserve ABI1 headers, layouts, target compatibility and package version 0.1.0; add CMake package metadata/tests only"],
+      "done_criteria": ["Temporary-prefix install and relocated find_package(robotcontracts CONFIG 0.1 EXACT) pass", "C11 and C++17 installed-header consumers compile/link/run with no source-tree paths", "Existing contracts 2/2 tests remain passing"]
+    },
+    {
+      "id": "CORE-PKG",
+      "goal": "Install a relocatable robotcore_kernel static SDK package with explicit dependency closure and public-header boundary",
+      "risk": "R3",
+      "depends_on": ["CONTRACT-PKG"],
+      "plan": "docs/plans/2026-11-22-SDK-SLICE-01.md",
+      "scope": ["repo-core-kernel/CMakeLists.txt", "repo-core-kernel/cmake/", "repo-core-kernel/README.md", "docs/plans/2026-11-22-SDK-SLICE-01.md", "docs/plans/SDK-SLICE-01.json", "docs/plans/SDK-SLICE-01-checkpoint.md", "docs/surveys/SDK-SLICE-01-results.md", "CURRENT_STATE.md", "DEBT.md", "debug_output/SDK-SLICE-01/"],
+      "allowed_api": ["Preserve static target, public API/ABI and SafetyShield/RtCycle semantics; add narrow CMake package/dependency metadata and documentation only"],
+      "done_criteria": ["Installed robotcore_kernel CONFIG target resolves from a relocated prefix without source/build paths", "Existing core 10/10 tests and Windows/MSVC Release strict gate pass", "Installed headers match the public include set and dependencies are explicitly documented"]
+    },
+    {
+      "id": "CONSUMER-ACCEPT",
+      "goal": "Build and run an isolated consumer using only the installed packages and synthetic fixture, proving valid and fail-closed cases",
+      "risk": "R3",
+      "depends_on": ["CONTRACT-PKG", "CORE-PKG"],
+      "plan": "docs/plans/2026-11-22-SDK-SLICE-01.md",
+      "scope": ["repo-docs/tests/sdk_consumer/", "docs/plans/2026-11-22-SDK-SLICE-01.md", "docs/plans/SDK-SLICE-01.json", "docs/plans/SDK-SLICE-01-checkpoint.md", "docs/surveys/SDK-SLICE-01-results.md", "CURRENT_STATE.md", "DEBT.md", "debug_output/SDK-SLICE-01/"],
+      "allowed_api": ["Consume existing public RobotPackage/FK/Jacobian/RtCycle/SafetyShield APIs; no public API additions or source copying"],
+      "done_criteria": ["Release consumer CTest configures from a fresh prefix with only declared dependency roots", "Valid fixture yields finite FK/Jacobian and RtCycle preparation", "Invalid package, stale feedback/command and E-stop cases fail closed", "Include/link metadata contains no core source, build-tree or original fixture paths"]
+    }
+  ],
+  "duration_seconds": 14400,
+  "max_invocations": 18,
+  "local_commit": false,
+  "r1_local_commit": false
+}

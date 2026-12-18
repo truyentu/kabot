@@ -1,0 +1,120 @@
+<UserControl x:Class="RobotController.UI.Hmi.Backward.BackwardMotionConfigSubView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ FontFamily="Tahoma" FontSize="9.5">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+   <Style x:Key="MovementsBox" TargetType="TextBox">
+    <Setter Property="HorizontalContentAlignment" Value="Right"/>
+    <Setter Property="Padding" Value="4,2"/>
+    <Setter Property="MinHeight" Value="22"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontSize" Value="10.2"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding HasMovementsError}" Value="True">
+      <Setter Property="BorderBrush" Value="#C92A2A"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Background" Value="#FFF0F0"/>
+      <Setter Property="Foreground" Value="#8A1C1C"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <StackPanel>
+  <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="6,5">
+   <StackPanel>
+    <Grid Margin="0,2">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="154"/>
+      <ColumnDefinition Width="150"/>
+      <ColumnDefinition Width="*"/>
+     </Grid.ColumnDefinitions>
+     <TextBlock Text="ENABLE" FontWeight="Bold" FontSize="9.2" VerticalAlignment="Center"/>
+     <ComboBox Grid.Column="1" ItemsSource="{Binding BooleanOptions}" SelectedValuePath="Code"
+      DisplayMemberPath="Label" SelectedValue="{Binding EnableCode}" IsEnabled="{Binding CanEditConfig}"
+      FontSize="9.0" AutomationProperties.Name="Backward ENABLE selector"/>
+     <TextBlock Grid.Column="2" Text="Default: TRUE (Start-BWD key)" FontSize="8.1"
+      Foreground="#4A6066" Margin="6,0,0,0" VerticalAlignment="Center"/>
+    </Grid>
+
+    <Grid Margin="0,4,0,2">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="154"/>
+      <ColumnDefinition Width="92"/>
+      <ColumnDefinition Width="58"/>
+      <ColumnDefinition Width="*"/>
+     </Grid.ColumnDefinitions>
+     <TextBlock Text="MOVEMENTS (0..60)" FontWeight="Bold" FontSize="9.2" VerticalAlignment="Center"/>
+     <TextBox Grid.Column="1" Text="{Binding MovementsInput,UpdateSourceTrigger=PropertyChanged}"
+      Style="{StaticResource MovementsBox}" IsEnabled="{Binding CanEditConfig}"
+      AutomationProperties.Name="Backward MOVEMENTS input"/>
+     <TextBlock Grid.Column="2" Text=" motions" FontSize="8.6" FontWeight="Bold"
+      Foreground="#28464E" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="3" Text="Default: 30 (0 = zero buffer)" FontSize="8.1"
+      Foreground="#4A6066" Margin="4,0,0,0" VerticalAlignment="Center"/>
+    </Grid>
+
+    <Grid Margin="0,4,0,2">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="154"/>
+      <ColumnDefinition Width="150"/>
+      <ColumnDefinition Width="*"/>
+     </Grid.ColumnDefinitions>
+     <TextBlock Text="BACKWARD_WARNING" FontWeight="Bold" FontSize="9.2" VerticalAlignment="Center"/>
+     <ComboBox Grid.Column="1" ItemsSource="{Binding BooleanOptions}" SelectedValuePath="Code"
+      DisplayMemberPath="Label" SelectedValue="{Binding BackwardWarningCode}"
+      IsEnabled="{Binding CanEditConfig}" FontSize="9.0"
+      AutomationProperties.Name="Backward warning selector"/>
+     <TextBlock Grid.Column="2" Text="Default: FALSE (Fig.6-20: TRUE)" FontSize="8.1"
+      Foreground="#4A6066" Margin="6,0,0,0" VerticalAlignment="Center"/>
+    </Grid>
+
+    <Border Background="#FFF0F0" BorderBrush="#C92A2A" BorderThickness="1" Padding="5,3" Margin="0,4,0,0"
+     Visibility="{Binding HasValidationError,Converter={StaticResource Visible}}">
+     <TextBlock Text="{Binding ValidationSummary}" FontSize="8.4" FontWeight="Bold"
+      Foreground="#8A1C1C" TextWrapping="Wrap"/>
+    </Border>
+   </StackPanel>
+  </Border>
+
+  <!-- Read-Only Equivalent KrcConfig.XML Preview + Wave B5 #BSTEP Note -->
+  <Border Background="#203840" BorderBrush="#102228" BorderThickness="1" Padding="6,4" Margin="0,5,0,0">
+   <StackPanel>
+    <DockPanel>
+     <Border DockPanel.Dock="Right" Background="#16A34A" Padding="4,0">
+      <TextBlock Text="M15 #BSTEP UNLOCKED" Foreground="White" FontSize="7.4" FontWeight="Bold"/>
+     </Border>
+     <TextBlock Text="Equivalent KrcConfig.XML Preview (Read-Only · C:\KRC Untouched)"
+      FontSize="8.1" FontWeight="Bold" Foreground="#B8DCE6"/>
+    </DockPanel>
+    <TextBlock Text="{Binding DraftXmlPreview}" FontFamily="Consolas" FontSize="8.8"
+     FontWeight="Bold" Foreground="#FFE8A3" Margin="0,2" TextWrapping="Wrap"/>
+    <TextBlock FontSize="7.8" Foreground="#D4E6EB" TextWrapping="Wrap"
+     Text="Wave B5: Unlocks T1 held Start backwards (250 ms lease, auto #BSTEP, red arrows Figs. 8-7..8-10) over Executor::backward()."/>
+   </StackPanel>
+  </Border>
+
+  <!-- Preset Helper Strip -->
+  <Grid Margin="0,5,0,0">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="*"/>
+    <ColumnDefinition Width="6"/>
+    <ColumnDefinition Width="*"/>
+   </Grid.ColumnDefinitions>
+   <Button Style="{StaticResource HmiSoftkey}" Height="25" Command="{Binding ApplyFig620PresetCommand}"
+    AutomationProperties.Name="Load Fig 6-20 preset">
+    <TextBlock Text="Load Fig. 6-20 (20 / TRUE)" FontSize="8.4" FontWeight="Bold"/>
+   </Button>
+   <Button Grid.Column="2" Style="{StaticResource HmiSoftkey}" Height="25" Command="{Binding RestoreDefaultsCommand}"
+    AutomationProperties.Name="Restore KSS defaults">
+    <TextBlock Text="Restore Defaults (30 / FALSE)" FontSize="8.4" FontWeight="Bold"/>
+   </Button>
+  </Grid>
+ </StackPanel>
+</UserControl>

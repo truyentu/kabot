@@ -1,0 +1,146 @@
+<UserControl x:Class="RobotController.UI.Hmi.Programs.ExecutionView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Programs"
+ Width="515" Height="696" FontFamily="Tahoma" FontSize="13" Foreground="#17212B">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <Style x:Key="BstepOrangeBtn" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#F77F22"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#C45D0E"/>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <Grid Background="#E8E9EB" ClipToBounds="True">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="48"/>
+  </Grid.RowDefinitions>
+
+  <Viewbox Stretch="Uniform" VerticalAlignment="Top">
+   <Canvas Width="720" Height="597" Background="#E8E9EB" ClipToBounds="True">
+    <TextBlock Width="720" Height="24" Text="{Binding ExecutionContextText}"
+     ToolTip="{Binding ExecutionContextText}" Style="{StaticResource HmiTitleText}"
+     FontSize="14" TextTrimming="CharacterEllipsis"/>
+
+    <TextBlock Canvas.Top="24" Width="720" Height="49" Padding="12,8" Background="#FFF7DC"
+     Text="{Binding ExecutionMessage}" ToolTip="{Binding ExecutionMessage}"
+     TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+
+    <Border Canvas.Top="73" Width="720" Height="62" Background="#F0F0F0"
+     BorderBrush="#B3B6B9" BorderThickness="0,0,0,1" ClipToBounds="True">
+     <StackPanel Margin="12,6">
+      <TextBlock Text="{Binding ExecutionProgramText}" ToolTip="{Binding ExecutionProgramText}"
+       FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding BackwardStatusSummary}" FontSize="11.5"
+       Foreground="#1E3A42" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </Border>
+
+    <Border Canvas.Left="13" Canvas.Top="144" Width="44" Height="49" Background="#BDC1C4" Padding="5">
+     <Border BorderBrush="#858B8E" BorderThickness="1" Background="{Binding ExecutionStateBrush}">
+      <TextBlock Text="R" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Georgia">
+       <TextBlock.Style>
+        <Style TargetType="TextBlock">
+         <Setter Property="Foreground" Value="Black"/>
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding ExecutionStateText}" Value="COMPLETED">
+           <Setter Property="Foreground" Value="White"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </TextBlock.Style>
+      </TextBlock>
+     </Border>
+    </Border>
+
+    <TextBlock Canvas.Left="70" Canvas.Top="149" Text="{Binding ExecutionStateText}"
+     FontSize="16" FontWeight="Bold"/>
+    <TextBlock Canvas.Left="70" Canvas.Top="174" Text="{Binding RunModeText}" FontWeight="Bold"/>
+
+    <!-- Loaded Program Block Monitor (Blue Figs. 8-1..2 & Red Figs. 8-7..10) -->
+    <local:HmiCodeEditor Canvas.Left="13" Canvas.Top="205" Width="521" Height="128"
+     IsReadOnly="True" DraftText="{Binding ExecutionMonitorText,Mode=OneWay}"
+     CaretLine="{Binding CaretLine,Mode=TwoWay}" ExecutionLine="{Binding ExecutionMonitorLine}"
+     ExecutionPhase="{Binding ExecutionPhaseCode}" BorderBrush="#555555" BorderThickness="1"
+     FontFamily="Courier New" FontSize="13" Foreground="#940900" Background="White"
+     AutomationProperties.Name="Loaded program monitor"/>
+
+    <!-- Wave B5 #BSTEP Non-Restoration & Lease Side Card -->
+    <Border Canvas.Left="540" Canvas.Top="205" Width="163" Height="128"
+     Background="White" BorderBrush="#8F9DA5" BorderThickness="1" Padding="5,5" ClipToBounds="True">
+     <StackPanel>
+      <TextBlock Text="Start backwards (#BSTEP)" FontWeight="Bold" FontSize="9.8" Foreground="#991B1B"/>
+      <TextBlock Text="• T1 250 ms deadman lease" FontSize="10.0" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      <TextBlock Text="• Exact stop · CD = OFF" FontSize="10.0" Margin="0,2,0,0" TextWrapping="Wrap"/>
+      <TextBlock Text="{Binding BackwardNonRestoreSummary}" FontSize="9.6" Foreground="#78350F"
+       Margin="0,4,0,0" TextWrapping="Wrap"/>
+     </StackPanel>
+    </Border>
+
+    <TextBlock Canvas.Left="13" Canvas.Top="338" Width="690" Text="{Binding ExecutionCaption}"
+     ToolTip="{Binding ExecutionCaption}" FontFamily="Arial" FontSize="12"
+     TextTrimming="CharacterEllipsis"/>
+
+    <!-- Preserved R07 ExecutionDetails container (LineHeight=23, ClipToBounds=True) -->
+    <Border Canvas.Left="13" Canvas.Top="364" Width="690" Height="142"
+     BorderBrush="#B3B6B9" BorderThickness="1" Background="#F4F5F5"
+     Padding="10" ClipToBounds="True">
+     <TextBlock Text="{Binding ExecutionDetails}" ToolTip="{Binding ExecutionDetails}"
+      TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="23"/>
+    </Border>
+
+    <!-- Wave B5 #BSTEP Operator Strip (inside 720x597 Canvas) -->
+    <UniformGrid Canvas.Left="13" Canvas.Top="516" Width="690" Height="56" Rows="1" Columns="4">
+     <Button Content="Step Back (#BSTEP)" Style="{StaticResource BstepOrangeBtn}"
+      FontSize="12" Margin="0,4,4,4" Command="{Binding StepBackwardCommand}"
+      AutomationProperties.Name="Step Backward BSTEP"/>
+     <Button Content="Ack BWD Warn" Style="{StaticResource HmiSoftkey}"
+      FontSize="12" Margin="4" Command="{Binding AcknowledgeBackwardWarningCommand}"
+      AutomationProperties.Name="Acknowledge Backward Warning"/>
+     <Button Content="Switch → Fwd" Style="{StaticResource HmiSoftkey}"
+      FontSize="12" Margin="4" Command="{Binding SwitchBackwardToForwardCommand}"
+      AutomationProperties.Name="Switch Backward to Forward"/>
+     <Button Content="BWD Config…" Style="{StaticResource HmiSoftkey}"
+      FontSize="12" Margin="4,4,0,4" Command="{Binding OpenBackwardConfigCommand}"
+      AutomationProperties.Name="Open Backward Configuration"/>
+    </UniformGrid>
+   </Canvas>
+  </Viewbox>
+
+  <!-- Preserved R07 4-Softkey Footer Bar at [648..696] -->
+  <UniformGrid Grid.Row="1" Margin="4,3,0,5" Columns="4">
+   <Button Style="{StaticResource HmiSoftkey}" Content="Run Mode"
+    AutomationProperties.Name="Program Run Mode"
+    Command="{Binding DataContext.NavigateCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+    CommandParameter="UI04-RUNMODE-R07"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Pause" IsEnabled="False"
+    ToolTip="Pause workflow is not implemented"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Reset program"
+    Command="{Binding ResetCommand}"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Deselect"
+    Command="{Binding DeselectCommand}"/>
+  </UniformGrid>
+
+  <Border Grid.RowSpan="2" Background="#55000000"
+   Visibility="{Binding ResetPending,Converter={StaticResource BoolToVisibility}}">
+   <Border Width="455" HorizontalAlignment="Center" VerticalAlignment="Center"
+    Background="#EEEEEE" BorderBrush="#777777" BorderThickness="1">
+    <StackPanel>
+     <TextBlock Text="Reset program" Style="{StaticResource HmiTitleText}"/>
+     <TextBlock Text="Reset the selected executor? Saved and loaded revisions are retained. No Start will be sent."
+      TextWrapping="Wrap" Margin="18"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="12">
+      <Button Content="Yes" Command="{Binding ConfirmResetCommand}" Padding="25,9"/>
+      <Button Content="Cancel" Command="{Binding CancelResetCommand}" Padding="25,9" Margin="12,0,0,0"/>
+     </StackPanel>
+    </StackPanel>
+   </Border>
+  </Border>
+ </Grid>
+</UserControl>

@@ -1,0 +1,171 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Dialogs.WeldRecipeWeaveDialogSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dlg="clr-namespace:RobotController.UI.Hmi.Welding.Dialogs">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="../../Shell/HmiTheme.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="Visible"/>
+      <Style x:Key="TabBtnBase" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+        <Setter Property="FontSize" Value="9.5"/>
+        <Setter Property="MinHeight" Value="25"/>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid Background="#44102329">
+    <Border Margin="10,12,10,0" VerticalAlignment="Top" Background="#EDF1F2" BorderBrush="#1C4652" BorderThickness="2"
+            AutomationProperties.Name="Welding recipe dialog">
+      <StackPanel>
+        <Border Background="{DynamicResource HmiTitle}" Padding="8,4">
+          <TextBlock Text="{Binding RecipeModalTitle}" Foreground="White" FontWeight="Bold" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+        </Border>
+
+        <!-- Top Utility Bar -->
+        <Border Background="#D8E0E3" BorderBrush="#9EABAF" BorderThickness="0,0,0,1" Padding="6,4">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                        Visibility="{Binding ShowRecipeParamsTabs, Converter={StaticResource Visible}}">
+              <TextBlock Text="Default Weave:" FontWeight="Bold" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,5,0"/>
+              <ComboBox Width="180" Height="24" Padding="4,1" FontSize="9.5" ItemsSource="{Binding DefaultWeaveOptions}"
+                        SelectedValue="{Binding RecipeDefaultWeaveIdBox}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                        IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe default weave selector"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                        Visibility="{Binding IsRecipeWeaveTab, Converter={StaticResource Visible}}">
+              <TextBlock Text="Weave:" FontWeight="Bold" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+              <ComboBox Width="156" Height="24" Padding="4,1" FontSize="9.5" Margin="0,0,4,0" ItemsSource="{Binding WeaveSlotOptions}"
+                        SelectedValue="{Binding SelectedWeaveIdBox}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                        AutomationProperties.Name="Weave slot selector"/>
+              <Button Content="+ New" Style="{DynamicResource WeldActionBtn}" MinHeight="24" Margin="0,0,3,0"
+                      Command="{Binding NewWeaveSlotCommand}" AutomationProperties.Name="Weave new slot"/>
+              <Button Content="Delete" Style="{DynamicResource WeldActionBtn}" MinHeight="24"
+                      Command="{Binding DeleteWeaveCommand}" AutomationProperties.Name="Weave delete slot"/>
+            </StackPanel>
+
+            <Button Grid.Column="1" Content="Recipes 1..99 ➜" Style="{DynamicResource WeldActionBtn}" MinHeight="24"
+                    Margin="4,0,0,0" Command="{Binding OpenRecipeCatalogCommand}" AutomationProperties.Name="Open recipe catalog from dialog"/>
+          </Grid>
+        </Border>
+
+        <StackPanel Margin="7">
+          <dlg:WeldRecipeParamsTabsSubView Visibility="{Binding ShowRecipeParamsTabs, Converter={StaticResource Visible}}"/>
+          <dlg:WeldWeaveTabContentSubView Visibility="{Binding IsRecipeWeaveTab, Converter={StaticResource Visible}}"/>
+
+          <TextBlock Text="{Binding RecipeIdentityFootprint}" FontSize="9" Foreground="#495E65" Margin="0,4,0,2" TextWrapping="Wrap"
+                     Visibility="{Binding ShowRecipeParamsTabs, Converter={StaticResource Visible}}"/>
+
+          <Border Padding="5,3" BorderThickness="1" Margin="0,2,0,5">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="#DCE7EC"/>
+                <Setter Property="BorderBrush" Value="#98AEB8"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasCatalogValidationError}" Value="True">
+                    <Setter Property="Background" Value="#FADAD6"/>
+                    <Setter Property="BorderBrush" Value="#B85C52"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock FontSize="9.5" TextWrapping="Wrap" FontWeight="Bold" Foreground="#274249">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="{Binding Notice}"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsRecipeWeaveTab}" Value="True">
+                      <Setter Property="Text" Value="{Binding WeaveBannerText}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding HasCatalogValidationError}" Value="True">
+                      <Setter Property="Foreground" Value="#74150D"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Border>
+
+          <!-- 4 Horizontal Tabs -->
+          <UniformGrid Columns="4" Margin="0,0,0,6">
+            <Button Content="Start params" Command="{Binding SelectRecipeTabCommand}" CommandParameter="Start" AutomationProperties.Name="Recipe tab Start parameters">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource TabBtnBase}">
+                  <Setter Property="Margin" Value="0,0,2,0"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsRecipeStartTab}" Value="True">
+                      <Setter Property="Background" Value="#C4EDF2"/>
+                      <Setter Property="BorderBrush" Value="#F07D22"/>
+                      <Setter Property="BorderThickness" Value="1,1,1,3"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Weld params" Command="{Binding SelectRecipeTabCommand}" CommandParameter="Weld" AutomationProperties.Name="Recipe tab Weld parameters">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource TabBtnBase}">
+                  <Setter Property="Margin" Value="1,0,1,0"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsRecipeWeldTab}" Value="True">
+                      <Setter Property="Background" Value="#C4EDF2"/>
+                      <Setter Property="BorderBrush" Value="#F07D22"/>
+                      <Setter Property="BorderThickness" Value="1,1,1,3"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="End crater" Command="{Binding SelectRecipeTabCommand}" CommandParameter="End" AutomationProperties.Name="Recipe tab End crater">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource TabBtnBase}">
+                  <Setter Property="Margin" Value="1,0,1,0"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsRecipeEndTab}" Value="True">
+                      <Setter Property="Background" Value="#C4EDF2"/>
+                      <Setter Property="BorderBrush" Value="#F07D22"/>
+                      <Setter Property="BorderThickness" Value="1,1,1,3"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Pendeln / Weave" Command="{Binding SelectRecipeTabCommand}" CommandParameter="Weave" AutomationProperties.Name="Recipe tab Pendeln Weave">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource TabBtnBase}">
+                  <Setter Property="Margin" Value="2,0,0,0"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsRecipeWeaveTab}" Value="True">
+                      <Setter Property="Background" Value="#C4EDF2"/>
+                      <Setter Property="BorderBrush" Value="#2EAAD6"/>
+                      <Setter Property="BorderThickness" Value="1,1,1,3"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+          </UniformGrid>
+
+          <!-- Dialog Actions -->
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="{Binding RecipeCancelButtonLabel}" Style="{DynamicResource WeldActionBtn}" Margin="0,0,6,0"
+                    Command="{Binding CancelRecipeDialogCommand}" AutomationProperties.Name="Recipe cancel or back"/>
+            <Button Content="{Binding RecipeSaveButtonLabel}" Style="{DynamicResource WeldActionBtn}" Background="#F07D22"
+                    Visibility="{Binding ShowRecipeParamsTabs, Converter={StaticResource Visible}}"
+                    Command="{Binding SaveRecipeCommand}" AutomationProperties.Name="Recipe save"/>
+            <Button Content="Save Weave (CAS)" Style="{DynamicResource WeldActionBtn}" Background="#F07D22"
+                    Visibility="{Binding IsRecipeWeaveTab, Converter={StaticResource Visible}}"
+                    Command="{Binding UpsertWeaveCommand}" AutomationProperties.Name="Weave save CAS"/>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

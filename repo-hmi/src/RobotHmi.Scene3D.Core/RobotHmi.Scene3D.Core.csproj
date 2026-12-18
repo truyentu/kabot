@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IsPackable>true</IsPackable>
+    <PackageId>RobotHmi.Scene3D.Core</PackageId>
+    <Description>Headless net8.0 3..11-DOF mixed revolute/prismatic FK, URDF/YAML/STL/OBB loaders, and 60 Hz diff-only scene graph.</Description>
+  </PropertyGroup>
+</Project>

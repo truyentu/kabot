@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "id": "ROADMAP-01",
+  "approval_reference": "2026-11-21 user: Tôi duyệt Scope Fence ROADMAP-01. Approved docs/plans/2026-11-21-ROADMAP-01-execution-roadmap.md SHA256 40501e759f915adf45fa2942c2bbd986e45b052bc21cf679cd6b9bd10ab9e432; documentation only, no local commits",
+  "goal": "Trace controller features and legacy evidence to module/IP boundaries, outcome milestones and one proposed next product batch; retain Intrinsic expansion path",
+  "roadmap": "repo-docs/roadmap/ROADMAP.md",
+  "scope": [
+    "docs/plans/2026-11-21-ROADMAP-01-execution-roadmap.md",
+    "docs/plans/2026-11-21-ROADMAP-01.json",
+    "docs/plans/ROADMAP-01-checkpoint.md",
+    "docs/roadmap/controller-feature-map.md",
+    "docs/roadmap/controller-module-map.md",
+    "docs/roadmap/controller-execution-roadmap.md",
+    "repo-docs/roadmap/ROADMAP.md",
+    "CURRENT_STATE.md",
+    "debug_output/ROADMAP-01/"
+  ],
+  "scope_out": [
+    "No product/source/build/dependency/API/ABI/schema or governance changes",
+    "No accepted ADR or M1 acceptance edits; preserve sealed files and historical audit",
+    "No new product grant registration or product execution; no commit/push/merge/deploy/hardware/install",
+    "No secrets/credentials/private/profile/vendor/generated/log reads"
+  ],
+  "bases": {
+    "repo-core-kernel": {
+      "head": "7f35b9d47619e22b0bc8a05e011f262b2dde1ee5",
+      "branch": "m2/m2-03-geometric-jacobian"
+    },
+    "repo-contracts": {
+      "head": "053982fdd9bed66688ea129036ee38969e3c1048",
+      "branch": "main"
+    },
+    "repo-hardware": {
+      "head": "c2957cecd2168d9f16f528cdcf676d977219c37a",
+      "branch": "m1/simulator"
+    }
+  },
+  "tasks": [
+    {
+      "id": "FEATURES",
+      "goal": "Traceable controller feature inventory",
+      "risk": "R1",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-21-ROADMAP-01-execution-roadmap.md",
+      "scope": [
+        "docs/roadmap/controller-feature-map.md",
+        "debug_output/ROADMAP-01/"
+      ],
+      "allowed_api": [
+        "No API/ABI/schema or source changes; future boundary proposals only"
+      ],
+      "done_criteria": [
+        "Evidence-backed findings separated from targets/candidates/open items; stable references and dependencies validated; preserve pending debts and Linux evidence limits"
+      ]
+    },
+    {
+      "id": "BOUNDARIES",
+      "goal": "Module ownership, dependency and IP boundary map",
+      "risk": "R1",
+      "depends_on": [
+        "FEATURES"
+      ],
+      "plan": "docs/plans/2026-11-21-ROADMAP-01-execution-roadmap.md",
+      "scope": [
+        "docs/roadmap/controller-module-map.md",
+        "debug_output/ROADMAP-01/"
+      ],
+      "allowed_api": [
+        "No API/ABI/schema or source changes; future boundary proposals only"
+      ],
+      "done_criteria": [
+        "Evidence-backed findings separated from targets/candidates/open items; stable references and dependencies validated; preserve pending debts and Linux evidence limits"
+      ]
+    },
+    {
+      "id": "SEQUENCE",
+      "goal": "Outcome execution roadmap and next proposed product batch",
+      "risk": "R1",
+      "depends_on": [
+        "FEATURES",
+        "BOUNDARIES"
+      ],
+      "plan": "docs/plans/2026-11-21-ROADMAP-01-execution-roadmap.md",
+      "scope": [
+        "docs/plans/2026-11-21-ROADMAP-01-execution-roadmap.md",
+        "docs/plans/ROADMAP-01-checkpoint.md",
+        "docs/roadmap/controller-execution-roadmap.md",
+        "repo-docs/roadmap/ROADMAP.md",
+        "CURRENT_STATE.md",
+        "debug_output/ROADMAP-01/"
+      ],
+      "allowed_api": [
+        "No API/ABI/schema or source changes; future boundary proposals only"
+      ],
+      "done_criteria": [
+        "Evidence-backed findings separated from targets/candidates/open items; stable references and dependencies validated; preserve pending debts and Linux evidence limits"
+      ]
+    }
+  ],
+  "duration_seconds": 14400,
+  "max_invocations": 1,
+  "local_commit": false,
+  "r1_local_commit": false
+}

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <IsPackable>true</IsPackable>
+    <PackageId>RobotHmi.Scene3D.Avalonia</PackageId>
+    <Description>Cross-platform Avalonia OpenGL Blinn-Phong 3D Digital Twin engine (7-STL robots, E1 positioner, Ghost FK, ViewCube, GPU suspend) over RobotHmi.Scene3D.Core.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.5" />
+    <ProjectReference Include="..\RobotHmi.Protocol\RobotHmi.Protocol.csproj" />
+    <ProjectReference Include="..\RobotHmi.Scene3D.Core\RobotHmi.Scene3D.Core.csproj" />
+    <ProjectReference Include="..\RobotHmi.Abstractions\RobotHmi.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

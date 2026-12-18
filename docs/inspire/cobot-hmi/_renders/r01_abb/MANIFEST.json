@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "source_id": "R01",
+  "pdf_name": "ABB_OmniCore_Operating_Manual_3HAC065036-001.pdf",
+  "pdf_sha256": "23613f0dd7bd775d6632b505b237be5f8028fcb619d468df039450f84c6368ad",
+  "physical_pages": 284,
+  "dpi": 130,
+  "visually_reviewed": false,
+  "pages": [
+    {
+      "pdf_page": 28,
+      "printed_label": "28",
+      "image": "pdf-028.png",
+      "sha256": "63fd47e9d002b8d906e839dd075036d075be0426f76e42ee6f90af91f90d2420",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 33,
+      "printed_label": "33",
+      "image": "pdf-033.png",
+      "sha256": "32bca410a0861802d4f55929aa9c9b1417d85027c07e2b202dd64f111b118881",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 34,
+      "printed_label": "34",
+      "image": "pdf-034.png",
+      "sha256": "da648ab5db290a1cf9a762e87d7465e5ce1785709b5c3076089511fbe750fbe3",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 35,
+      "printed_label": "35",
+      "image": "pdf-035.png",
+      "sha256": "91bfc9787689816f17ac5f097c0cee56411114276dc865c8a8b46415c1407f95",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 37,
+      "printed_label": "37",
+      "image": "pdf-037.png",
+      "sha256": "6f83a9b8c604c540525927688605e73af9e52b7fdfe3187e04397b3c7daf4b00",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 46,
+      "printed_label": "46",
+      "image": "pdf-046.png",
+      "sha256": "56070a89733b505ae745b05bb240bb46f4b145191e58e4ce7b2c5db52749e421",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 84,
+      "printed_label": "84",
+      "image": "pdf-084.png",
+      "sha256": "58748f55592df24ad98bb6b49b937cef0e0712727720c791be127dcd23c6a361",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 91,
+      "printed_label": "91",
+      "image": "pdf-091.png",
+      "sha256": "5d2c714ceb8cd76cb9688083f1d039cf024bb0a3d6c1658f78dfe9377c7e6119",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 93,
+      "printed_label": "93",
+      "image": "pdf-093.png",
+      "sha256": "2d9d63e91c8b7ad8f1133a2bd819c6051e4af137a42a4bbea1c8fc0158f34c5f",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 95,
+      "printed_label": "95",
+      "image": "pdf-095.png",
+      "sha256": "eec62db9a31eff0f0054b5afe1efa8fc028a7e0486d8f39f45b592ea3eb4e020",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 248,
+      "printed_label": "248",
+      "image": "pdf-248.png",
+      "sha256": "f15eb4a0a9209293cdf2c1e681661fff4625b0db05070247fed53f6b491d4f4a",
+      "width": 1075,
+      "height": 1521
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Dialogs.WeldWeaveTabContentSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RobotController.UI.Hmi.Welding">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="../../Shell/HmiTheme.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="CompactSpin" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="22"/>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="6"/>
+      <ColumnDefinition Width="170"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Left Column: Nabot 1.0.3 Weave Parameter Grid -->
+    <StackPanel Grid.Column="0">
+      <Grid Margin="0,0,0,4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="52"/>
+          <ColumnDefinition Width="4"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <TextBox Height="22" Padding="3,1" VerticalContentAlignment="Center" FontSize="9.5"
+                 Text="{Binding WeaveIdInput, UpdateSourceTrigger=PropertyChanged}"
+                 IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave ID input"/>
+        <TextBox Grid.Column="2" Height="22" Padding="3,1" VerticalContentAlignment="Center" FontSize="9.5"
+                 Text="{Binding WeaveNameInput, UpdateSourceTrigger=PropertyChanged}"
+                 IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave slot name input"/>
+      </Grid>
+
+      <UniformGrid Columns="2">
+        <StackPanel Margin="0,0,4,4">
+          <TextBlock Text="Type [0..2]" FontSize="9"/>
+          <ComboBox Height="22" Padding="4,1" FontSize="9.5" ItemsSource="{Binding WeaveTypeOptions}"
+                    SelectedValue="{Binding WeaveTypeBox}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                    IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave type selector"/>
+        </StackPanel>
+
+        <StackPanel Margin="2,0,0,4">
+          <TextBlock Text="Path mode (is_move)" FontSize="9"/>
+          <ComboBox Height="22" Padding="4,1" FontSize="9.5" ItemsSource="{Binding WeaveIsMoveOptions}"
+                    SelectedValue="{Binding WeaveIsMoveBox}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                    IsEnabled="{Binding CanEditWeaveDwell}" AutomationProperties.Name="Weave is_move selector"/>
+        </StackPanel>
+
+        <StackPanel Margin="0,0,4,4">
+          <TextBlock Text="Freq [Hz] (0,20]" FontSize="9"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="22"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="−" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Freq:-0.5"/>
+            <TextBox Grid.Column="1" Height="22" Padding="2,1" FontSize="9.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Text="{Binding WeaveFreqInput, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave frequency Hz"/>
+            <Button Grid.Column="2" Content="+" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Freq:0.5"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Margin="2,0,0,4">
+          <TextBlock Text="Amplitude [mm] (0,50]" FontSize="9"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="22"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="−" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Amp:-0.5"/>
+            <TextBox Grid.Column="1" Height="22" Padding="2,1" FontSize="9.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Text="{Binding WeaveAmpInput, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave amplitude mm"/>
+            <Button Grid.Column="2" Content="+" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Amp:0.5"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Margin="0,0,4,4">
+          <TextBlock Text="Init dir {0,1}" FontSize="9"/>
+          <ComboBox Height="22" Padding="4,1" FontSize="9.5" ItemsSource="{Binding WeaveInitDirOptions}"
+                    SelectedValue="{Binding WeaveInitDirectionBox}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                    IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave init direction"/>
+        </StackPanel>
+
+        <StackPanel Margin="2,0,0,4">
+          <TextBlock Text="Horiz θ_h [deg]" FontSize="9"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="22"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="−" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Horiz:-5"/>
+            <TextBox Grid.Column="1" Height="22" Padding="2,1" FontSize="9.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Text="{Binding WeaveHorizDegInput, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave horizontal angle deg"/>
+            <Button Grid.Column="2" Content="+" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Horiz:5"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Margin="0,0,4,4">
+          <TextBlock Text="Vert θ_v [deg]" FontSize="9"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="22"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="−" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Vert:-5"/>
+            <TextBox Grid.Column="1" Height="22" Padding="2,1" FontSize="9.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Text="{Binding WeaveVertDegInput, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEditWeaveFields}" AutomationProperties.Name="Weave vertical angle deg"/>
+            <Button Grid.Column="2" Content="+" Style="{StaticResource CompactSpin}" Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="Vert:5"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Margin="2,0,0,4">
+          <TextBlock Text="Up dwell t_up [s]" FontSize="9"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="22"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="−" Style="{StaticResource CompactSpin}" IsEnabled="{Binding CanEditWeaveDwell}"
+                    Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="UpStand:-0.05"/>
+            <TextBox Grid.Column="1" Height="22" Padding="2,1" FontSize="9.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Text="{Binding WeaveUpStandInput, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEditWeaveDwell}" AutomationProperties.Name="Weave up standing time s"/>
+            <Button Grid.Column="2" Content="+" Style="{StaticResource CompactSpin}" IsEnabled="{Binding CanEditWeaveDwell}"
+                    Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="UpStand:0.05"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Margin="0,0,4,0">
+          <TextBlock Text="Down dwell t_down [s]" FontSize="9"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="22"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="−" Style="{StaticResource CompactSpin}" IsEnabled="{Binding CanEditWeaveDwell}"
+                    Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="DownStand:-0.05"/>
+            <TextBox Grid.Column="1" Height="22" Padding="2,1" FontSize="9.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                     Text="{Binding WeaveDownStandInput, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEditWeaveDwell}" AutomationProperties.Name="Weave down standing time s"/>
+            <Button Grid.Column="2" Content="+" Style="{StaticResource CompactSpin}" IsEnabled="{Binding CanEditWeaveDwell}"
+                    Command="{Binding NudgeWeaveFieldCommand}" CommandParameter="DownStand:0.05"/>
+          </Grid>
+        </StackPanel>
+      </UniformGrid>
+    </StackPanel>
+
+    <!-- Right Column: Live Nabot 1.0.3 Waveform Preview Card -->
+    <Border Grid.Column="2" Background="White" BorderBrush="#8E9CA3" BorderThickness="1" Padding="5" VerticalAlignment="Top">
+      <StackPanel>
+        <TextBlock Text="Waveform Preview (Nabot 1.0.3)" FontWeight="Bold" FontSize="9.5" Foreground="#1A3540" Margin="0,0,0,4"/>
+        <Border Background="#F7FAFB" BorderBrush="#CBD6DC" BorderThickness="1" Height="56" ClipToBounds="True">
+          <Canvas Width="158" Height="54" ClipToBounds="True">
+            <Line X1="{Binding WeavePreview.StartX}" Y1="{Binding WeavePreview.CenterY}"
+                  X2="{Binding WeavePreview.EndX}" Y2="{Binding WeavePreview.CenterY}"
+                  Stroke="#8EA0A8" StrokeDashArray="3 3" StrokeThickness="1"/>
+            <Polyline Points="{Binding WeavePreviewPoints}" Stroke="#D95F0E" StrokeThickness="2" StrokeLineJoin="Round"/>
+            <Ellipse Width="6" Height="6" Fill="#0D6E4F"
+                     Canvas.Left="{Binding WeavePreviewStartLeft}" Canvas.Top="{Binding WeavePreviewStartTop}"/>
+            <Ellipse Width="6" Height="6" Fill="#0D6E4F"
+                     Canvas.Left="{Binding WeavePreviewEndLeft}" Canvas.Top="{Binding WeavePreviewEndTop}"/>
+            <ItemsControl ItemsSource="{Binding WeavePreviewDwellDots}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                  <Setter Property="Canvas.Left" Value="{Binding Left}"/>
+                  <Setter Property="Canvas.Top" Value="{Binding Top}"/>
+                </Style>
+              </ItemsControl.ItemContainerStyle>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type local:WeldPreviewDotView}">
+                  <Ellipse Width="5" Height="5" Fill="#185AA9"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Canvas>
+        </Border>
+        <TextBlock Text="{Binding WeavePreview.Caption}" FontSize="9" FontWeight="Bold" Foreground="#20353E" TextWrapping="Wrap" Margin="0,4,0,2"/>
+        <TextBlock Text="{Binding WeavePreview.ValiditySummary}" FontSize="8.5" Foreground="#3F555F" TextWrapping="Wrap" Margin="0,0,0,3"/>
+        <TextBlock Text="IEEE-754 double · zero silent clamping · 0.0 mm endpoint offset." FontSize="8.5" Foreground="#1B4F66" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

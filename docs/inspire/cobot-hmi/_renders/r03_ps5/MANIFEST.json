@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "source_id": "R03",
+  "pdf_name": "UR_PolyScope5_Software_Handbook_SW5_23_en.pdf",
+  "pdf_sha256": "b2d729922cd4e9503502a0217dc17da8812bb69114bc2e3e4559017d9025f9c5",
+  "physical_pages": 253,
+  "dpi": 130,
+  "visually_reviewed": false,
+  "pages": [
+    {
+      "pdf_page": 13,
+      "printed_label": null,
+      "image": "pdf-013.png",
+      "sha256": "4860ddb2c2319202b4168e771aefa4e6b53409bf38b393308f74aea4f93efe00",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 61,
+      "printed_label": null,
+      "image": "pdf-061.png",
+      "sha256": "6441eb3bc2af1924f22c2aa5cc7df066b7f079168bf0b114eff4e9c8f38af0be",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 67,
+      "printed_label": null,
+      "image": "pdf-067.png",
+      "sha256": "85863161d31447bce64a45c553fe3461551332656e6eff4e9599bdcfba227102",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 84,
+      "printed_label": null,
+      "image": "pdf-084.png",
+      "sha256": "b9a4ac325dfd6b588458732817bd757ae64b3dabbf1060e65a117e6d528ae8bb",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 87,
+      "printed_label": null,
+      "image": "pdf-087.png",
+      "sha256": "1fe792b5a7c553aea23b0aa1478964ad19e251b16a2c918467553407d36e7c35",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 174,
+      "printed_label": null,
+      "image": "pdf-174.png",
+      "sha256": "3efa9c781906998b24e463103c8360a0f02f86a7622e13ac2e9ba4675072c8cc",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 212,
+      "printed_label": null,
+      "image": "pdf-212.png",
+      "sha256": "bd04512d84e48644a770256e7b253d6c5fce1723ec5692fb3708a921fc61c04f",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 216,
+      "printed_label": null,
+      "image": "pdf-216.png",
+      "sha256": "84248b762f9af2512385c371d08fe6205c073abf868b2a6ed7890a647f266159",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 223,
+      "printed_label": null,
+      "image": "pdf-223.png",
+      "sha256": "d00251058a063328b04d420bf6c43ed30fabd3082fff6e2a38f6aad9b7241e3d",
+      "width": 1075,
+      "height": 1521
+    }
+  ]
+}

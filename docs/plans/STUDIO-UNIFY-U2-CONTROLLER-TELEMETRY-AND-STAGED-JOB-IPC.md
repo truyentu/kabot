@@ -1,0 +1,10 @@
+# Plan — `STUDIO-UNIFY-U2-CONTROLLER-TELEMETRY-AND-STAGED-JOB-IPC` (`R2`)
+
+- **Date:** 2026-12-13
+- **Repo / Branch / Worktree:** `repo-controller-app` (`feat/studio-unify-u2-controller-ipc` at `debug_output/STUDIO-UNIFY/ctrl-u2-wt`, parent `4d60f610`)
+- **Risk Tier:** `R2` (Non-RT IPC + read-only JSON projection; 0 edits to `SafetyShield.*`, `RtCycle.*`, `CMakeLists.txt`, 8 sibling repos, 9 sealed files, `ADR-001..012`, `Robot_controller`)
+- **Goal:**
+  1. Add backward-compatible alias fields (`joints_rad`, `external_axes_rad`, `runner_state`) via `planning::BuildJointPositionsPayloadJson` (`NdofCellSupport.{hpp,cpp}`) and pass `runner.State()` uniformly from both `ZmqIpcServer.cpp:68` (`JOINT_TELEMETRY` PUB) and `IpcDispatcher.cpp:313` (`GET_JOINT_POSITIONS` REP, +0 net lines, keeping exact `pub_env["payload"] == jp_rep["payload"]` parity enforced by `test_c02_sil_u2_pub_joint_and_weave_guard`) so standalone `RobotController.Studio.exe` (`GenericRobotControlZmqClient.cs:160-162`) receives live joint/external-axis/runner_state telemetry for its Live Digital Twin Mirror on both 6-DOF and N-DOF/9-DOF robots without modifying `Robot_controller`.
+  2. Add read-only IPC command `GET_STAGED_WELD_JOB` (`WeldWorkflowCoordinator::BuildStagedWeldJobEnvelope` implemented in new `src/ipc/StagedWeldJobPayload.cpp`, 1 line in `.hpp`, 1 line in `.cpp`) returning authoritative staged `weld-job/0.1` / continuous plan metadata, `seams[]` (with both workpiece-frame & base-frame 3D polylines transformed by `T_base_workpiece`), `workpiece_frame`, `torch_path_count`, `upstream_validation`, `controller_preflight_verified`, `weave_ownership`, `job_state`, `runner_state`, `weld_state`, `recipe_configured`.
+  3. TDD Red → Green in `tests/test_studio_unify_ipc.cpp`.
+- **Verification:** MSVC Release `/W4 /WX` 0W/0E, `--gtest_repeat=3` PASS, CTest regressions PASS, Dual Independent Read-Only Review `2/2 READY`, `--no-ff` merge to root `repo-controller-app main`, root build + tests + `./scripts/gate_local.sh --strict` PASS `9/9`.

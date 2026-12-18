@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "id": "STRUCT-01",
+  "approval_reference": "2026-11-22 user ok,tiến hành after six-step current-structure survey, responsibility mapping, target tree, representative walkthroughs, README skeleton, roadmap/checkpoint update proposal; no algorithms/API/build changes or local commits",
+  "goal": "Survey structural seams then materialize README-only project skeleton; preserve all runtime/source/build/API behavior",
+  "roadmap": "repo-docs/roadmap/ROADMAP.md",
+  "scope": [
+    "repo-docs/structure/README.md",
+    "repo-docs/structure/module-layout.md",
+    "repo-docs/structure/boundary-walkthroughs.md",
+    "repo-docs/structure/modules.json",
+    "repo-controller-app/README.md",
+    "repo-controller-app/src/ipc/README.md",
+    "repo-controller-app/src/jobs/README.md",
+    "repo-controller-app/src/planning/README.md",
+    "repo-controller-app/src/welding/README.md",
+    "repo-controller-app/src/dataplane/README.md",
+    "repo-controller-app/src/adapters/README.md",
+    "repo-controller-app/tests/README.md",
+    "repo-perception-ai/README.md",
+    "repo-perception-ai/src/camera_drivers/README.md",
+    "repo-perception-ai/src/pose_est/README.md",
+    "repo-perception-ai/src/scene_graph/README.md",
+    "repo-perception-ai/src/policy/README.md",
+    "repo-perception-ai/tests/README.md",
+    "repo-core-kernel/src/README.md",
+    "repo-core-kernel/src/trajectory/README.md",
+    "repo-core-kernel/tests/README.md",
+    "repo-docs/00_INDEX.md",
+    "docs/roadmap/controller-module-map.md",
+    "docs/roadmap/controller-execution-roadmap.md",
+    "CURRENT_STATE.md",
+    "DEBT.md",
+    "docs/plans/STRUCT-01-checkpoint.md",
+    "docs/plans/2026-11-22-STRUCT-01-project-skeleton.md",
+    "docs/plans/2026-11-22-STRUCT-01.json",
+    "debug_output/STRUCT-01/"
+  ],
+  "scope_out": [
+    "No product algorithms/classes/public API/ABI/schema/dependency/build changes",
+    "No source moves/deletions, accepted ADR/governance/manifest changes, commits/push/merge/deploy/hardware/install",
+    "No secrets/private/profiles/vendor/generated/log content reads or direct external model invocation"
+  ],
+  "bases": {
+    "repo-core-kernel": {
+      "head": "7f35b9d47619e22b0bc8a05e011f262b2dde1ee5",
+      "branch": "m2/m2-03-geometric-jacobian"
+    },
+    "repo-contracts": {
+      "head": "053982fdd9bed66688ea129036ee38969e3c1048",
+      "branch": "main"
+    },
+    "repo-hardware": {
+      "head": "c2957cecd2168d9f16f528cdcf676d977219c37a",
+      "branch": "m1/simulator"
+    }
+  },
+  "tasks": [
+    {
+      "id": "MAP",
+      "goal": "Physical allocation and evidence-backed representative walkthrough design",
+      "risk": "R1",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-22-STRUCT-01-project-skeleton.md",
+      "scope": [
+        "repo-docs/structure/README.md",
+        "repo-docs/structure/module-layout.md",
+        "repo-docs/structure/boundary-walkthroughs.md",
+        "repo-docs/structure/modules.json",
+        "debug_output/STRUCT-01/"
+      ],
+      "allowed_api": [
+        "Documentation only; no API/ABI/schema or safety authority changes"
+      ],
+      "done_criteria": [
+        "Responsibility/dependency/status/evidence/tests/handoff explicit and physical paths checked; preserve source and old audit; CORE requires wrapper plan/check-plan plus strict gate/code audit"
+      ]
+    },
+    {
+      "id": "APP",
+      "goal": "Controller responsibility README placeholders",
+      "risk": "R1",
+      "depends_on": [
+        "MAP"
+      ],
+      "plan": "docs/plans/2026-11-22-STRUCT-01-project-skeleton.md",
+      "scope": [
+        "repo-controller-app/README.md",
+        "repo-controller-app/src/ipc/README.md",
+        "repo-controller-app/src/jobs/README.md",
+        "repo-controller-app/src/planning/README.md",
+        "repo-controller-app/src/welding/README.md",
+        "repo-controller-app/src/dataplane/README.md",
+        "repo-controller-app/src/adapters/README.md",
+        "repo-controller-app/tests/README.md",
+        "debug_output/STRUCT-01/"
+      ],
+      "allowed_api": [
+        "Documentation only; no API/ABI/schema or safety authority changes"
+      ],
+      "done_criteria": [
+        "Responsibility/dependency/status/evidence/tests/handoff explicit and physical paths checked; preserve source and old audit; CORE requires wrapper plan/check-plan plus strict gate/code audit"
+      ]
+    },
+    {
+      "id": "AI",
+      "goal": "Perception responsibility README placeholders",
+      "risk": "R1",
+      "depends_on": [
+        "MAP"
+      ],
+      "plan": "docs/plans/2026-11-22-STRUCT-01-project-skeleton.md",
+      "scope": [
+        "repo-perception-ai/README.md",
+        "repo-perception-ai/src/camera_drivers/README.md",
+        "repo-perception-ai/src/pose_est/README.md",
+        "repo-perception-ai/src/scene_graph/README.md",
+        "repo-perception-ai/src/policy/README.md",
+        "repo-perception-ai/tests/README.md",
+        "debug_output/STRUCT-01/"
+      ],
+      "allowed_api": [
+        "Documentation only; no API/ABI/schema or safety authority changes"
+      ],
+      "done_criteria": [
+        "Responsibility/dependency/status/evidence/tests/handoff explicit and physical paths checked; preserve source and old audit; CORE requires wrapper plan/check-plan plus strict gate/code audit"
+      ]
+    },
+    {
+      "id": "CORE",
+      "goal": "Review and add core source/trajectory/test documentation placeholders",
+      "risk": "R3",
+      "depends_on": [
+        "MAP"
+      ],
+      "plan": "docs/plans/2026-11-22-STRUCT-01-project-skeleton.md",
+      "scope": [
+        "repo-core-kernel/src/README.md",
+        "repo-core-kernel/src/trajectory/README.md",
+        "repo-core-kernel/tests/README.md",
+        "debug_output/STRUCT-01/"
+      ],
+      "allowed_api": [
+        "Documentation only; no API/ABI/schema or safety authority changes"
+      ],
+      "done_criteria": [
+        "Responsibility/dependency/status/evidence/tests/handoff explicit and physical paths checked; preserve source and old audit; CORE requires wrapper plan/check-plan plus strict gate/code audit"
+      ]
+    },
+    {
+      "id": "HANDOFF",
+      "goal": "Navigation/roadmap/status/debt and verification",
+      "risk": "R1",
+      "depends_on": [
+        "MAP",
+        "APP",
+        "AI",
+        "CORE"
+      ],
+      "plan": "docs/plans/2026-11-22-STRUCT-01-project-skeleton.md",
+      "scope": [
+        "repo-docs/00_INDEX.md",
+        "docs/roadmap/controller-module-map.md",
+        "docs/roadmap/controller-execution-roadmap.md",
+        "CURRENT_STATE.md",
+        "DEBT.md",
+        "docs/plans/STRUCT-01-checkpoint.md",
+        "debug_output/STRUCT-01/"
+      ],
+      "allowed_api": [
+        "Documentation only; no API/ABI/schema or safety authority changes"
+      ],
+      "done_criteria": [
+        "Responsibility/dependency/status/evidence/tests/handoff explicit and physical paths checked; preserve source and old audit; CORE requires wrapper plan/check-plan plus strict gate/code audit"
+      ]
+    }
+  ],
+  "duration_seconds": 14400,
+  "max_invocations": 5,
+  "local_commit": false,
+  "r1_local_commit": false
+}

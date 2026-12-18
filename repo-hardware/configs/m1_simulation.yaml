@@ -1,0 +1,9 @@
+# Synthetic simulation fixture, not robot commissioning parameters.
+simulation_only: true
+joints: 11
+cycle_ns: 1000000
+timeout_ns: 2000000
+minimum: [-3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3]
+maximum: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+velocity: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+acceleration: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]

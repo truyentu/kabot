@@ -1,0 +1,26 @@
+{
+  "schema_version": "preview-diagnostic/1.0",
+  "operation_id": "op_b22_0001",
+  "world_id": "cell_b22_sim",
+  "world_revision": 42,
+  "draft_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "preview_hash": null,
+  "result": "REJECTED",
+  "failed_stage": "P4_COLLISION",
+  "diagnostic_code": "COLLISION_REJECTED",
+  "source": {"semantic_node_id": "s3", "native_node_id": "s3_001", "sample_index": 418},
+  "checks": {
+    "ik": "PASS", "reachability": "PASS", "singularity": "NOT_RUN", "collision": "FAIL",
+    "workspace_zones": "NOT_RUN", "t1_velocity": "NOT_RUN", "submit_io": "PASS", "shield": "NOT_RUN"
+  },
+  "collision": {
+    "verdict": "OBB_COLLISION", "obstacle_id": "obb_clamp_C", "link_index": 5,
+    "min_clearance_mm": -3.2, "clearance_scope": "CHECKED_PREFIX"
+  },
+  "workspace_zone": {"zone_id": null, "axis_index": null, "violating_step": null},
+  "t1_velocity": {"limit_mm_s": 250, "max_observed_mm_s": null},
+  "shield": {"verdict": "NOT_RUN", "violation_code": null, "reason": null},
+  "envelope": {"nominal_checked": false, "corners_checked": 0, "failed_corner_index": -1, "all_clear": false},
+  "repairable": false,
+  "visual_trace_ref": "diag_trace_b22_0001"
+}

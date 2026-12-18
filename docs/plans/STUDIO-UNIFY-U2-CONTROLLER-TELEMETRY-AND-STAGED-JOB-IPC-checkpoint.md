@@ -1,0 +1,21 @@
+# Checkpoint — `STUDIO-UNIFY-U2-CONTROLLER-TELEMETRY-AND-STAGED-JOB-IPC` (`R2`)
+
+- **Date:** 2026-12-13
+- **Status:** COMPLETED & MERGED TO ROOT `repo-controller-app main`
+- **Commits:**
+  - Feature branch `feat/studio-unify-u2-controller-ipc`: `0c5188b0`
+  - Root `repo-controller-app main` (`--no-ff` merge): `6e26c174` (`TREE_EQUAL = True`, `ROOT_DIRTY = 0`)
+- **Files Changed (8 files; product diff `~320 L << 800 L`, public headers `< 100 L`, `CMakeLists.txt` untouched):**
+  - `include/robotcontroller/planning/NdofCellSupport.hpp` (`68 L`): optional `const char* runner_state = nullptr` parameter on `BuildJointPositionsPayloadJson`.
+  - `src/planning/NdofCellSupport.cpp`: emits backward-compatible `joints_rad`, `external_axes_rad` (documented mixed `rad` / SI `m` matching `q11` & `joint_kind_mask11`), and `runner_state` uniformly for both `JOINT_TELEMETRY` PUB and `GET_JOINT_POSITIONS` REP.
+  - `src/ipc/ZmqIpcServer.cpp` (`137 L`, net `0 L`) & `src/ipc/IpcDispatcher.cpp` (`500 L`, net `0 L`): pass `jobs::ToString(runner.State())` keeping exact `pub_env["payload"] == jp_rep["payload"]` parity.
+  - `include/robotcontroller/ipc/WeldWorkflowCoordinator.hpp` (`73 L`) & `src/ipc/WeldWorkflowCoordinator.cpp`: populate `robot_name`/`tcp_id` on `CONTINUOUS_WELD_JOB` and dispatch read-only `GET_STAGED_WELD_JOB`.
+  - `src/ipc/StagedWeldJobPayload.cpp` (`290 L`, new): fail-closed `STAGED_WELD_JOB` builder handling empty, `WELD_JOB_V01`, and `CONTINUOUS_WELD_JOB` states, bidirectional SE(3) transforms (`wp -> base` via `tf` and `base -> wp` via `tf_inv`), fail-closed gating on unconfigured / missing `active_model_id` / `FAULT_LATCHED` / `JobManager` reset (`EMPTY` or `job_id` mismatch), and strict `<= 60,000 B < 65,536 B` wire budget (`EnforceEnvelopeWireBudget`).
+  - `tests/test_studio_unify_ipc.cpp` (`452 L`, new): TDD Red -> Green coverage for 6-DOF & 9-DOF PUB/REP parity, nested 4x4 matrix, 3D general vector `[24,-10,5]`, omitted seam `frame_id`, T1 dry-run `START_JOB` -> `COMPLETED` -> `estop_assert` fail-closed, `SELECT_ACTIVE_TOOL`, failed `LOAD_JOB`, invalid `IMPORT_WELD_JOB`, `SELECT_ROBOT_MODEL`, `PLAN_CONTINUOUS_WELD_JOB`, and `70 seams x 300 pts` `<= 65,536 B` wire budget.
+- **Verification Evidence:**
+  - Worktree & root MSVC Release `/W4 /WX`: `0W/0E`.
+  - `test_studio_unify_ipc --gtest_repeat=3`: **9/9 PASS** (worktree AND consolidated root `repo-controller-app/build`).
+  - `test_c02_sil_u2_pub_joint_and_weave_guard`: **7/7 PASS** (exact `JOINT_TELEMETRY == GET_JOINT_POSITIONS` parity).
+  - `test_weld_daemon_ipc`: **3/3 PASS** (`p50=356.9 us, p99=607.8 us`).
+  - Dual Independent Read-Only Review: `brand-spec-reviewer` **`VERDICT: READY`** + `brand-code-reviewer` **`VERDICT: READY`** (`2/2 READY` after closing all Round-1 findings).
+  - Limits preserved: `PENDING_LINUX_HW`, `hardware_validated=false`, `live_arc_execution_authorized=false`, 0 edits to `SafetyShield.*`, `RtCycle.*`, `CMakeLists.txt`, 8 sibling repos, 9 sealed files, `ADR-001..012`, `Robot_controller`.

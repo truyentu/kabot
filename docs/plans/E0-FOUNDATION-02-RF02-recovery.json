@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "batch_id": "E0-FOUNDATION-02",
+  "task_id": "RF02-CONTRACTS-PKG",
+  "grant_sha256": "445cdbdc3e1891a01265efd8dcc1d42308a98a5dd9c50a925743d906895f1118",
+  "plan_sha256": "c4ff20b88905b39e0f70976ab31ac31b7c76ea04cf55ec9ca0caf51437e0b7e4",
+  "state_sha256": "3a9086cc02c8e19020285bb3b52bd2bce4c260da8873a5ee94475a70bf33a672",
+  "failed_run": ".audit/batches/E0-FOUNDATION-02/tasks/RF02-CONTRACTS-PKG/plan/history/20261122T120636-4a014759ca4041bba4256ccc9cee3138",
+  "failed_report_sha256": "fa1098cb7dd8a886533ddff1c6c30c680a2da630545262d2f53e75beef5fbbc2",
+  "approval_reference": "2026-11-22 user: 'đồng ý' approving one-use --recover-plan for E0-FOUNDATION-02/RF02-CONTRACTS-PKG and full implement/gate/code-audit/local-commit on e0/e0-foundation-02-contracts if PASS"
+}

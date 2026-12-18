@@ -1,0 +1,89 @@
+# Synthetic 9-DOF workcell fixture: 6R arm + 1P linear track + 2R positioner (urdf_ndof, ADR-009).
+name: ndof_workcell_6r_track_pos_9dof
+kinematics:
+  convention: urdf_ndof
+  family: ext_track_and_positioner
+  task_space_mask: se3_6dof
+  ik_solver: numerical
+  tcp_xyz_mm: [0, 0, 100]
+  tcp_rpy_deg: [0, 0, 0]
+  urdf:
+    flange_xyz_mm: [0, 0, 0]
+    flange_rpy_deg: [0, 0, 0]
+  joints:
+    - name: j1
+      type: revolute
+      home_deg: 10.0
+      urdf: {origin_xyz_mm: [0, 0, 450], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -180, q_max_deg: 180, max_velocity_deg_s: 180, max_acceleration_deg_s2: 360, max_jerk_deg_s3: 1800}
+    - name: j2
+      type: revolute
+      home_deg: 25.0
+      urdf: {origin_xyz_mm: [150, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -120, q_max_deg: 120, max_velocity_deg_s: 150, max_acceleration_deg_s2: 300, max_jerk_deg_s3: 1500}
+    - name: j3
+      type: revolute
+      home_deg: 40.0
+      urdf: {origin_xyz_mm: [0, 0, 700], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -150, q_max_deg: 150, max_velocity_deg_s: 150, max_acceleration_deg_s2: 300, max_jerk_deg_s3: 1500}
+    - name: j4
+      type: revolute
+      home_deg: 15.0
+      urdf: {origin_xyz_mm: [760, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [1, 0, 0], sign: 1}
+      limits: {q_min_deg: -180, q_max_deg: 180, max_velocity_deg_s: 240, max_acceleration_deg_s2: 480, max_jerk_deg_s3: 2400}
+    - name: j5
+      type: revolute
+      home_deg: 35.0
+      urdf: {origin_xyz_mm: [0, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -120, q_max_deg: 120, max_velocity_deg_s: 240, max_acceleration_deg_s2: 480, max_jerk_deg_s3: 2400}
+    - name: j6
+      type: revolute
+      home_deg: -20.0
+      urdf: {origin_xyz_mm: [100, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [1, 0, 0], sign: 1}
+      limits: {q_min_deg: -360, q_max_deg: 360, max_velocity_deg_s: 300, max_acceleration_deg_s2: 600, max_jerk_deg_s3: 3000}
+external_axes:
+  base_xyz_mm: [1600, 0, 300]
+  base_rpy_deg: [0, 0, 0]
+  faceplate_xyz_mm: [0, 0, 120]
+  faceplate_rpy_deg: [0, 0, 0]
+  joints:
+    - name: track_x
+      type: prismatic
+      role: track
+      home_mm: 250.0
+      urdf: {origin_xyz_mm: [0, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [1, 0, 0], sign: 1}
+      limits: {q_min_mm: -500, q_max_mm: 2500, max_velocity_mm_s: 1800, max_acceleration_mm_s2: 3500, max_jerk_mm_s3: 17500}
+    - name: pos_tilt
+      type: rotary
+      role: positioner
+      home_deg: 15.0
+      urdf: {origin_xyz_mm: [0, 0, 200], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -110, q_max_deg: 110, max_velocity_deg_s: 90, max_acceleration_deg_s2: 200, max_jerk_deg_s3: 1000}
+    - name: pos_rot
+      type: rotary
+      role: positioner
+      home_deg: 30.0
+      urdf: {origin_xyz_mm: [0, 0, 100], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -360, q_max_deg: 360, max_velocity_deg_s: 120, max_acceleration_deg_s2: 240, max_jerk_deg_s3: 1200}
+safety:
+  cycle_ns: 1000000
+  stale_feedback_ns: 5000000
+  stale_command_ns: 2000000
+  strictness: hard_reject
+  check_velocity: true
+  check_acceleration: true
+  check_cartesian: true
+  check_singularity: true
+  check_process: true
+  workspace_x_min: -2000
+  workspace_x_max: 5000
+  workspace_y_min: -3000
+  workspace_y_max: 3000
+  workspace_z_min: -500
+  workspace_z_max: 3500
+  sigma_min_threshold: 0.005
+  jacobian_linear_scale_mm: 800
+  torch_angle_max_deg: 175
+  travel_speed_max_mm_s: 700
+  wire_feed_max_mm_min: 12000
+  work_normal: [0, 0, 1]

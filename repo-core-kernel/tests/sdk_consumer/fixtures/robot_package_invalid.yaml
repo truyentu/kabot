@@ -1,0 +1,10 @@
+# Synthetic invalid fixture (empty joint list) for standalone SDK consumer acceptance.
+# Provenance: copied from repo-core-kernel/tests/fixtures/robot_package_invalid.yaml.
+name: invalid
+kinematics:
+  convention: standard_dh
+  ik_solver: auto
+  wrist_type: spherical
+  tcp_xyz_mm: [0, 0, 0]
+  tcp_rpy_deg: [0, 0, 0]
+  joints: []

@@ -1,0 +1,207 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Dialogs.WeldCommandsAndPickersSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RobotController.UI.Hmi.Welding">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible"/>
+  </UserControl.Resources>
+
+  <Grid>
+    <!-- Modal 1: Commands / Welding Two-Column Menu (B02) -->
+    <Grid Background="#44102329" Visibility="{Binding CommandsMenuOpen, Converter={StaticResource Visible}}">
+      <Border Margin="12,18,12,0" VerticalAlignment="Top" Background="#EDF1F2" BorderBrush="#1C4652" BorderThickness="2"
+              AutomationProperties.Name="Welding commands overlay">
+        <StackPanel>
+          <Border Background="#D3D8DB" BorderBrush="#96A1A7" BorderThickness="0,0,0,1" Padding="6,4">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button Content="×" Width="28" Height="24" Background="#EF7D24" Foreground="White" FontWeight="Bold"
+                      Command="{Binding CloseCommandsMenuCommand}" AutomationProperties.Name="Welding close commands menu"/>
+              <TextBlock Grid.Column="1" Text="Commands / ArcTech Welding · B02 (Wave W1+W2)" FontWeight="Bold"
+                         FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            </Grid>
+          </Border>
+          <Grid Margin="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Commands" FontWeight="Bold" Margin="0,0,0,4"/>
+              <Border Background="#38B5DB" BorderBrush="#102D35" BorderThickness="1" Padding="6,5" Margin="0,0,0,4">
+                <TextBlock Text="Welding (KRL W1+W2) ›" FontWeight="Bold" Foreground="#07222C" FontSize="10.5"/>
+              </Border>
+              <Button Content="Motion (LIN / CIRC / SPLINE · R06)" Style="{DynamicResource WeldActionBtn}"
+                      Margin="0,0,0,4" IsEnabled="False" FontSize="9.5"/>
+              <Button Content="Touch Sense / Laser · Wave W3 deferred" Style="{DynamicResource WeldActionBtn}"
+                      IsEnabled="False" FontSize="9.5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Welding · KRL dialect" FontWeight="Bold" Margin="0,0,0,4"/>
+              <Button Content="Arc Start (Job_ID [, Weave_ID])" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,0,3"
+                      Command="{Binding BeginArcStartCommand}" AutomationProperties.Name="Welding menu Arc Start"/>
+              <Button Content="Arc Switch (Job_ID [, Weave_ID])" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,0,3"
+                      Command="{Binding BeginArcSwitchCommand}" AutomationProperties.Name="Welding menu Arc Switch"/>
+              <Button Content="Arc End ()" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,0,3"
+                      Command="{Binding BeginArcEndCommand}" AutomationProperties.Name="Welding menu Arc End"/>
+              <Button Content="Weave Start (Weave_ID)" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,0,3"
+                      Command="{Binding BeginWeaveStartCommand}" AutomationProperties.Name="Welding menu Weave Start"/>
+              <Button Content="Weave End ()" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,0,3"
+                      Command="{Binding BeginWeaveEndCommand}" AutomationProperties.Name="Welding menu Weave End"/>
+              <Button Content="Recipe &amp; Weave Catalog (1..99)…" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,0,3"
+                      Command="{Binding OpenRecipeCatalogCommand}" AutomationProperties.Name="Welding menu Recipes catalog"/>
+              <UniformGrid Columns="2">
+                <Button Content="Recipe editor" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="0,0,2,0"
+                        Command="{Binding OpenRecipeEditorCommand}" AutomationProperties.Name="Welding menu Recipe editor"/>
+                <Button Content="Weave 1..99…" Style="{DynamicResource WeldActionBtn}" FontSize="9.5" Margin="2,0,0,0"
+                        Command="{Binding OpenWeaveTabCommand}" AutomationProperties.Name="Welding menu Weave catalog"/>
+              </UniformGrid>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Modal 2: Job_ID 1..99 Picker -->
+    <Grid Background="#44102329" Visibility="{Binding JobCatalogOpen, Converter={StaticResource Visible}}">
+      <Border Margin="14,20,14,0" VerticalAlignment="Top" Background="#EDF1F2" BorderBrush="#1C4652" BorderThickness="2"
+              AutomationProperties.Name="Welding job catalog modal">
+        <StackPanel>
+          <Border Background="{DynamicResource HmiTitle}" Padding="8,4">
+            <TextBlock Text="Job_ID Catalog (1..99) · stages local inline only (0 IPC)" Foreground="White" FontWeight="Bold" FontSize="11"/>
+          </Border>
+          <StackPanel Margin="8">
+            <Border Background="#244B55" Padding="5,4">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="46"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="48"/>
+                  <ColumnDefinition Width="64"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Job_ID" Foreground="White" FontWeight="Bold" FontSize="10"/>
+                <TextBlock Grid.Column="1" Text="Recipe / rev" Foreground="White" FontWeight="Bold" FontSize="10"/>
+                <TextBlock Grid.Column="2" Text="PS #" Foreground="White" FontWeight="Bold" FontSize="10"/>
+                <TextBlock Grid.Column="3" Text="Action" Foreground="White" FontWeight="Bold" FontSize="10"/>
+              </Grid>
+            </Border>
+            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding CatalogJobs}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type local:WeldJobCatalogItem}">
+                    <Border Background="White" BorderBrush="#CDD7DA" BorderThickness="1,0,1,1" Padding="5,4">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="46"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="48"/>
+                          <ColumnDefinition Width="64"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding JobId}" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding RecipeSummary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Column="2" Text="{Binding SynergicProgram}" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <Button Grid.Column="3" Content="Choose" Style="{DynamicResource WeldActionBtn}"
+                                Command="{Binding DataContext.ChooseJobCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding JobKey}"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <Button Content="Cancel" Style="{DynamicResource WeldActionBtn}" HorizontalAlignment="Right" Margin="0,8,0,0"
+                    Command="{Binding CloseJobCatalogCommand}" AutomationProperties.Name="Welding cancel job catalog"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Modal 3: Weave_ID 1..99 Picker -->
+    <Grid Background="#44102329" Visibility="{Binding WeavePickerOpen, Converter={StaticResource Visible}}">
+      <Border Margin="12,18,12,0" VerticalAlignment="Top" Background="#EDF1F2" BorderBrush="#1C4652" BorderThickness="2"
+              AutomationProperties.Name="Welding weave picker modal">
+        <StackPanel>
+          <Border Background="{DynamicResource HmiTitle}" Padding="8,4">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Weave_ID (1..99) · weave_slots.json (WELD_WEAVE_LIST)" Foreground="White" FontWeight="Bold" FontSize="10" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="1" Text="CAS Schema v1" Foreground="White" FontWeight="Bold" FontSize="9" VerticalAlignment="Center" Margin="6,0,0,0"/>
+            </Grid>
+          </Border>
+          <StackPanel Margin="8">
+            <Border Background="#244B55" Padding="5,4">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="32"/>
+                  <ColumnDefinition Width="102"/>
+                  <ColumnDefinition Width="138"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="50"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Slot" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+                <TextBlock Grid.Column="1" Text="Name / Rev" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+                <TextBlock Grid.Column="2" Text="Nabot Wave" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+                <TextBlock Grid.Column="3" Text="Params" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+                <TextBlock Grid.Column="4" Text="Action" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+              </Grid>
+            </Border>
+            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding CatalogWeaves}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type local:WeldWeaveCatalogItem}">
+                    <Border BorderBrush="#CDD7DA" BorderThickness="1,0,1,1" Padding="4,4">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="White"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                              <Setter Property="Background" Value="#D8EEF5"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="32"/>
+                          <ColumnDefinition Width="102"/>
+                          <ColumnDefinition Width="138"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="50"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding WeaveId, StringFormat=#{0}}" FontWeight="Bold" FontSize="9.5" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding NameAndRev}" FontSize="9" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,3,0"/>
+                        <TextBlock Grid.Column="2" Text="{Binding TypeSummary}" FontSize="9" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,3,0"/>
+                        <TextBlock Grid.Column="3" Text="{Binding ParamsSummary}" FontSize="9" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,3,0"/>
+                        <Button Grid.Column="4" Content="Pick" Style="{DynamicResource WeldActionBtn}"
+                                Command="{Binding DataContext.PickWeaveSlotCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding WeaveKey}"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="Precedence: explicit Weave_ID (0 suppresses) &gt; recipe.default_weave_id &gt; 0 (OFF) · local inline stage (0 IPC)."
+                       FontSize="8.5" Foreground="#364C54" TextWrapping="Wrap" Margin="0,6,0,0"/>
+            <Grid Margin="0,6,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Button Content="Cancel" Style="{DynamicResource WeldActionBtn}" Command="{Binding CloseWeavePickerCommand}" AutomationProperties.Name="Welding cancel weave picker"/>
+              <Button Grid.Column="2" Content="Weave editor 1..99 ➜" Style="{DynamicResource WeldActionBtn}" Command="{Binding OpenWeaveTabCommand}" AutomationProperties.Name="Welding weave picker open editor"/>
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "batch_id": "E0-FOUNDATION-02",
+  "task_id": "RF01-SAFETY-CFG",
+  "grant_sha256": "445cdbdc3e1891a01265efd8dcc1d42308a98a5dd9c50a925743d906895f1118",
+  "plan_sha256": "c32934d41190d05d5b5d1b949864d1416d95d6f26389ab08d78aed5509715924",
+  "state_sha256": "bcbaea384fcac2ee6e4e1d53311da5ef199a29c62d1f21f1fc12cb78d2311ba4",
+  "failed_run": ".audit/batches/E0-FOUNDATION-02/tasks/RF01-SAFETY-CFG/plan/history/20261122T114413-0752e02667d4486ba34fe8efe31267e5",
+  "failed_report_sha256": "3eb5b141ee387e45b0479f05ab2d6ab81437e76bbbbff57baa2b0fd84cad63b2",
+  "approval_reference": "2026-11-22 user: 'theo khuyến nghị 1' approving one-use --recover-plan for E0-FOUNDATION-02/RF01-SAFETY-CFG and running RF02-CONTRACTS-PKG"
+}

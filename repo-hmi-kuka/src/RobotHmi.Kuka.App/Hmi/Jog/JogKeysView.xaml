@@ -1,0 +1,27 @@
+<UserControl x:Class="RobotController.UI.Hmi.Jog.JogKeysView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Jog" Width="638" Height="385" FontFamily="Tahoma" FontSize="16" Foreground="#051929">
+ <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Shell/HmiTheme.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
+ <Canvas Background="#E8E9EB" ClipToBounds="True">
+  <TextBlock Style="{StaticResource HmiTitleText}" Width="638" Height="20" Text="Jogging Options"/>
+  <TextBlock Canvas.Left="25" Canvas.Top="33" Text="Activate Keys"/>
+  <TextBlock Canvas.Left="147" Canvas.Top="33" Text="Incremental Jogging Mode"/>
+  <Button Canvas.Left="44" Canvas.Top="55" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" Command="{Binding ToggleKeysCommand}" IsEnabled="{Binding KeysAvailable}" ToolTip="Robot joint SIM only; external adapter unavailable"><local:JogSymbolView Symbol="keys"/></Button>
+  <TextBlock Canvas.Left="55" Canvas.Top="110" Text="{Binding KeysActive,StringFormat=Active: {0}}" FontSize="12"/>
+  <Button Canvas.Left="167" Canvas.Top="55" Width="427" Style="{StaticResource HmiField}" Content="Continuous                                      ⌄" IsEnabled="False" ToolTip="Increments require a supported Jog adapter"/>
+  <TextBlock Canvas.Left="25" Canvas.Top="142" Text="Kinematics Groups"/>
+  <ComboBox Canvas.Left="44" Canvas.Top="164" Width="550" Height="38" ItemsSource="{Binding Station.GroupOptions}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding Station.SelectedGroup}" ToolTip="Applied SIM group inspection; external motion adapter unavailable"/>
+  <TextBlock Canvas.Left="25" Canvas.Top="228" Text="Coordinate System"/>
+  <Button Canvas.Left="131" Canvas.Top="247" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="Sync is unsupported"><local:JogSymbolView Symbol="sync"/></Button>
+  <Button Canvas.Left="235" Canvas.Top="247" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="Jog frame changes unavailable"><local:JogSymbolView Symbol="axis"/></Button>
+  <Button Canvas.Left="330" Canvas.Top="247" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="Jog frame changes unavailable"><local:JogSymbolView Symbol="world"/></Button>
+  <Button Canvas.Left="425" Canvas.Top="247" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="Active frame revisions are unavailable"><local:JogSymbolView Symbol="base"/></Button>
+  <Button Canvas.Left="520" Canvas.Top="247" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="Active frame revisions are unavailable"><local:JogSymbolView Symbol="tool"/></Button>
+  <TextBlock Canvas.Left="149" Canvas.Top="302" Text="Sync." Foreground="#92989C"/>
+  <TextBlock Canvas.Left="254" Canvas.Top="302" Text="Axis"/>
+  <TextBlock Canvas.Left="342" Canvas.Top="302" Text="World"/>
+  <TextBlock Canvas.Left="443" Canvas.Top="302" Text="Base"/>
+  <TextBlock Canvas.Left="540" Canvas.Top="302" Text="Tcp"/>
+  <local:JogTabsView Canvas.Left="7" Canvas.Top="333" Width="624" Height="52"/>
+ </Canvas>
+</UserControl>

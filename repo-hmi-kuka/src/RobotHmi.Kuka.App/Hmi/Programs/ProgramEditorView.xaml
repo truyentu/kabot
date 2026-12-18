@@ -1,0 +1,164 @@
+<UserControl x:Class="RobotController.UI.Hmi.Programs.ProgramEditorView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Programs"
+ Width="515" Height="696" FontFamily="Tahoma" FontSize="12"
+ Foreground="#051929">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+  </ResourceDictionary>
+ </UserControl.Resources>
+ <Grid Background="#C3CACE" ClipToBounds="True">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="16"/><RowDefinition/><RowDefinition Height="48"/>
+  </Grid.RowDefinitions>
+  <TextBlock Text="{Binding ExecutionContextText}" Style="{StaticResource HmiTitleText}"
+   Height="16" FontSize="12" Padding="4,0" TextTrimming="CharacterEllipsis"
+   ToolTip="{Binding ExecutionContextText}"/>
+  <Grid Grid.Row="1">
+   <Viewbox Width="515" Stretch="Uniform" VerticalAlignment="Top">
+   <Grid x:Name="EditorPanel" Background="White">
+    <Grid.Style><Style TargetType="Grid">
+     <Setter Property="Width" Value="519"/><Setter Property="Height" Value="315"/>
+     <Style.Triggers><DataTrigger Binding="{Binding EditorSelected}" Value="True">
+      <Setter Property="Width" Value="516"/><Setter Property="Height" Value="311"/>
+     </DataTrigger></Style.Triggers>
+    </Style></Grid.Style>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="17"/><RowDefinition/><RowDefinition Height="22"/>
+    </Grid.RowDefinitions>
+    <TextBlock Style="{StaticResource HmiTitleText}" Text="Editor" FontSize="13"
+     Height="17" Padding="7,0,0,0"/>
+    <local:HmiCodeEditor Grid.Row="1"
+     DraftText="{Binding EditorText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+     IsReadOnly="{Binding EditorReadOnly}" CaretLine="{Binding CaretLine,Mode=TwoWay}"
+     ExecutionPhase="{Binding ExecutionPhaseText}" ExecutionLine="{Binding ExecutionSourceLine}"
+     ErrorLine="{Binding ErrorSourceLine}" FontFamily="Courier New" FontSize="12"
+     Foreground="#8D1721" Background="White" BorderThickness="1,0,1,0" BorderBrush="#737B7E"
+     AutomationProperties.Name="Program source draft"/>
+    <Grid Grid.Row="2" Background="#C5C8CD">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="55"/><ColumnDefinition/>
+      <ColumnDefinition Width="110"/><ColumnDefinition Width="91"/>
+     </Grid.ColumnDefinitions>
+     <TextBlock Grid.Column="1" Text="{Binding EditorPath}" ToolTip="{Binding EditorPath}"
+      FontSize="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Grid.Column="2" Text="{Binding CaretText}" FontSize="11" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="3" Text="{Binding EditorPointerText}" VerticalAlignment="Center"/>
+    </Grid>
+   </Grid>
+   </Viewbox>
+   <Viewbox Width="515" Stretch="Uniform" VerticalAlignment="Top" Margin="0,334,0,0"
+    Visibility="{Binding FormOpen,Converter={StaticResource BoolToVisibility}}">
+   <StackPanel x:Name="InlinePanel" Width="685" Height="53" Orientation="Horizontal"
+    Background="#E8E9EB" Visibility="{Binding FormOpen,Converter={StaticResource BoolToVisibility}}">
+    <Button Style="{StaticResource HmiButton}" Content="{Binding MotionKind}"
+     Width="47" Height="47" Margin="6,3,10,3" IsEnabled="False"/>
+    <TextBox Width="47" Height="47" Margin="0,3,0,3" IsEnabled="{Binding PointNameEditable}"
+     Text="{Binding PointName,UpdateSourceTrigger=PropertyChanged}"
+     VerticalContentAlignment="Center" FontSize="16" AutomationProperties.Name="Inline point name"/>
+    <Button Style="{StaticResource HmiButton}" Content="▸▏" Width="48" Height="47" Margin="0,3,10,3"
+     Command="{Binding OpenPointFramesCommand}" AutomationProperties.Name="Point Frames"/>
+    <Button Style="{StaticResource HmiButton}" Content="—" Width="53" Height="47" Margin="0,3,10,3"
+     IsEnabled="False" ToolTip="CONT/blend is deferred"/>
+    <TextBlock Text="Vel=" VerticalAlignment="Center" FontSize="16"/>
+    <TextBox Width="55" Height="47" Margin="6,3" VerticalContentAlignment="Center"
+     HorizontalContentAlignment="Right" FontSize="16"
+     Text="{Binding Speed,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Motion speed"/>
+    <TextBlock Text="{Binding SpeedUnit}" VerticalAlignment="Center" FontSize="16" Margin="0,0,10,0"/>
+    <Border BorderBrush="#92999E" BorderThickness="1" Background="White" Height="47" MinWidth="60" Padding="5,0">
+     <TextBlock Text="{Binding MotionDataLabel}" VerticalAlignment="Center" FontSize="16"/>
+    </Border>
+    <Button Style="{StaticResource HmiButton}" Content="▸▏" Width="48" Height="47"
+     IsEnabled="False" ToolTip="Motion data form is deferred"/>
+   </StackPanel>
+   </Viewbox>
+   <StackPanel Margin="8,412,8,10" VerticalAlignment="Top" ClipToBounds="True">
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Height="22" Padding="6,0" FontSize="10"
+      Style="{StaticResource HmiButton}"
+      Content="{Binding InterpreterSwitch,FallbackValue='$INTERPRETER = 1 (Motion)'}"
+      Command="{Binding ToggleInterpreterViewCommand}"
+      AutomationProperties.Name="Toggle INTERPRETER view"/>
+     <TextBlock Text="{Binding EditorTitle}" ToolTip="{Binding EditorTitle}"
+      VerticalAlignment="Center" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <Border Background="#FDDEDE" BorderBrush="#C92A2A" BorderThickness="1"
+     Padding="6,3" Margin="0,3,0,0"
+     Visibility="{Binding HasSpsValidationError,Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}">
+     <TextBlock Text="{Binding SpsValidationError,FallbackValue=''}"
+      Foreground="#8D1721" FontWeight="Bold" FontSize="10.5" TextWrapping="Wrap"/>
+    </Border>
+    <TextBlock Text="{Binding RevisionText}" ToolTip="{Binding RevisionText}"
+     TextWrapping="Wrap" MaxHeight="180" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+   </StackPanel>
+  </Grid>
+  <Border Grid.Row="2" Height="48" Background="#BDCECD" BorderBrush="#8F9E9E"
+   BorderThickness="0,1,0,0" Padding="4,3,0,5">
+   <Grid>
+    <UniformGrid Rows="1" Columns="6">
+     <UniformGrid.Style><Style TargetType="UniformGrid">
+      <Setter Property="Visibility" Value="Visible"/>
+      <Style.Triggers><DataTrigger Binding="{Binding FormOpen}" Value="True">
+       <Setter Property="Visibility" Value="Collapsed"/>
+      </DataTrigger></Style.Triggers>
+     </Style></UniformGrid.Style>
+     <Button x:Name="CommandsButton" Style="{StaticResource HmiSoftkey}"
+      Content="Commands" Click="CommandsClick" Margin="0,0,6,0">
+      <Button.ContextMenu>
+       <ContextMenu Placement="Top"
+        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
+        IsOpen="{Binding CommandsOpen,Mode=TwoWay}">
+        <MenuItem Header="Motion">
+         <MenuItem Header="PTP" Command="{Binding InsertPtpCommand}"/>
+         <MenuItem Header="LIN" Command="{Binding InsertLinCommand}"/>
+        </MenuItem>
+        <MenuItem Header="Welding">
+         <MenuItem Header="ArcTech seam workspace…" Command="{Binding OpenWeldingSeamWorkspaceCommand}"/>
+         <MenuItem IsEnabled="False" Header="ARC SWITCH / SPLINE (deferred)"/>
+        </MenuItem>
+       </ContextMenu>
+      </Button.ContextMenu>
+     </Button>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Change" Margin="0,0,6,0" Command="{Binding ChangeInlineCommand}"/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Save" Margin="0,0,6,0" Command="{Binding SaveCommand}"/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Close" Margin="0,0,6,0" Command="{Binding CloseCommand}"
+      ToolTip="Deselect before Close; dirty module uses Save/Discard/Cancel."/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Deselect" Margin="0,0,6,0" Command="{Binding DeselectCommand}"/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Navigator"
+      Command="{Binding DataContext.NavigateCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+      CommandParameter="UI03-NAVIGATOR-R05"/>
+    </UniformGrid>
+    <UniformGrid Rows="1" Columns="4" Visibility="{Binding FormOpen,Converter={StaticResource BoolToVisibility}}">
+     <Button Style="{StaticResource HmiSoftkey}" Content="Cmd OK" Margin="0,0,6,0" Command="{Binding CommitInlineCommand}"/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Cancel" Margin="0,0,6,0" Command="{Binding CancelFormCommand}"/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Touch Up" Margin="0,0,6,0" Command="{Binding TouchUpCommand}"/>
+     <Button Style="{StaticResource HmiSoftkey}" Content="Frames" Command="{Binding OpenPointFramesCommand}"/>
+    </UniformGrid>
+   </Grid>
+  </Border>
+  <Viewbox Grid.Row="1" Width="505" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+   Visibility="{Binding PointFramesOpen,Converter={StaticResource BoolToVisibility}}">
+   <local:PointFramesView/>
+  </Viewbox>
+  <Border Grid.Row="1" Background="#5532454D"
+   Visibility="{Binding TouchUpPending,Converter={StaticResource BoolToVisibility}}">
+   <Border Background="#E9ECEE" BorderBrush="#F88223" BorderThickness="2" Width="410"
+    HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel>
+     <TextBlock Text="Touch Up" Style="{StaticResource HmiTitleText}"/>
+     <TextBlock TextWrapping="Wrap" Margin="17"
+      Text="Touch Up selected point from fresh stopped SIM pose? Yes stages the pose; Cmd OK commits the draft."/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="10">
+      <Button Content="Yes" Padding="25,9" Command="{Binding ConfirmTouchUpCommand}"/>
+      <Button Content="No" Padding="25,9" Margin="8,0,0,0" Command="{Binding RejectTouchUpCommand}"/>
+     </StackPanel>
+    </StackPanel>
+   </Border>
+  </Border>
+  <local:NavigatorDialogsView Grid.RowSpan="3"/>
+ </Grid>
+</UserControl>

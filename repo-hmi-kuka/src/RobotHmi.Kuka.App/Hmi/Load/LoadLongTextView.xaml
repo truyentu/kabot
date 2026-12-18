@@ -1,0 +1,684 @@
+<UserControl x:Class="RobotController.UI.Hmi.Load.LoadLongTextView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Load"
+ Background="#DCE5E7" FontFamily="Tahoma" FontSize="11.0"
+ AutomationProperties.Name="Load and Long Texts CORE_SIM workspace">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+   <Style TargetType="TextBox"><Setter Property="Padding" Value="3,2"/><Setter Property="MinHeight" Value="21"/><Setter Property="FontSize" Value="10.2"/></Style>
+   <Style x:Key="LoadOrangeAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#F77F22"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#C45D0E"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="LoadDangerAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#C92A2A"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#8F1D1D"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="SectionBar" TargetType="TextBlock">
+    <Setter Property="Background" Value="#1C4652"/><Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="10.1"/>
+    <Setter Property="Padding" Value="6,3"/><Setter Property="Margin" Value="0,4,0,3"/>
+   </Style>
+   <Style x:Key="PayloadOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.Payload}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="SuppOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.Supplementary}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="LongTextOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.LongTexts}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="ExportSubOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedLongTextSubTab}" Value="{x:Static local:LongTextSubTab.Export}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="ImportSubOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedLongTextSubTab}" Value="{x:Static local:LongTextSubTab.Import}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="PayloadFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.Payload}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="SuppFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.Supplementary}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="LongTextExportFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.LongTexts}"/>
+       <Condition Binding="{Binding SelectedLongTextSubTab}" Value="{x:Static local:LongTextSubTab.Export}"/>
+      </MultiDataTrigger.Conditions>
+      <Setter Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="LongTextImportFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.LongTexts}"/>
+       <Condition Binding="{Binding SelectedLongTextSubTab}" Value="{x:Static local:LongTextSubTab.Import}"/>
+      </MultiDataTrigger.Conditions>
+      <Setter Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+    </Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="34"/>
+   <RowDefinition Height="24"/>
+   <RowDefinition Height="30"/>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="32"/>
+   <RowDefinition Height="46"/>
+  </Grid.RowDefinitions>
+
+  <!-- Row 0: Orange Title + Close -->
+  <Border Background="{StaticResource HmiTitle}">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="10.4" Margin="8,2"/>
+    <Button Grid.Column="1" Content="Close" Style="{StaticResource HmiSoftkey}" Margin="2,4"
+     Command="{Binding DataContext.CloseWorkspaceCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+     AutomationProperties.Name="Close Load and Long Texts"/>
+   </Grid>
+  </Border>
+
+  <!-- Row 1: Pinned Provenance Banner -->
+  <Border Grid.Row="1" Background="#FFF0C4" BorderBrush="#B8A464" BorderThickness="0,0,0,1" Padding="6,2">
+   <TextBlock Text="{Binding ProvenanceBanner}" FontSize="8.15" FontWeight="Bold" Foreground="#233D44" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+  </Border>
+
+  <!-- Row 2: 3 Top Tabs -->
+  <UniformGrid Grid.Row="2" Columns="3" Margin="2,2">
+   <Button Content="Payload &amp; OLDC" Tag="Payload" Click="SelectVariant" FontSize="10.0" AutomationProperties.Name="Load tab Payload">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.Payload}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Supplementary A1–A3" Tag="Supplementary" Click="SelectVariant" FontSize="10.0" AutomationProperties.Name="Load tab Supplementary">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.Supplementary}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Long texts" Tag="LongTexts" Click="SelectVariant" FontSize="10.0" AutomationProperties.Name="Load tab Long texts">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:LoadLongTextVariant.LongTexts}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+  </UniformGrid>
+
+  <!-- Row 3: Scrollable Body -->
+  <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6,3,6,4" AutomationProperties.Name="Load and Long Texts scroll">
+   <StackPanel>
+
+    <!-- ==================== TAB 1: TOOL PAYLOAD & OLDC (Fig. 5-35) ==================== -->
+    <StackPanel Style="{StaticResource PayloadOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#E4F0F2" BorderBrush="#7A9CA5" BorderThickness="1">
+         <TextBlock Text="{Binding PayloadBadgeText}" FontSize="8.8" FontWeight="Bold" Foreground="#13333C" AutomationProperties.Name="Payload status badge"/>
+        </Border>
+        <TextBlock Text="Tool Payload Data (KSS 8.3 §5.11.3 · FLANGE Ref)" FontWeight="Bold" FontSize="10.1" Foreground="#102D35"/>
+       </DockPanel>
+
+       <Grid Margin="0,0,0,5">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Tool record:" FontWeight="Bold" FontSize="9.8"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding ToolItems}" SelectedItem="{Binding SelectedTool}" DisplayMemberPath="DisplayLabel"
+         AutomationProperties.Name="Payload tool selector"/>
+       </Grid>
+
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+        <!-- Left: Mass & CoG (rel. FLANGE) -->
+        <Border Background="#FAFCFC" BorderBrush="#B4C3C8" BorderThickness="1" Padding="5">
+         <StackPanel>
+          <DockPanel Margin="0,0,0,4">
+           <TextBlock DockPanel.Dock="Right" Text="{Binding RatedPayloadAdvisoryCaption}" FontSize="8.4" FontWeight="Bold" Foreground="#7A4C06"/>
+           <TextBlock Text="Mass &amp; CoG (FLANGE)" FontWeight="Bold" FontSize="9.2" Foreground="#1C4652"/>
+          </DockPanel>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="M (Mass)" FontWeight="Bold" FontSize="9.4"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadMassInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload mass kg"/>
+           <TextBlock Grid.Column="2" Text=" kg" FontSize="9.0" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="X (CoG X)" FontWeight="Bold" FontSize="9.4"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadCogXInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload CoG X mm"/>
+           <TextBlock Grid.Column="2" Text=" mm" FontSize="9.0" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="Y (CoG Y)" FontWeight="Bold" FontSize="9.4"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadCogYInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload CoG Y mm"/>
+           <TextBlock Grid.Column="2" Text=" mm" FontSize="9.0" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="Z (CoG Z)" FontWeight="Bold" FontSize="9.4"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadCogZInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload CoG Z mm"/>
+           <TextBlock Grid.Column="2" Text=" mm" FontSize="9.0" Foreground="#3A545B"/>
+          </Grid>
+         </StackPanel>
+        </Border>
+
+        <!-- Right: Separate Principal Inertia A/B/C & JX/JY/JZ -->
+        <Border Grid.Column="2" Background="#FAFCFC" BorderBrush="#B4C3C8" BorderThickness="1" Padding="5">
+         <StackPanel>
+          <DockPanel Margin="0,0,0,4">
+           <TextBlock DockPanel.Dock="Right" Text="ABC ≠ TCP ABC" FontSize="8.4" FontWeight="Bold" Foreground="#1C4652"/>
+           <TextBlock Text="Principal Inertia (deg / kg·m²)" FontWeight="Bold" FontSize="9.1" Foreground="#1C4652"/>
+          </DockPanel>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="15"/><ColumnDefinition/>
+            <ColumnDefinition Width="15"/><ColumnDefinition/>
+            <ColumnDefinition Width="15"/><ColumnDefinition/>
+           </Grid.ColumnDefinitions>
+           <TextBlock Text="A" FontWeight="Bold" FontSize="9.2" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadAInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="1,0" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload Inertia A deg"/>
+           <TextBlock Grid.Column="2" Text="B" FontWeight="Bold" FontSize="9.2" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="3" Text="{Binding PayloadBInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="1,0" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload Inertia B deg"/>
+           <TextBlock Grid.Column="4" Text="C" FontWeight="Bold" FontSize="9.2" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="5" Text="{Binding PayloadCInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="1,0" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload Inertia C deg"/>
+          </Grid>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <TextBlock Text="JX (rot. X)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadJxInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload JX kgm2"/>
+           <TextBlock Grid.Column="2" Text=" kg·m²" FontSize="8.6" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <TextBlock Text="JY (rot. Y)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadJyInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload JY kgm2"/>
+           <TextBlock Grid.Column="2" Text=" kg·m²" FontSize="8.6" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <TextBlock Text="JZ (rot. Z)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding PayloadJzInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="Payload JZ kgm2"/>
+           <TextBlock Grid.Column="2" Text=" kg·m²" FontSize="8.6" Foreground="#3A545B"/>
+          </Grid>
+         </StackPanel>
+        </Border>
+       </Grid>
+
+       <DockPanel Margin="0,4,0,0">
+        <TextBlock DockPanel.Dock="Right" Text="{Binding SelectedToolTcpSummary}" FontSize="8.9" FontWeight="Bold" Foreground="#1C4652"/>
+        <TextBlock Text="{Binding PayloadConfirmedLine}" FontSize="8.9" Foreground="#28464E"/>
+       </DockPanel>
+      </StackPanel>
+     </Border>
+
+     <!-- Embedded OLDC Card (KSS 8.3 §5.11.5 Fig. 5-35) -->
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FDE8E8" BorderBrush="#C92A2A" BorderThickness="1">
+         <TextBlock Text="$LDC_LOADED=FALSE · #NONE" FontSize="8.6" FontWeight="Bold" Foreground="#9B2C2C"/>
+        </Border>
+        <TextBlock Text="Configuration of the online load data verification (Fig. 5-35)" FontWeight="Bold" FontSize="9.6" Foreground="#102D35"/>
+       </DockPanel>
+
+       <!-- Editable Tool OLDC Controls -->
+       <StackPanel Visibility="{Binding IsSelectedToolEditable,Converter={StaticResource Visible}}">
+        <CheckBox IsChecked="{Binding OldcEnabled}" IsEnabled="{Binding CanEditPayload}" Margin="0,1,0,3" AutomationProperties.Name="OLDC verification enabled">
+         <TextBlock Text="1. Load data verification (CONFIG_SIM policy)" FontSize="9.5" FontWeight="Bold" Foreground="#173A44"/>
+        </CheckBox>
+        <Grid Margin="0,1">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="128"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="2. Overload reaction:" FontWeight="Bold" FontSize="9.4"/>
+         <ComboBox Grid.Column="1" ItemsSource="{Binding OldcReactionOptions}" SelectedValuePath="Code" DisplayMemberPath="Label"
+          SelectedValue="{Binding OldcOverloadReaction}" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="OLDC overload reaction"/>
+        </Grid>
+        <Grid Margin="0,2">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="128"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="3. Underload reaction:" FontWeight="Bold" FontSize="9.4"/>
+         <ComboBox Grid.Column="1" ItemsSource="{Binding OldcReactionOptions}" SelectedValuePath="Code" DisplayMemberPath="Label"
+          SelectedValue="{Binding OldcUnderloadReaction}" IsEnabled="{Binding CanEditPayload}" AutomationProperties.Name="OLDC underload reaction"/>
+        </Grid>
+        <DockPanel Margin="0,3,0,0">
+         <TextBlock Text="$LDC_RESULT (typed enum): " FontWeight="Bold" FontSize="9.1" Foreground="#173A44"/>
+         <TextBlock Text="{Binding OldcResultCaption}" FontSize="9.0" FontWeight="Bold" Foreground="#9B2C2C"/>
+        </DockPanel>
+       </StackPanel>
+
+       <!-- Read-Only tool_default NULLFRAME Exception (KSS 8.3 PDF 151) -->
+       <StackPanel Visibility="{Binding IsSelectedToolReadOnly,Converter={StaticResource Visible}}">
+        <TextBlock Text="OLDC not configurable for NULLFRAME / No Tool (KSS 8.3 PDF 151)" FontWeight="Bold" FontSize="9.5" Foreground="#3A545B" Margin="0,0,0,3"/>
+        <Grid Margin="0,1">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="118"/><ColumnDefinition/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+         <TextBlock Text="Overload reaction:" FontSize="9.2"/>
+         <TextBlock Grid.Column="1" Text="Stop the robot (#STOPROBOT · fixed source rule)" FontSize="9.1" FontWeight="Bold" Foreground="#28464E"/>
+         <Border Grid.Column="2" Background="#DFE7EA" BorderBrush="#8C9EA3" BorderThickness="1" Padding="3,0"><TextBlock Text="LOCK" FontSize="8.4" FontWeight="Bold" TextAlignment="Center"/></Border>
+        </Grid>
+        <Grid Margin="0,2">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="118"/><ColumnDefinition/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+         <TextBlock Text="Underload reaction:" FontSize="9.2"/>
+         <TextBlock Grid.Column="1" Text="Warning (#WARNONLY · fixed source rule)" FontSize="9.1" FontWeight="Bold" Foreground="#28464E"/>
+         <Border Grid.Column="2" Background="#DFE7EA" BorderBrush="#8C9EA3" BorderThickness="1" Padding="3,0"><TextBlock Text="LOCK" FontSize="8.4" FontWeight="Bold" TextAlignment="Center"/></Border>
+        </Grid>
+        <TextBlock Text="Target distinction: tool_default ≠ hardware KUKA NULLFRAME (read-only)" FontSize="8.9" FontWeight="Bold" Foreground="#7A4C06" Margin="0,2,0,0"/>
+       </StackPanel>
+      </StackPanel>
+     </Border>
+
+     <Border Background="#FFF7E0" BorderBrush="#D1B15A" BorderThickness="1" Padding="5" Margin="0,5,0,0">
+      <TextBlock Text="{Binding PayloadCapabilityNote}" FontSize="9.0" Foreground="#4A380C"/>
+     </Border>
+    </StackPanel>
+
+    <!-- ==================== TAB 2: SUPPLEMENTARY LOAD A1-A3 (KSS 8.3 §5.11.4) ==================== -->
+    <StackPanel Style="{StaticResource SuppOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#E4F0F2" BorderBrush="#7A9CA5" BorderThickness="1">
+         <TextBlock Text="{Binding SuppBadgeText}" FontSize="8.8" FontWeight="Bold" Foreground="#13333C" AutomationProperties.Name="Supplementary status badge"/>
+        </Border>
+        <TextBlock Text="Supplementary Axis-Mounted Load (KSS 8.3 §5.11.4)" FontWeight="Bold" FontSize="10.1" Foreground="#102D35"/>
+       </DockPanel>
+
+       <UniformGrid Columns="3" Margin="0,0,0,5">
+        <Button Content="{Binding SuppA1Caption}" Command="{Binding SelectSuppAxisCommand}" CommandParameter="A1" FontSize="9.4" Height="26" Margin="1" AutomationProperties.Name="Supplementary axis A1">
+         <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Style.Triggers><DataTrigger Binding="{Binding IsSuppA1Selected}" Value="True"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+        </Button>
+        <Button Content="{Binding SuppA2Caption}" Command="{Binding SelectSuppAxisCommand}" CommandParameter="A2" FontSize="9.4" Height="26" Margin="1" AutomationProperties.Name="Supplementary axis A2">
+         <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Style.Triggers><DataTrigger Binding="{Binding IsSuppA2Selected}" Value="True"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+        </Button>
+        <Button Content="{Binding SuppA3Caption}" Command="{Binding SelectSuppAxisCommand}" CommandParameter="A3" FontSize="9.4" Height="26" Margin="1" AutomationProperties.Name="Supplementary axis A3">
+         <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Style.Triggers><DataTrigger Binding="{Binding IsSuppA3Selected}" Value="True"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+        </Button>
+       </UniformGrid>
+
+       <!-- PDF 149 Reference Postures Table + Diagram -->
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="190"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <Border Background="#264C56" Padding="4,2">
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="Mount" Foreground="White" FontWeight="Bold" FontSize="9.0"/>
+           <TextBlock Grid.Column="1" Text="Reference System (PDF 149)" Foreground="White" FontWeight="Bold" FontSize="9.0"/>
+          </Grid>
+         </Border>
+         <Border Background="White" BorderBrush="#CFDADE" BorderThickness="1,0,1,1" Padding="4,2"><TextBlock Text="A1    ROBROOT · A1 = 0°" FontSize="9.0"/></Border>
+         <Border Background="White" BorderBrush="#CFDADE" BorderThickness="1,0,1,1" Padding="4,2"><TextBlock Text="A2    ROBROOT · A2 = -90°" FontSize="9.0"/></Border>
+         <Border Background="White" BorderBrush="#CFDADE" BorderThickness="1,0,1,1" Padding="4,2"><TextBlock Text="A3    FLANGE · A4=A5=A6=0°" FontSize="9.0"/></Border>
+         <Border Background="#FFF0C4" BorderBrush="#CFA94E" BorderThickness="1" Padding="4,2" Margin="0,4,0,2">
+          <TextBlock Text="DEFINITION POSTURE ONLY · NO MOTION" FontSize="8.6" FontWeight="Bold" Foreground="#664900"/>
+         </Border>
+         <TextBlock Text="Separate from Tool payload &amp; E1/E2 Station offset." FontSize="8.6" Foreground="#3A545B"/>
+        </StackPanel>
+
+        <!-- Clean WPF Vector Posture Schematic -->
+        <Border Grid.Column="2" Background="#FAFCFC" BorderBrush="#B4C3C8" BorderThickness="1" Padding="2">
+         <Canvas Width="182" Height="112" ClipToBounds="True">
+          <Rectangle Canvas.Left="28" Canvas.Top="86" Width="46" Height="10" Fill="#264C56"/>
+          <Line X1="51" Y1="86" X2="51" Y2="36" Stroke="#1C4652" StrokeThickness="6"/>
+          <Line X1="51" Y1="36" X2="146" Y2="36" Stroke="#1C4652" StrokeThickness="5"/>
+          <Ellipse Canvas.Left="45" Canvas.Top="30" Width="12" Height="12" Fill="#4E7884" Stroke="#102D35" StrokeThickness="1.5"/>
+          <Rectangle Canvas.Left="76" Canvas.Top="14" Width="44" Height="16" Fill="#FFF0C4" Stroke="#F77F22" StrokeThickness="1.5"/>
+          <TextBlock Canvas.Left="80" Canvas.Top="15" Text="A3 Load" FontSize="8.5" FontWeight="Bold" Foreground="#A34800"/>
+          <Line X1="146" Y1="27" X2="146" Y2="45" Stroke="#2A7B5F" StrokeThickness="3"/>
+          <TextBlock Canvas.Left="4" Canvas.Top="50" Text="A2=-90°" FontSize="8.2" FontWeight="Bold" Foreground="#1C4652"/>
+          <TextBlock Canvas.Left="124" Canvas.Top="14" Text="FLANGE" FontSize="8.0" FontWeight="Bold" Foreground="#1C4652"/>
+          <TextBlock Canvas.Left="104" Canvas.Top="46" Text="A4=A5=A6=0°" FontSize="8.0" FontWeight="Bold" Foreground="#2A7B5F"/>
+          <TextBlock Canvas.Left="18" Canvas.Top="97" Text="ROBROOT (A1=0°) · No motion" FontSize="7.9" Foreground="#3A545B"/>
+         </Canvas>
+        </Border>
+       </Grid>
+      </StackPanel>
+     </Border>
+
+     <!-- Supplementary Parameters Card -->
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+      <StackPanel>
+       <TextBlock Text="{Binding SuppHeaderTitle}" FontWeight="Bold" FontSize="9.8" Foreground="#102D35" Margin="0,0,0,4"/>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Border Background="#FAFCFC" BorderBrush="#B4C3C8" BorderThickness="1" Padding="5">
+         <StackPanel>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="M (Mass)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppMassInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp mass kg"/>
+           <TextBlock Grid.Column="2" Text=" kg" FontSize="8.9" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="X (CoG X)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppCogXInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp CoG X mm"/>
+           <TextBlock Grid.Column="2" Text=" mm" FontSize="8.9" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="Y (CoG Y)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppCogYInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp CoG Y mm"/>
+           <TextBlock Grid.Column="2" Text=" mm" FontSize="8.9" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+           <TextBlock Text="Z (CoG Z)" FontWeight="Bold" FontSize="9.3"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppCogZInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp CoG Z mm"/>
+           <TextBlock Grid.Column="2" Text=" mm" FontSize="8.9" Foreground="#3A545B"/>
+          </Grid>
+         </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Background="#FAFCFC" BorderBrush="#B4C3C8" BorderThickness="1" Padding="5">
+         <StackPanel>
+          <Grid Margin="0,1">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition/><ColumnDefinition Width="15"/><ColumnDefinition/><ColumnDefinition Width="15"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="A" FontWeight="Bold" FontSize="9.1" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppAInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="1,0" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp Inertia A deg"/>
+           <TextBlock Grid.Column="2" Text="B" FontWeight="Bold" FontSize="9.1" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="3" Text="{Binding SuppBInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="1,0" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp Inertia B deg"/>
+           <TextBlock Grid.Column="4" Text="C" FontWeight="Bold" FontSize="9.1" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="5" Text="{Binding SuppCInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="1,0" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp Inertia C deg"/>
+          </Grid>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <TextBlock Text="JX (rot. X)" FontWeight="Bold" FontSize="9.2"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppJxInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp JX kgm2"/>
+           <TextBlock Grid.Column="2" Text=" kg·m²" FontSize="8.6" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <TextBlock Text="JY (rot. Y)" FontWeight="Bold" FontSize="9.2"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppJyInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp JY kgm2"/>
+           <TextBlock Grid.Column="2" Text=" kg·m²" FontSize="8.6" Foreground="#3A545B"/>
+          </Grid>
+          <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <TextBlock Text="JZ (rot. Z)" FontWeight="Bold" FontSize="9.2"/>
+           <TextBox Grid.Column="1" Text="{Binding SuppJzInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanEditSupplementary}" AutomationProperties.Name="Supp JZ kgm2"/>
+           <TextBlock Grid.Column="2" Text=" kg·m²" FontSize="8.6" Foreground="#3A545B"/>
+          </Grid>
+         </StackPanel>
+        </Border>
+       </Grid>
+       <TextBlock Text="Persisted atomically to HmiLoad/load_data.yaml (kuka_load_signoff_verified=false · no motion)." FontSize="8.8" Foreground="#4A380C" Margin="0,4,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- ==================== TAB 3: LONG TEXTS EXPORT / IMPORT (Figs. 5-36 & 5-37) ==================== -->
+    <StackPanel Style="{StaticResource LongTextOnly}">
+     <UniformGrid Columns="2" Margin="0,0,0,4">
+      <Button Content="Import (Fig. 5-37)" Tag="Import" Click="SelectSubTab" FontSize="9.8" Height="26" Margin="1" AutomationProperties.Name="Long texts subtab Import">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Style.Triggers><DataTrigger Binding="{Binding SelectedLongTextSubTab}" Value="{x:Static local:LongTextSubTab.Import}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="Export (Fig. 5-36)" Tag="Export" Click="SelectSubTab" FontSize="9.8" Height="26" Margin="1" AutomationProperties.Name="Long texts subtab Export">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Style.Triggers><DataTrigger Binding="{Binding SelectedLongTextSubTab}" Value="{x:Static local:LongTextSubTab.Export}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+     </UniformGrid>
+
+     <!-- SUB-TAB: EXPORT (Fig. 5-36) -->
+     <StackPanel Style="{StaticResource ExportSubOnly}">
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,4">
+         <Border DockPanel.Dock="Right" Padding="5,1" Background="#E4F0F2" BorderBrush="#7A9CA5" BorderThickness="1">
+          <TextBlock Text="{Binding LongTextBadgeText}" FontSize="8.7" FontWeight="Bold" Foreground="#13333C" AutomationProperties.Name="Long texts badge"/>
+         </Border>
+         <TextBlock Text="Export Long Texts (KSS 8.3 §5.12 Fig. 5-36)" FontWeight="Bold" FontSize="10.0" Foreground="#102D35"/>
+        </DockPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="1. Target" FontWeight="Bold" FontSize="9.2"/>
+          <ComboBox ItemsSource="{Binding Targets}" SelectedValuePath="Id" DisplayMemberPath="DisplayLabel" SelectedValue="{Binding SelectedExportTargetId}" Margin="0,2,0,4" AutomationProperties.Name="Export target"/>
+          <TextBlock Text="3. Language (≠ HMI locale)" FontWeight="Bold" FontSize="9.2"/>
+          <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedExportLanguage}" Margin="0,2,0,2" AutomationProperties.Name="Export language"/>
+         </StackPanel>
+         <StackPanel Grid.Column="2">
+          <TextBlock Text="2. File name (no suffix)" FontWeight="Bold" FontSize="9.2"/>
+          <TextBox Text="{Binding ExportFileName,UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,4" AutomationProperties.Name="Export file name"/>
+          <TextBlock Text="4. Format" FontWeight="Bold" FontSize="9.2"/>
+          <ComboBox ItemsSource="{Binding FormatOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedExportFormat}" Margin="0,2,0,2" AutomationProperties.Name="Export format"/>
+         </StackPanel>
+        </Grid>
+        <DockPanel Margin="0,3,0,0">
+         <Button DockPanel.Dock="Right" Content="5. Export" Style="{StaticResource LoadOrangeAction}" Width="86" Height="26" Command="{Binding ExportLongTextsCommand}" AutomationProperties.Name="Inline Export long texts"/>
+         <StackPanel Margin="0,0,6,0">
+          <TextBlock Text="Full file name (sandbox derived · USB/Network unavailable):" FontSize="8.6" Foreground="#3A545B"/>
+          <TextBlock Text="{Binding DerivedExportFullFileName}" FontSize="9.4" FontWeight="Bold" Foreground="#102D35" AutomationProperties.Name="Export derived full path"/>
+         </StackPanel>
+        </DockPanel>
+        <TextBlock Text="{Binding ExportTargetWarning}" Foreground="#9B2C2C" FontSize="8.9" FontWeight="Bold" Margin="0,2,0,0"/>
+       </StackPanel>
+      </Border>
+
+      <!-- Catalog Preview Table -->
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+       <StackPanel>
+        <TextBlock Text="Multilingual Label Catalog Preview (Labels Only · 0 I/O Bit Write)" FontWeight="Bold" FontSize="9.5" Foreground="#102D35" Margin="0,0,0,3"/>
+        <Border Background="#264C56" Padding="4,2,20,2">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="74"/></Grid.ColumnDefinitions>
+          <TextBlock Text="Cat" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="1" Text="Idx" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="2" Text="en (Ref)" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="3" Text="{Binding SelectedExportLangHeader}" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="4" Text="R11 Owner" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+         </Grid>
+        </Border>
+        <ListBox ItemsSource="{Binding CatalogPreviewRows}" Height="128" BorderBrush="#9BB0B6" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Long text catalog preview">
+         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="2,1"/></Style></ListBox.ItemContainerStyle>
+         <ListBox.ItemTemplate>
+          <DataTemplate>
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="74"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Category}" FontWeight="Bold" FontSize="8.9"/>
+            <TextBlock Grid.Column="1" Text="{Binding Index}" FontSize="8.9"/>
+            <TextBlock Grid.Column="2" Text="{Binding EnText}" FontSize="8.8" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            <TextBlock Grid.Column="3" Text="{Binding SelectedText}" FontSize="8.8" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            <TextBlock Grid.Column="4" Text="{Binding R11Owner}" FontSize="8.4" Foreground="#3A545B"/>
+           </Grid>
+          </DataTemplate>
+         </ListBox.ItemTemplate>
+        </ListBox>
+        <DockPanel Margin="0,3,0,0">
+         <TextBlock DockPanel.Dock="Right" Text="R11 SIM-map-r1: UNTOUCHED" FontSize="8.6" FontWeight="Bold" Foreground="#2A7B5F"/>
+         <TextBlock Text="Export schema (UTF-8): category,index,language,text" FontSize="8.6" Foreground="#3A545B"/>
+        </DockPanel>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+
+     <!-- SUB-TAB: IMPORT (Fig. 5-37) -->
+     <StackPanel Style="{StaticResource ImportSubOnly}">
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,4">
+         <Border DockPanel.Dock="Right" Padding="5,1" Background="#E4F0F2" BorderBrush="#7A9CA5" BorderThickness="1">
+          <TextBlock Text="{Binding LongTextBadgeText}" FontSize="8.7" FontWeight="Bold" Foreground="#13333C"/>
+         </Border>
+         <TextBlock Text="Import Long Texts (KSS 8.3 §5.12 Fig. 5-37)" FontWeight="Bold" FontSize="10.0" Foreground="#102D35"/>
+        </DockPanel>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="1. Source" FontWeight="Bold" FontSize="9.2"/>
+          <ComboBox ItemsSource="{Binding Targets}" SelectedValuePath="Id" DisplayMemberPath="DisplayLabel" SelectedValue="{Binding SelectedImportSourceId}" Margin="0,2,0,4" AutomationProperties.Name="Import source"/>
+          <TextBlock Text="3. Language" FontWeight="Bold" FontSize="9.2"/>
+          <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedImportLanguage}" Margin="0,2,0,2" AutomationProperties.Name="Import language"/>
+         </StackPanel>
+         <StackPanel Grid.Column="2">
+          <TextBlock Text="2. File name (no suffix)" FontWeight="Bold" FontSize="9.2"/>
+          <TextBox Text="{Binding ImportFileName,UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,4" AutomationProperties.Name="Import file name"/>
+          <TextBlock Text="4. Format" FontWeight="Bold" FontSize="9.2"/>
+          <ComboBox ItemsSource="{Binding FormatOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedImportFormat}" Margin="0,2,0,2" AutomationProperties.Name="Import format"/>
+         </StackPanel>
+        </Grid>
+        <DockPanel Margin="0,3,0,0">
+         <Button DockPanel.Dock="Right" Content="Preflight" Style="{StaticResource LoadOrangeAction}" Width="82" Height="25" Command="{Binding PreflightImportCommand}" AutomationProperties.Name="Inline Preflight import"/>
+         <CheckBox DockPanel.Dock="Right" IsChecked="{Binding DeleteExisting}" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Delete existing checkbox">
+          <TextBlock Text="5. Delete existing" FontSize="9.4" FontWeight="Bold" Foreground="#9B2C2C"/>
+         </CheckBox>
+         <TextBlock Text="{Binding DerivedImportFullFileName,StringFormat=Full: {0}}" FontSize="9.0" FontWeight="Bold" Foreground="#102D35" AutomationProperties.Name="Import derived full path"/>
+        </DockPanel>
+        <TextBlock Text="{Binding ImportSourceWarning}" Foreground="#9B2C2C" FontSize="8.9" FontWeight="Bold" Margin="0,2,0,0"/>
+       </StackPanel>
+      </Border>
+
+      <!-- Red Destructive Confirmation Panel (Delete existing ON) -->
+      <Border Background="#FDECEC" BorderBrush="#C92A2A" BorderThickness="2" Padding="6" Margin="0,5,0,0"
+       Visibility="{Binding DeleteConfirmOpen,Converter={StaticResource Visible}}" AutomationProperties.Name="Delete existing red confirm panel">
+       <StackPanel>
+        <TextBlock Text="Confirm Destructive Long-Text Replace (M08-G09)" FontWeight="Bold" FontSize="9.8" Foreground="#8F1D1D" Margin="0,0,0,4"/>
+        <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Target language scope:" FontSize="9.1"/><TextBlock Grid.Column="1" Text="{Binding DeleteConfirmScopeText}" FontWeight="Bold" FontSize="9.1" Foreground="#8F1D1D"/>
+        </Grid>
+        <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Existing labels to delete:" FontSize="9.1"/><TextBlock Grid.Column="1" Text="{Binding DeleteConfirmExistingText}" FontWeight="Bold" FontSize="9.1" Foreground="#8F1D1D"/>
+        </Grid>
+        <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Validated entries from file:" FontSize="9.1"/><TextBlock Grid.Column="1" Text="{Binding DeleteConfirmIncomingText}" FontWeight="Bold" FontSize="9.1" Foreground="#1C4652"/>
+        </Grid>
+        <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Net labels removed:" FontSize="9.1"/><TextBlock Grid.Column="1" Text="{Binding DeleteConfirmNetText}" FontWeight="Bold" FontSize="9.1" Foreground="#8F1D1D"/>
+        </Grid>
+        <UniformGrid Columns="2" Margin="0,5,0,0">
+         <Button Content="Cancel (Keep)" Style="{StaticResource HmiSoftkey}" Height="28" Margin="2" Command="{Binding CancelDeleteConfirmCommand}" AutomationProperties.Name="Cancel destructive replace"/>
+         <Button Content="Yes — Delete &amp; Apply" Style="{StaticResource LoadDangerAction}" Height="28" Margin="2" Command="{Binding ConfirmDeleteAndCommitImportCommand}" AutomationProperties.Name="Confirm destructive replace"/>
+        </UniformGrid>
+       </StackPanel>
+      </Border>
+
+      <!-- Preflight Diff Preview Table -->
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,3">
+         <Border DockPanel.Dock="Right" Padding="5,1" Background="#FFF0C4" BorderBrush="#CFA94E" BorderThickness="1">
+          <TextBlock Text="{Binding ImportDiffBadge}" FontSize="8.6" FontWeight="Bold" Foreground="#664900" AutomationProperties.Name="Import diff badge"/>
+         </Border>
+         <TextBlock Text="Preflight Diff Preview (Atomic Schema &amp; Path Guard)" FontWeight="Bold" FontSize="9.5" Foreground="#102D35"/>
+        </DockPanel>
+        <Border Background="#264C56" Padding="4,2">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="72"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <TextBlock Text="Key" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="1" Text="Action" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="2" Text="Current" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+          <TextBlock Grid.Column="3" Text="Incoming" Foreground="White" FontWeight="Bold" FontSize="8.8"/>
+         </Grid>
+        </Border>
+        <ListBox ItemsSource="{Binding ImportDiffRows}" Height="110" BorderBrush="#9BB0B6" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Import diff preview list">
+         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="2,1"/></Style></ListBox.ItemContainerStyle>
+         <ListBox.ItemTemplate>
+          <DataTemplate>
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="72"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding KeyText}" FontWeight="Bold" FontSize="8.7"/>
+            <TextBlock Grid.Column="1" Text="{Binding Action}" FontWeight="Bold" FontSize="8.6" Foreground="#A34800"/>
+            <TextBlock Grid.Column="2" Text="{Binding CurrentDisplay}" FontSize="8.7" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            <TextBlock Grid.Column="3" Text="{Binding IncomingDisplay}" FontSize="8.7" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+           </Grid>
+          </DataTemplate>
+         </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Text="Atomic guard (M08-A3): any UTF-8/CSV schema, index (DI/DO 0..15, FLAG 1..32), language, or path error rejects atomically (0 mutations, 0 I/O bit writes)." FontSize="8.6" Foreground="#3A545B" Margin="0,3,0,0"/>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+    </StackPanel>
+
+    <!-- SHARED VALIDATION / SOURCE / NOTICE -->
+    <TextBlock Text="Validation / Source / Confirmed Readback" Style="{StaticResource SectionBar}"/>
+    <TextBlock Text="{Binding StateCaption,StringFormat=State: {0}}" FontWeight="Bold" FontSize="9.8"/>
+    <TextBlock Text="{Binding ValidationSummary}" FontSize="9.0" Margin="0,1" AutomationProperties.Name="Load validation summary"/>
+    <TextBlock Text="{Binding ActiveGuardNote}" Foreground="#9A3725" FontSize="9.0"/>
+    <TextBlock Text="{Binding SourceSummary}" FontSize="8.9" Margin="0,1"/>
+    <Border Background="#FFF0C4" BorderBrush="#CFA94E" BorderThickness="1" Padding="5" Margin="0,3,0,0">
+     <TextBlock Text="{Binding Notice}" FontSize="9.2" AutomationProperties.Name="Load notice"/>
+    </Border>
+   </StackPanel>
+  </ScrollViewer>
+
+  <!-- Row 4: Explicit Recovery Strip -->
+  <Grid Grid.Row="4" Margin="5,2">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition Width="74"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Button Content="Readback" Style="{StaticResource HmiSoftkey}" Command="{Binding ReadbackCommand}" Margin="0,0,3,0" AutomationProperties.Name="Readback Load"/>
+   <Button Grid.Column="1" Content="Discard" Style="{StaticResource HmiSoftkey}" Command="{Binding DiscardCommand}" Visibility="{Binding NeedsReadback,Converter={StaticResource Visible}}" AutomationProperties.Name="Load recovery Discard"/>
+   <TextBlock Grid.Column="2" Text="Explicit actions · opening sends zero IPC" FontSize="9.0" Margin="6,0,0,0"/>
+  </Grid>
+
+  <!-- Row 5: Pinned 5-Column Footer -->
+  <Grid x:Name="LoadFooter" Grid.Row="5" Background="#B8C9CD">
+   <!-- Payload Footer -->
+   <UniformGrid Columns="5" Style="{StaticResource PayloadFooterStyle}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Load Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Load Back"/>
+    <Button Content="Default" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding RestoreDefaultPayloadCommand}" AutomationProperties.Name="Payload Default"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelDraftCommand}" AutomationProperties.Name="Payload Cancel"/>
+    <Button Content="Save" Style="{StaticResource LoadOrangeAction}" Margin="3,4" Command="{Binding SavePayloadCommand}" AutomationProperties.Name="Payload Save"/>
+   </UniformGrid>
+
+   <!-- Supplementary Footer -->
+   <UniformGrid Columns="5" Style="{StaticResource SuppFooterStyle}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Load Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Load Back"/>
+    <Button Content="Default" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding RestoreDefaultSupplementaryCommand}" AutomationProperties.Name="Supplementary Default"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelDraftCommand}" AutomationProperties.Name="Supplementary Cancel"/>
+    <Button Content="Save" Style="{StaticResource LoadOrangeAction}" Margin="3,4" Command="{Binding SaveSupplementaryCommand}" AutomationProperties.Name="Supplementary Save"/>
+   </UniformGrid>
+
+   <!-- Long Texts Export Footer -->
+   <UniformGrid Columns="5" Style="{StaticResource LongTextExportFooterStyle}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Load Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Load Back"/>
+    <Button Content="Import Tab" Tag="Import" Click="SelectSubTab" Style="{StaticResource HmiSoftkey}" Margin="3,4" AutomationProperties.Name="Switch to Import tab"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelDraftCommand}" AutomationProperties.Name="Long texts Cancel"/>
+    <Button Content="Export" Style="{StaticResource LoadOrangeAction}" Margin="3,4" Command="{Binding ExportLongTextsCommand}" AutomationProperties.Name="Footer Export long texts"/>
+   </UniformGrid>
+
+   <!-- Long Texts Import Footer -->
+   <UniformGrid Columns="5" Style="{StaticResource LongTextImportFooterStyle}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Load Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Load Back"/>
+    <Button Content="Preflight" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding PreflightImportCommand}" AutomationProperties.Name="Footer Preflight import"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelDraftCommand}" AutomationProperties.Name="Import Cancel"/>
+    <Button Content="Commit" Style="{StaticResource LoadOrangeAction}" Margin="3,4" Command="{Binding RequestImportCommitCommand}" AutomationProperties.Name="Footer Commit import"/>
+   </UniformGrid>
+  </Grid>
+
+  <!-- Dirty Leave Modal -->
+  <Border Grid.Row="3" Background="#F5F0DF" BorderBrush="#E77E28" BorderThickness="2" Padding="14" Margin="24" VerticalAlignment="Center"
+   Visibility="{Binding LeavePrompt,Converter={StaticResource Visible}}" AutomationProperties.Name="Load unsent draft prompt">
+   <StackPanel>
+    <TextBlock Text="Keep or discard the unsent Load / Long-text draft?" FontWeight="Bold"/>
+    <TextBlock Text="Discard drops local unsaved edits (including Default drafts) and continues. No Save is sent." Margin="0,8"/>
+    <UniformGrid Columns="2">
+     <Button Content="Keep" Command="{Binding KeepCommand}" Style="{StaticResource HmiSoftkey}" Height="36" Margin="2" AutomationProperties.Name="Keep Load draft"/>
+     <Button Content="Discard" Command="{Binding DiscardCommand}" Style="{StaticResource HmiSoftkey}" Height="36" Margin="2" AutomationProperties.Name="Discard Load draft"/>
+    </UniformGrid>
+   </StackPanel>
+  </Border>
+ </Grid>
+</UserControl>

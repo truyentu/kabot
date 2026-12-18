@@ -1,0 +1,48 @@
+<ResourceDictionary
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <ControlTemplate x:Key="FolderIcon" TargetType="ContentControl">
+  <Viewbox Width="27" Height="26"><Canvas Width="28" Height="26">
+   <Path Stroke="#9E842E" StrokeThickness=".8"
+    Data="M1,6 L12,6 15,9 26,9 25,24 1,24 Z">
+    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+     <GradientStop Color="#FFFAC0"/>
+     <GradientStop Color="#E7B62E" Offset="1"/>
+    </LinearGradientBrush></Path.Fill>
+   </Path>
+   <Path Stroke="#9E842E" StrokeThickness=".8" Fill="#FFE773"
+    Data="M2,11 L27,10 24,24 1,24 Z"/>
+   <Path Stroke="#FFFFD7" Data="M3,12 L26,11"/>
+  </Canvas></Viewbox>
+ </ControlTemplate>
+ <ControlTemplate x:Key="DataIcon" TargetType="ContentControl">
+  <Viewbox Width="28" Height="31"><Canvas Width="28" Height="31">
+   <Path Fill="White" Stroke="#607C82"
+    Data="M2,1 H19 L26,8 V29 H2 Z M19,1 V8 H26"/>
+   <Path Stroke="#65AEB2" Data="M5,13 H21 M5,17 H20 M5,21 H16"/>
+   <Path Fill="#E51D27" Data="M5,4 H10 V8 H5 Z"/>
+   <Path Fill="#FFDC62" Stroke="#4D6C76"
+    Data="M8,24 L24,8 27,11 11,27 7,28 Z"/>
+  </Canvas></Viewbox>
+ </ControlTemplate>
+ <ControlTemplate x:Key="SourceIcon" TargetType="ContentControl">
+  <Viewbox Width="29" Height="31"><Canvas Width="29" Height="31">
+   <Path Fill="#EACB29" Stroke="#527767"
+    Data="M1,20 L14,13 28,20 15,30 Z"/>
+   <Path Fill="#59AE57" Stroke="#527767"
+    Data="M1,17 L14,10 28,17 15,27 Z"/>
+   <Path Fill="#5384CC" Stroke="#3C5D92"
+    Data="M10,1 H20 V11 H26 L15,22 4,11 H10 Z"/>
+  </Canvas></Viewbox>
+ </ControlTemplate>
+ <ControlTemplate x:Key="SubIcon" TargetType="ContentControl">
+  <Viewbox Width="29" Height="31"><Canvas Width="29" Height="31">
+   <Path Fill="#CBC43A" Stroke="#7D8432"
+    Data="M1,21 L14,14 28,21 15,30 Z"/>
+   <Path Fill="#E6DF35" Stroke="#7D8432"
+    Data="M1,17 L14,10 28,17 15,26 Z"/>
+   <Path Fill="#22C91E" Stroke="#0C6E0A"
+    Data="M11,1 H19 V11 H25 L15,21 5,11 H11 Z"/>
+  </Canvas></Viewbox>
+ </ControlTemplate>
+</ResourceDictionary>

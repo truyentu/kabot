@@ -1,0 +1,2 @@
+*.sh text eol=lf
+training/requirements-gpu.txt text eol=lf

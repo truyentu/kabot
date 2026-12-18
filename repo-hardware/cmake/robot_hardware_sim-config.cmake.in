@@ -1,0 +1,20 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(robotcontracts 0.1.1 CONFIG)
+
+foreach(_comp IN LISTS robot_hardware_sim_FIND_COMPONENTS)
+    set(robot_hardware_sim_${_comp}_FOUND FALSE)
+endforeach()
+
+include("${CMAKE_CURRENT_LIST_DIR}/robot_hardware_sim-targets.cmake")
+
+if(NOT TARGET robot_hardware::sim)
+    add_library(robot_hardware::sim INTERFACE IMPORTED)
+    set_target_properties(robot_hardware::sim PROPERTIES
+        INTERFACE_LINK_LIBRARIES "robot_hardware::robot_hardware_sim"
+    )
+endif()
+
+check_required_components(robot_hardware_sim)

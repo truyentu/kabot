@@ -1,0 +1,211 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Configure when the sibling repositories and the hardware simulator are published.
+# For private siblings, M1_SIBLING_REPO_TOKEN needs read access to both repositories.
+env:
+  M1_CONTRACTS_REPOSITORY: ${{ vars.M1_CONTRACTS_REPOSITORY }}
+  M1_HARDWARE_REPOSITORY: ${{ vars.M1_HARDWARE_REPOSITORY }}
+  M1_HARDWARE_REF: ${{ vars.M1_HARDWARE_REF }}
+
+jobs:
+  build-linux:
+    name: Build & Test (Linux ${{ matrix.compiler }} ${{ matrix.build_type }})
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        compiler: [gcc, clang]
+        build_type: [Debug, Release]
+    defaults:
+      run:
+        working-directory: repo-core-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo-core-kernel
+          persist-credentials: false
+      - uses: ./repo-core-kernel/.github/actions/checkout-siblings
+        with:
+          token: ${{ secrets.M1_SIBLING_REPO_TOKEN || github.token }}
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ clang libeigen3-dev libspdlog-dev libyaml-cpp-dev libgtest-dev liborocos-kdl-dev
+      - name: Configure (no coverage instrumentation)
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_C_COMPILER=${{ matrix.compiler == 'gcc' && 'gcc' || 'clang' }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler == 'gcc' && 'g++' || 'clang++' }} \
+            -DROBOTKERNEL_BUILD_TESTS=ON -DROBOTKERNEL_BUILD_BENCHMARK=ON \
+            -DROBOTKERNEL_STRICT_RT=ON -DROBOTKERNEL_ENABLE_COVERAGE=OFF
+          cmake -S ../repo-hardware -B build-hardware \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_C_COMPILER=${{ matrix.compiler == 'gcc' && 'gcc' || 'clang' }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler == 'gcc' && 'g++' || 'clang++' }}
+      - name: Build
+        run: |
+          cmake --build build --parallel 4
+          cmake --build build-hardware --parallel 4
+      - name: Test
+        env:
+          GTEST_FILTER: ${{ matrix.build_type == 'Debug' && '-SafetyShieldTiming.*' || '*' }}
+        run: |
+          ctest --test-dir build --output-on-failure
+          ctest --test-dir build-hardware --output-on-failure
+
+  build-windows:
+    name: Build & Test (Windows MSVC)
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: repo-core-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo-core-kernel
+          persist-credentials: false
+      - uses: ./repo-core-kernel/.github/actions/checkout-siblings
+        with:
+          token: ${{ secrets.M1_SIBLING_REPO_TOKEN || github.token }}
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install eigen3 spdlog yaml-cpp gtest --triplet x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Configure
+        shell: pwsh
+        run: |
+          $toolchain = "$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DROBOTKERNEL_BUILD_TESTS=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -S ../repo-hardware -B build-hardware -A x64 "-DCMAKE_TOOLCHAIN_FILE=$toolchain"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-hardware --config Release --parallel 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test
+        shell: pwsh
+        run: |
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build-hardware -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  safety-gate:
+    name: Safety Test Gate (hard gate — fail = block merge)
+    runs-on: ubuntu-22.04
+    needs: build-linux
+    defaults:
+      run:
+        working-directory: repo-core-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo-core-kernel
+          persist-credentials: false
+      - uses: ./repo-core-kernel/.github/actions/checkout-siblings
+        with:
+          token: ${{ secrets.M1_SIBLING_REPO_TOKEN || github.token }}
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libeigen3-dev libspdlog-dev libyaml-cpp-dev libgtest-dev
+      - name: Build and run Release safety tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DROBOTKERNEL_BUILD_TESTS=ON -DROBOTKERNEL_STRICT_RT=ON -DROBOTKERNEL_ENABLE_COVERAGE=OFF
+          cmake --build build --parallel 4
+          ctest --test-dir build --output-on-failure -R safety
+
+  contract-gate:
+    name: Contract Test Gate (hard gate)
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: repo-core-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo-core-kernel
+          persist-credentials: false
+      - uses: ./repo-core-kernel/.github/actions/checkout-siblings
+        with:
+          token: ${{ secrets.M1_SIBLING_REPO_TOKEN || github.token }}
+      - name: Validate C11 and C++17 ABI
+        run: |
+          cmake -S ../repo-contracts -B build-contracts -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-contracts --parallel 4
+          ctest --test-dir build-contracts --output-on-failure
+
+  coverage-gate:
+    name: Coverage Gate (≥85% core, 100% safety)
+    runs-on: ubuntu-22.04
+    needs: build-linux
+    defaults:
+      run:
+        working-directory: repo-core-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo-core-kernel
+          persist-credentials: false
+      - uses: ./repo-core-kernel/.github/actions/checkout-siblings
+        with:
+          token: ${{ secrets.M1_SIBLING_REPO_TOKEN || github.token }}
+      - name: Install coverage dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc g++ libeigen3-dev libspdlog-dev libyaml-cpp-dev libgtest-dev
+          python3 -m pip install gcovr==8.2
+      - name: Configure isolated Debug GCC coverage build
+        run: |
+          cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ \
+            -DROBOTKERNEL_ENABLE_COVERAGE=ON -DROBOTKERNEL_STRICT_RT=ON \
+            -DROBOTKERNEL_BUILD_TESTS=ON -DROBOTKERNEL_BUILD_BENCHMARK=OFF
+      - name: Build coverage
+        run: cmake --build build-coverage --parallel 4
+      - name: Test coverage (timing belongs to Release)
+        env:
+          GTEST_FILTER: '-SafetyShieldTiming.*'
+        run: ctest --test-dir build-coverage --output-on-failure
+      - name: Enforce coverage thresholds
+        run: |
+          mkdir -p coverage
+          status=0
+          gcovr build-coverage --root . --filter 'src/safety/SafetyShield\.cpp$' \
+            --fail-under-line 100 --fail-under-branch 100 \
+            --html-details coverage/safety.html --json coverage/safety.json --print-summary \
+            > coverage/safety-summary.txt 2>&1 || status=1
+          cat coverage/safety-summary.txt
+          python3 - <<'PY'
+          import json
+          data=json.load(open('coverage/safety.json',encoding='utf-8'))
+          if not any(f['file'].replace('\\','/').endswith('src/safety/SafetyShield.cpp') and f.get('lines') for f in data['files']):
+              raise SystemExit('No SafetyShield coverage data')
+          PY
+          gcovr build-coverage --root . --filter 'src/' --fail-under-line 85 \
+            --html-details coverage/core.html --print-summary \
+            > coverage/core-summary.txt 2>&1 || status=1
+          cat coverage/core-summary.txt
+          exit "$status"
+      - name: Upload coverage HTML and summaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcc-debug-coverage
+          path: repo-core-kernel/coverage/
+          if-no-files-found: error

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "batch_id": "E0-FOUNDATION-01",
+  "task_id": "RF01-SAFETY-CFG",
+  "grant_sha256": "8c02d1789de612a75194afb88c702146782a66bf32488d3d106f24cd3f1502ce",
+  "plan_sha256": "b5d85ba3c69c0ab7af914100e128201f9d8a58da01a7068b2b1e08c720c1ce71",
+  "state_sha256": "281b1aaeff836dc60098d273ff757e08a3975e66a3742f802feb4ddbf6256325",
+  "failed_run": ".audit/batches/E0-FOUNDATION-01/tasks/RF01-SAFETY-CFG/plan/history/20261122T100456-6108884de7c14cd78e7bcf168ae838b3",
+  "failed_report_sha256": "ed6dacb977bbbc5b297a7bf595fc3d5d6ac463e1b063d3c02b3dce4b6c2a0c6a",
+  "approval_reference": "2026-11-22 user: 'theo Phương án 1' approving one-use --recover-plan for E0-FOUNDATION-01/RF01-SAFETY-CFG after CLI0 QUOTE_NOT_IN_PACKET on F8 MINOR and proceeding with RF02-CONTRACTS-PKG"
+}

@@ -1,0 +1,55 @@
+# Synthetic 4-DOF RRRP SCARA fixture (urdf_ndof, ADR-009 mixed Revolute rad + Prismatic SI m).
+name: ndof_scara_4dof
+kinematics:
+  convention: urdf_ndof
+  family: scara_4dof
+  task_space_mask: xyz_yaw_4dof
+  ik_solver: numerical
+  tcp_xyz_mm: [0, 0, 100]
+  tcp_rpy_deg: [0, 0, 0]
+  urdf:
+    flange_xyz_mm: [0, 0, 0]
+    flange_rpy_deg: [0, 0, 0]
+  joints:
+    - name: j1_shoulder
+      type: revolute
+      home_deg: 20.0
+      urdf: {origin_xyz_mm: [0, 0, 380], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -150, q_max_deg: 150, max_velocity_deg_s: 200, max_acceleration_deg_s2: 500, max_jerk_deg_s3: 2500}
+    - name: j2_elbow
+      type: revolute
+      home_deg: 45.0
+      urdf: {origin_xyz_mm: [420, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -145, q_max_deg: 145, max_velocity_deg_s: 220, max_acceleration_deg_s2: 550, max_jerk_deg_s3: 2750}
+    - name: j3_yaw
+      type: revolute
+      home_deg: -25.0
+      urdf: {origin_xyz_mm: [360, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -360, q_max_deg: 360, max_velocity_deg_s: 360, max_acceleration_deg_s2: 800, max_jerk_deg_s3: 4000}
+    - name: j4_quill_z
+      type: prismatic
+      home_mm: 80.0
+      urdf: {origin_xyz_mm: [0, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 0, -1], sign: 1}
+      limits: {q_min_mm: -40, q_max_mm: 240, max_velocity_mm_s: 1500, max_acceleration_mm_s2: 4000, max_jerk_mm_s3: 20000}
+safety:
+  cycle_ns: 1000000
+  stale_feedback_ns: 5000000
+  stale_command_ns: 2000000
+  strictness: hard_reject
+  check_velocity: true
+  check_acceleration: true
+  check_cartesian: true
+  check_singularity: true
+  check_process: true
+  workspace_x_min: -2000
+  workspace_x_max: 2000
+  workspace_y_min: -2000
+  workspace_y_max: 2000
+  workspace_z_min: -500
+  workspace_z_max: 2000
+  sigma_min_threshold: 0.005
+  jacobian_linear_scale_mm: 500
+  torch_angle_max_deg: 150
+  travel_speed_max_mm_s: 600
+  wire_feed_max_mm_min: 12000
+  work_normal: [0, 0, 1]

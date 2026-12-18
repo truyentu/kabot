@@ -1,0 +1,189 @@
+<UserControl x:Class="RobotController.UI.Hmi.Shell.StatusPopoversView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Width="529" FontFamily="Arial" FontSize="13">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+  </ResourceDictionary>
+ </UserControl.Resources>
+ <Border BorderBrush="#7F969F" BorderThickness="1"
+  Background="#E8E9EB" DataContext="{Binding Popovers}">
+  <StackPanel>
+   <DockPanel Height="30">
+    <DockPanel.Style>
+     <Style TargetType="DockPanel">
+      <Setter Property="Background" Value="#708F9D"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsSubmit,FallbackValue=False}" Value="True">
+        <Setter Property="Background" Value="#E97A20"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </DockPanel.Style>
+    <Button DockPanel.Dock="Right" Width="35" Content="×"
+     Style="{StaticResource HmiButton}" Command="{Binding CloseCommand}"
+     AutomationProperties.Name="Close status popup"/>
+    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}"
+     Foreground="White" FontSize="15" FontWeight="Bold"
+     Margin="12,4,6,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+   </DockPanel>
+   <ScrollViewer VerticalScrollBarVisibility="Auto"
+    HorizontalScrollBarVisibility="Disabled" MaxHeight="165" Margin="16,16,16,8"
+    Visibility="{Binding ShowDetails,Converter={StaticResource BoolToVisibility}}">
+    <TextBlock Text="{Binding Details}" TextWrapping="Wrap" LineHeight="23"/>
+   </ScrollViewer>
+   <!-- Exclusive Control Mastership Lease panel (ICD-07 / SDK v0.1.6) -->
+   <StackPanel Margin="16,4,16,8"
+    Visibility="{Binding IsIdentity,Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}">
+    <Border CornerRadius="2" Padding="8,5" Margin="0,0,0,6"
+     Background="{Binding MastershipBadgeHex,FallbackValue=#475569}">
+     <TextBlock Text="{Binding MastershipHeadline,FallbackValue='OFFLINE'}"
+      Foreground="White" FontWeight="Bold" FontSize="12" TextWrapping="Wrap"/>
+    </Border>
+    <TextBlock Text="{Binding MastershipSummaryText}" FontSize="11" Foreground="#263B44"
+     TextWrapping="Wrap" Margin="0,0,0,6"/>
+    <UniformGrid Rows="1" Columns="3" Margin="0,0,0,6">
+     <Button Content="Acquire" Height="32" Margin="0,0,4,0" Style="{StaticResource HmiButton}"
+      Command="{Binding AcquireMastershipCommand}" AutomationProperties.Name="Acquire control mastership"/>
+     <Button Content="Release" Height="32" Margin="2,0" Style="{StaticResource HmiButton}"
+      Command="{Binding ReleaseMastershipCommand}" AutomationProperties.Name="Release control mastership"/>
+     <Button Content="Refresh" Height="32" Margin="4,0,0,0" Style="{StaticResource HmiButton}"
+      Command="{Binding RefreshAuthorityCommand}" AutomationProperties.Name="Refresh control authority"/>
+    </UniformGrid>
+    <Grid Margin="0,0,0,6">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <PasswordBox x:Name="AdminPasscodeBox" Height="30" VerticalContentAlignment="Center" Margin="0,0,6,0"
+      IsEnabled="{Binding CanForceTakeover}" ToolTip="ADMIN passcode for force takeover (never persisted)"
+      AutomationProperties.Name="Admin takeover passcode"/>
+     <Button Grid.Column="1" Content="Admin Takeover" Height="30" Padding="10,0"
+      Style="{StaticResource HmiButton}" IsEnabled="{Binding CanForceTakeover}"
+      Click="OnAdminTakeoverClick" AutomationProperties.Name="Admin force takeover"/>
+    </Grid>
+    <Border Background="#FDF2D6" BorderBrush="#D97706" BorderThickness="3,0,0,0" Padding="8,5">
+     <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding MastershipNoticeText}"/>
+    </Border>
+   </StackPanel>
+   <!-- Submit interpreter lifecycle panel (R13 B02) -->
+   <StackPanel Margin="16,12,16,6"
+    Visibility="{Binding IsSubmit,Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}">
+    <Grid Margin="0,0,0,6">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="46"/><ColumnDefinition/>
+     </Grid.ColumnDefinitions>
+     <Border Width="40" Height="40" CornerRadius="3" BorderBrush="#496069"
+      BorderThickness="1" Background="{Binding SubmitBadgeHex,FallbackValue=#94A3B8}">
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="{Binding Submit.StatusLabel,FallbackValue=S}"
+        FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+       <TextBlock Text="{Binding Submit.StatusSubLabel,FallbackValue=?}"
+        FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+      </StackPanel>
+     </Border>
+     <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+      <TextBlock FontWeight="Bold" TextWrapping="Wrap"
+       Text="{Binding SubmitColorLabel,FallbackValue=S}"/>
+      <TextBlock FontSize="11" Foreground="#3D535F" TextTrimming="CharacterEllipsis">
+       <Run Text="$PRO_I_O[] = "/><Run Text="{Binding Submit.ProIo,Mode=OneWay,FallbackValue=—}"/>
+       <Run Text=" · "/><Run Text="{Binding Submit.SpsPath,Mode=OneWay,FallbackValue=—}"/>
+      </TextBlock>
+     </StackPanel>
+    </Grid>
+    <TextBlock FontSize="12" Margin="0,2">
+     <Run Text="Interpreter state / IP: " FontWeight="Bold"/>
+     <Run Text="{Binding SubmitStateIpText,Mode=OneWay,FallbackValue=—}"/>
+    </TextBlock>
+    <TextBlock FontSize="12" Margin="0,2" TextWrapping="Wrap">
+     <Run Text="Operator authority: " FontWeight="Bold"/>
+     <Run Text="{Binding SubmitAuthorityText,Mode=OneWay,FallbackValue=—}"/>
+    </TextBlock>
+    <TextBlock FontSize="12" Margin="0,2" TextWrapping="Wrap">
+     <Run Text="ROB_STOP latch: " FontWeight="Bold"/>
+     <Run Text="{Binding Submit.RobStopSummary,Mode=OneWay,FallbackValue=—}"/>
+    </TextBlock>
+    <TextBlock FontSize="12" Margin="0,2,0,6" TextWrapping="Wrap">
+     <Run Text="Shared $OUT conflicts: " FontWeight="Bold"/>
+     <Run Text="{Binding Submit.ConflictSummary,Mode=OneWay,FallbackValue=0}"/>
+    </TextBlock>
+    <UniformGrid Rows="1" Columns="3" Margin="0,0,0,6">
+     <Button Content="Select/Start" Height="34" Margin="0,0,4,0"
+      Style="{StaticResource HmiButton}" Command="{Binding SubmitSelectStartCommand,FallbackValue={x:Null}}"/>
+     <Button Content="Stop" Height="34" Margin="2,0"
+      Style="{StaticResource HmiButton}" Command="{Binding SubmitStopCommand,FallbackValue={x:Null}}"/>
+     <Button Content="Deselect" Height="34" Margin="4,0,0,0"
+      Style="{StaticResource HmiButton}" Command="{Binding SubmitDeselectCommand,FallbackValue={x:Null}}"/>
+    </UniformGrid>
+    <Border Background="#FDF2D6" BorderBrush="#D97706" BorderThickness="3,0,0,0" Padding="8,6">
+     <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding SubmitWarningText,FallbackValue=''}"/>
+    </Border>
+   </StackPanel>
+   <!-- Motion conditions panel (read-only UNSUPPORTED) -->
+   <Grid Margin="16,22,16,8"
+    Visibility="{Binding IsMotionConditions,Converter={StaticResource BoolToVisibility}}">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel>
+     <TextBlock Text="Drives" Margin="0,0,0,8"/>
+     <WrapPanel>
+      <Button Content="I" IsEnabled="False" Width="52" Height="35" Style="{StaticResource HmiButton}"/>
+      <Button Content="O" IsEnabled="False" Width="52" Height="35" Margin="5,0" Style="{StaticResource HmiButton}"/>
+     </WrapPanel>
+     <TextBlock Text="Operator safety" Margin="0,22,0,8"/>
+     <TextBlock Text="UNKNOWN" Background="#BACBD3" Padding="10,8" Width="92" HorizontalAlignment="Left"/>
+     <TextBlock Text="Enabling switch" Margin="0,22,0,8"/>
+     <TextBlock Text="UNKNOWN" Background="#BACBD3" Padding="10,8" Width="92" HorizontalAlignment="Left"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+     <TextBlock Text="Drives enabled from Safety" Margin="0,0,0,8"/>
+     <TextBlock Text="UNKNOWN" Background="#BACBD3" Padding="10,8" Width="92" HorizontalAlignment="Left"/>
+     <TextBlock Text="Motion enable from Safety" Margin="0,22,0,8"/>
+     <TextBlock Text="UNKNOWN" Background="#BACBD3" Padding="10,8" Width="92" HorizontalAlignment="Left"/>
+    </StackPanel>
+   </Grid>
+   <TextBlock Margin="16,8,16,12" TextWrapping="Wrap"
+    Visibility="{Binding IsMotionConditions,Converter={StaticResource BoolToVisibility}}"
+    Text="Physical safety source unavailable. SIM Enable, transport and user role do not confirm drive or safety conditions."/>
+   <!-- Overrides panel -->
+   <StackPanel Margin="16,5"
+    Visibility="{Binding IsOverride,Converter={StaticResource BoolToVisibility}}">
+    <ComboBox ItemsSource="{Binding Domains}" SelectedItem="{Binding Domain}"
+     IsEnabled="{Binding CanChooseDomain}" Margin="0,0,0,8"/>
+    <DockPanel>
+     <Button Content="−" Width="43" Height="35" Command="{Binding MinusCommand}" Style="{StaticResource HmiButton}"/>
+     <Button Content="+" Width="43" Height="35" Margin="5,0" Command="{Binding PlusCommand}" Style="{StaticResource HmiButton}"/>
+     <TextBlock Width="55" VerticalAlignment="Center" Text="{Binding DraftValue,StringFormat={}{0} %}"/>
+     <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+      Value="{Binding DraftValue,Mode=TwoWay}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Text="{Binding ConfirmedText}" ToolTip="{Binding ConfirmedText}" TextWrapping="Wrap"
+     MaxHeight="44" TextTrimming="CharacterEllipsis" Margin="0,8" Foreground="#476779"/>
+    <TextBlock Text="{Binding TransactionText}" ToolTip="{Binding TransactionText}" TextWrapping="Wrap"
+     MaxHeight="44" TextTrimming="CharacterEllipsis" Margin="0,6"/>
+    <TextBlock Background="#F2E8D2" Padding="10" TextWrapping="Wrap"
+     Text="Apply explicitly. Closing/outside/Escape discards unsent input. Hide preserves pending correlation. SIM T1 / IDLE only, no Jog hold. Live speed tuning unsupported."/>
+    <Button Content="Sync source" HorizontalAlignment="Left" Width="105" Margin="0,10,0,0" Height="35"
+     Command="{Binding SyncCommand}" Style="{StaticResource HmiButton}"/>
+    <Button Content="Apply" HorizontalAlignment="Right" Width="80" Margin="0,10,0,0" Height="35"
+     Command="{Binding ApplyCommand}" Style="{StaticResource HmiButton}"/>
+   </StackPanel>
+   <ScrollViewer VerticalScrollBarVisibility="Auto"
+    HorizontalScrollBarVisibility="Disabled" MaxHeight="95" Margin="16,8,16,12" Background="White">
+    <TextBlock Text="{Binding QualityText}" TextWrapping="Wrap" Padding="8"/>
+   </ScrollViewer>
+   <DockPanel Margin="10" Background="#D2DCE0">
+    <Button DockPanel.Dock="Right" Content="{Binding CloseLabel}" Margin="3" Padding="12,5"
+     Style="{StaticResource HmiButton}" Command="{Binding CloseCommand}"/>
+    <ItemsControl ItemsSource="{Binding Routes}">
+     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+     <ItemsControl.ItemTemplate><DataTemplate>
+      <Button Content="{Binding Label}" IsEnabled="{Binding IsAvailable}"
+       ToolTip="{Binding UnavailableReason}" Margin="3" Padding="12,5" Style="{StaticResource HmiButton}"
+       Command="{Binding DataContext.RouteCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+       CommandParameter="{Binding ScreenId}"/>
+     </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+   </DockPanel>
+  </StackPanel>
+ </Border>
+</UserControl>

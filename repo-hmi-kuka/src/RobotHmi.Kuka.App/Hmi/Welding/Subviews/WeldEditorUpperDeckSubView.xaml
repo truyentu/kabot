@@ -1,0 +1,109 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Subviews.WeldEditorUpperDeckSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RobotController.UI.Hmi.Welding">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="344"/>
+      <ColumnDefinition Width="6"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- KRL Seam Listing -->
+    <Border Grid.Column="0" Background="White" BorderBrush="#6E7C80" BorderThickness="1">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="18"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="20"/>
+        </Grid.RowDefinitions>
+        <Border Background="{DynamicResource HmiTitle}" Padding="6,0">
+          <TextBlock Text="{Binding EditorHeaderText}" Foreground="White" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
+        </Border>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2">
+          <ItemsControl ItemsSource="{Binding CodeLines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type local:WeldCodeLineView}">
+                <Border Padding="4,1" BorderThickness="1">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="Background" Value="Transparent"/>
+                      <Setter Property="BorderBrush" Value="Transparent"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsPointer}" Value="True">
+                          <Setter Property="Background" Value="#D9EEF2"/>
+                          <Setter Property="BorderBrush" Value="#5C9EAD"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsCaret}" Value="True">
+                          <Setter Property="BorderBrush" Value="#7A8E96"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="20"/>
+                      <ColumnDefinition Width="16"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding LineNumber}" FontFamily="Consolas" FontSize="11" Foreground="#68787D"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Prefix}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#0B3A46"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="Consolas" FontSize="11" Foreground="#7D161E">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPointer}" Value="True">
+                              <Setter Property="FontWeight" Value="Bold"/>
+                              <Setter Property="Foreground" Value="#0B3A46"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <Border Grid.Row="2" Background="#C6CCD0" Padding="6,0">
+          <TextBlock Text="{Binding EditorFooterText}" FontSize="9.5" Foreground="#1D2F35" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- Live Binding Sidebar -->
+    <Border x:Name="LiveBindingSidebar" Grid.Column="2" Background="#DFE5E7" BorderBrush="#8C9CA1" BorderThickness="1" Padding="5">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel>
+            <TextBlock Text="{Binding SidebarProgramText}" FontWeight="Bold" FontSize="10.5"/>
+            <TextBlock Text="{Binding SidebarRevisionText}" FontSize="9.5" Foreground="#364C54" Margin="0,1,0,1"/>
+            <TextBlock Text="{Binding SidebarModeText}" FontSize="9.5" FontWeight="Bold" Foreground="#1B4F66" Margin="0,0,0,3"/>
+            <Border BorderBrush="#AEBBC0" BorderThickness="0,1,0,0" Padding="0,3,0,3">
+              <TextBlock Text="{Binding SidebarFramesText}" FontSize="9" TextWrapping="Wrap"/>
+            </Border>
+            <Border BorderBrush="#AEBBC0" BorderThickness="0,1,0,0" Padding="0,3,0,2">
+              <StackPanel>
+                <TextBlock Text="{Binding SidebarRecipeText}" FontSize="9" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding SidebarWeaveText}" FontSize="9" FontWeight="Bold" Foreground="#20424F" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Margin="0,3,0,0">
+          <Button Content="Recipe editor" Style="{DynamicResource WeldActionBtn}" MinHeight="25" Margin="0,0,0,3"
+                  Command="{Binding OpenRecipeEditorCommand}" AutomationProperties.Name="Welding open recipe editor"/>
+          <Button Content="Weave / Pendel" Style="{DynamicResource WeldActionBtn}" MinHeight="25" Margin="0,0,0,3"
+                  Command="{Binding OpenWeaveTabCommand}" AutomationProperties.Name="Welding open weave tab"/>
+          <Button Content="Context / preflight" Style="{DynamicResource WeldActionBtn}" MinHeight="25"
+                  Command="{Binding OpenContextCommand}" AutomationProperties.Name="Welding open context sheet"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

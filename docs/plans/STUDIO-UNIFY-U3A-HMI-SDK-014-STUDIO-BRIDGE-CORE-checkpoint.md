@@ -1,0 +1,25 @@
+# Checkpoint — `STUDIO-UNIFY-U3A-HMI-SDK-014-STUDIO-BRIDGE-CORE` (`R2`)
+
+- **Date:** 2026-12-13
+- **Status:** COMPLETED & MERGED TO ROOT `repo-hmi main`
+- **Commits:**
+  - Feature branch `feat/studio-unify-u3a-hmi-sdk-014`: `3a2cad2e`
+  - Root `repo-hmi main` (`--no-ff` merge): `52a2a91c` (`TREE_EQUAL = True`, `ROOT_DIRTY = 0`)
+- **Official Root `v0.1.4` Packages (`debug_output/STUDIO-UNIFY/nupkg_014_main/`):**
+  - `RobotHmi.Abstractions.0.1.4.nupkg`: `666a63c8387d6c60ff0ea9724699f4ea46c7d684eab4ac9721521493b78a302c`
+  - `RobotHmi.MockServer.0.1.4.nupkg`: `2466c50e1f2d185346f2ed429737e27a5beeab279ebb09a576a1793398a75a87`
+  - `RobotHmi.Protocol.0.1.4.nupkg`: `fe6c3c332024d7aaac2d5c4eb4b511f97521a58d8ae9330a26e04e2a631129cd`
+  - `RobotHmi.Scene3D.Avalonia.0.1.4.nupkg`: `47fd9bac1cb925495079ebc13f067d187e32140dd600ac2eccfe6d7247151639`
+  - `RobotHmi.Scene3D.Core.0.1.4.nupkg`: `84874f2950150e80d4ec7fd0e420981a79d3d1d31a9246ca040d9903a661be76`
+- **Files Changed (10 files; `src/` product diff `~688 L < 800 L`, 4 core packages 0-Avalonia per `ADR-012`):**
+  - `Directory.Build.props` & `scripts/pack_hmi_sdk.ps1`: SDK `0.1.4`, `CROSS_REPO_2UI=DEFER_TO_KUKA_AND_COBOT`, leak check `"hmi-u3a-wt"`, Consumer 2 `GetStagedWeldJob` + `WeldStudioDisplayMeshLoader` check.
+  - `src/RobotHmi.Protocol/StagedWeldJobContracts.cs` (`284 L`) & `IpcV11Client.StudioJob.cs` (`46 L`): fail-closed 1:1 wire codec (`SE(3)` via `IsValidRigid16`, `MaxTotalStagedPoints = 512`, post-serialization `<= 64 KiB` byte budget, recursive duplicate-key & NUL check, full primitive widening, cross-field consistency) + `GetStagedWeldJob`, `ImportStagedWeldJobJson`, `StartStagedWeldJob`.
+  - `src/RobotHmi.Scene3D.Core/WeldStudioDisplayMeshLoader.cs` (`125 L`): pure `net8.0` fail-closed `weldstudio.cad_display_mesh/1` + SHA-256 Binary STL loader (`StrictUtf8`, recursive no-duplicate-keys, `L2 <= 1e6 mm`, 0 UI deps).
+  - `src/RobotHmi.MockServer/DeterministicMockCellState.cs` & `.StudioJob.cs` (`195 L`): deterministic `IMPORT_WELD_JOB`, `GET_STAGED_WELD_JOB`, ISO 10218 T1 `START_JOB` `allow_t1_dry_run` safety gate, bidirectional SE(3) transforms (`wp -> base` & `base -> wp`), `joints_rad`/`external_axes_rad`/`runner_state` aliases.
+  - `tests/RobotHmi.SdkTests/{Program.cs,RealRobotSdk012Tests.cs,StudioBridgeSdk014Tests.cs}` (`299 L`).
+- **Verification Evidence:**
+  - `RobotHmi.sln` Release: `0W/0E`.
+  - `RobotHmi.SdkTests` (live vs merged root `robotcontroller_daemon.exe`): **ALL PASSED** (live C# vs C++ FK parity `0.000 mm` across all 6+1 fixtures + `SDK-014-STUDIO-BRIDGE ALL PASSED`).
+  - `RobotHmi.Scene3D.Avalonia.Tests`: **12/12 PASS**.
+  - Root `pack_hmi_sdk.ps1 -Version 0.1.4 -RunIsolationGate`: **PASS** (Gate 1/2/4, 0 path/source leak, odd-UTF16 negative probe PASS, 3 isolated `%TEMP%` consumers PASS).
+  - Dual Independent Read-Only Review: `brand-spec-reviewer` **`VERDICT: READY`** + `brand-code-reviewer` **`VERDICT: READY`** (`0 BLOCKER / 0 MAJOR / 0 MINOR` after Round-2).

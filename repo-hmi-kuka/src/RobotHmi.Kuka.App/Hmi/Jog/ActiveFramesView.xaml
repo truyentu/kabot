@@ -1,0 +1,20 @@
+<UserControl x:Class="RobotController.UI.Hmi.Jog.ActiveFramesView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Jog" Width="636" Height="379" FontFamily="Tahoma" FontSize="16" Foreground="#051929">
+ <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Shell/HmiTheme.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
+ <Canvas Background="#E8E9EB" ClipToBounds="True">
+  <TextBlock Style="{StaticResource HmiTitleText}" Width="636" Height="20" Text="Jogging Options"/>
+  <TextBlock Canvas.Left="25" Canvas.Top="33" Text="Tool Selection"/>
+  <Button Canvas.Left="44" Canvas.Top="54" Width="549" Style="{StaticResource HmiField}" Content="{Binding Tool}" IsEnabled="False" ToolTip="Use requires explicit identity mapping + revision readback"/>
+  <Border Canvas.Left="520" Canvas.Top="55" Width="72" Height="47" Background="{StaticResource HmiBevel}" IsHitTestVisible="False"><TextBlock Text="⌄" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#92989C"/></Border>
+  <TextBlock Canvas.Left="25" Canvas.Top="123" Text="Base Selection"/>
+  <Button Canvas.Left="44" Canvas.Top="144" Width="549" Style="{StaticResource HmiField}" Content="{Binding Base}" IsEnabled="False" ToolTip="Use requires explicit identity mapping + revision readback"/>
+  <Border Canvas.Left="520" Canvas.Top="145" Width="72" Height="47" Background="{StaticResource HmiBevel}" IsHitTestVisible="False"><TextBlock Text="⌄" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#92989C"/></Border>
+  <TextBlock Canvas.Left="25" Canvas.Top="213" Text="IpoMode Selection"/>
+  <Button Canvas.Left="44" Canvas.Top="234" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="IpoMode is not confirmed"><local:JogSymbolView Symbol="flange"/></Button>
+  <Button Canvas.Left="139" Canvas.Top="234" Width="74" Height="49" Padding="0" Style="{StaticResource HmiButton}" IsEnabled="False" ToolTip="External Tool is unsupported"><local:JogSymbolView Symbol="flange"/></Button>
+  <TextBlock Canvas.Left="59" Canvas.Top="289" Text="Flange"/>
+  <TextBlock Canvas.Left="142" Canvas.Top="289" Text="Ext. Tool" Foreground="#92989C"/>
+  <local:JogTabsView Canvas.Left="7" Canvas.Top="327" Width="622" Height="52"/>
+ </Canvas>
+</UserControl>

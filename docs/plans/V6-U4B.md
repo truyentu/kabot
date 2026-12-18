@@ -1,0 +1,55 @@
+# Kế Hoạch Triển Khai Unit V6-U4B (`V6-U4B-CORE-FDCC-ADMITTANCE-TANK-AND-CLAMP-ROLLBACK`)
+
+- **Trạng thái:** `COMMITTED_LOCAL_READY` *(Local commit `be3fd0d67d0b4a56186ce6a459a03ed5fe769ab0` trên nhánh worktree `v6/u4b-core-fdcc-admittance`, parent `V6-U4A @ 75daf99ff692a9c6ec882de7c94c7607f1b726b7`; đã vượt Round-2 Dual Read-Only Review `2/2 READY (0/0/0)`; PENDING **Human Safety Review `R3 Simulation`** trước merge; giữ `PENDING_LINUX_HW` — xem [V6-U4B-checkpoint.md](V6-U4B-checkpoint.md))*
+- **Last updated:** 2026-12-07
+- **Risk Tier:** `R3` (Hard-RT 0-heap/0-throw/0-`<chrono>` Backward-Euler FDCC/Admittance, Energy Tank thụ động 2-pass, Series-PC tùy chọn, `RtCycle` CLAMP rollback & hook POD, SDK `0.12.0 -> 0.12.1` — Antigravity V4 `AGENTS.md` #11–#14; bắt buộc 4 nhóm test Unit/Property/Fuzz>=10k/Timing + bẫy 0-heap 4 overloads + vòng kín 1 kHz `ContactWallBench` 3×6 + isolated no-exceptions smoke + `/showIncludes` + relocated split-prefix consumer `KDL=ON/OFF` + Dual Read-Only Review `2/2 READY` + **Human Safety Review `R3` Sim** trước merge/HW)
+- **Tài liệu nền:** [HYBRID-AI-V6-RND-MASTER-PLAN.md](HYBRID-AI-V6-RND-MASTER-PLAN.md), [V6-U4A-checkpoint.md](V6-U4A-checkpoint.md), [ADR-004](../../repo-docs/decisions/ADR-004-safety-shield.md), [ADR-006](../../repo-docs/decisions/ADR-006-hard-rt-pod-v1.md), [ADR-009](../../repo-docs/decisions/ADR-009-ndof-mixed-revolute-prismatic-units.md), [ADR-011](../../repo-docs/decisions/ADR-011-hybrid-vla-rnd-bridge-and-flywheel-v3.md), [01_RT_BRIDGE_COMPLIANCE_AND_CBF_SAFETY.md](../research/deep_dives/01_RT_BRIDGE_COMPLIANCE_AND_CBF_SAFETY.md) (§3.1–3.3)
+
+---
+
+## 1. Worktree, Nền Xếp Chồng & Quyền Scope Fence Được Duyệt
+- **Worktree đích:** `debug_output/HYBRID-AI-V6-RND/v6-u4b-core-fdcc-admittance-wt`
+- **Nhánh đích:** `v6/u4b-core-fdcc-admittance` xếp chồng trực tiếp từ `V6-U4A @ 75daf99ff692a9c6ec882de7c94c7607f1b726b7` (`repo-core-kernel` SDK `0.12.0 -> 0.12.1`, `SameMinorVersion`).
+- **Liên kết nguồn pin CMake cho test worktree:**
+  - `-DROBOT_CONTRACTS_ROOT=E:/DEV_CONTEXT_PROJECTs/generic_robot_control/debug_output/HYBRID-AI-V6-RND/v6-u3-contracts-vla-wt` (`@ 4ba2e49196101738b65a50cbeec89f7b5b636394`, `robotcontracts 0.1.1`)
+  - `-DROBOT_HARDWARE_ROOT=E:/DEV_CONTEXT_PROJECTs/generic_robot_control/debug_output/HYBRID-AI-V6-RND/v6-u3-hardware-vla-wt` (`@ 4e89d29dbaf44239a5930254334c25ad49d874b2`, `robot_hardware_sim 0.1.1`, `ContactWallBench`)
+- **Bất biến:** `0` sửa `9/9` file niêm phong, `0` sửa `ADR-001..011`, `0` sửa `9/9` code repos tại root (`dirty=0`), `0` xóa file, `0` merge, `0` push, giữ `PENDING_LINUX_HW`.
+
+---
+
+## 2. Thiết Kế Kỹ Thuật Theo 7 Quyết Định Đã Phê Duyệt (`D1..D7`)
+
+### 2.1. `D1` — `RtCycle.{hpp,cpp}` (`CLAMP` Rollback + Hook POD 0-Heap `noexcept`)
+- Mở rộng `RtCycle.cpp:83` để rollback `seam_ = seam_backup; seam_.HaltVelocityKeepOffset();` trên **cả `RT_VERDICT_CLAMP` lẫn `RT_VERDICT_REJECT` và `cmd.opcode == RT_OP_HOLD`** (giữ nguyên hoàn toàn nhánh `STALE_COMMAND` dòng 74–79 không gọi `HaltVelocityKeepOffset` và không phát lệnh `publish = false`).
+- Thêm `RtRollbackEventPod` (`sizeof == 376 B`, `alignof == 8`, standard-layout, trivially-copyable, không padding ẩn): chứa `ref_q[11]`, `ref_qd[11]`, `clamped_q[11]`, `clamped_qd[11]`, `timestamp_ns`, tách rõ `input_opcode`, `output_opcode`, `violation_code`, `verdict`, `publish`, `fb_valid`, `hard_halt`, `num_joints`, `reserved`.
+- Đăng ký tối đa `kMaxRollbackHooks = 4` hook hàm con trỏ `void (*)(void*, const RtRollbackEventPod&) noexcept` qua `RegisterRollbackHook` / `UnregisterRollbackHook` / `ClearRollbackHooks` / `RollbackHookCount` (`0` heap, `0 ns` overhead khi `rollback_hook_count_ == 0`, `0` đổi `PreparedCycle`, `0` VLA/FDCC/Ruckig headers trong `RtCycle.hpp`).
+- Khi `fb_valid == 0` (feedback hỏng ABI / stale / NaN / backward seq / config `num_joints` lỗi), `FdccAdmittance::Rollback` tuyệt đối không ghi đè `q_virt` từ `fb` hỏng mà chỉ xả vận tốc / `I_f` và giữ `T = min(T_pre, T_post)`, `E_obs = min(E_obs_pre, E_obs_post)`.
+
+### 2.2. `D2..D7` & Thuật Toán Lõi `FdccAdmittance.{hpp,cpp}` (`< 100 L` / `<= 500 L`)
+- **`D4` (Đóng gói sạch `src/rt/`):** `FdccAdmittance` dùng `alignas(64) uint8_t storage_[4096]{}` (4 KiB) + `FdccImpl` trivially-copyable POD truy cập bằng `std::memcpy` (`0` `#include <algorithm>`/`<new>`/`<string>`/`<vector>`/`<chrono>`, `0` regex hit theo `scripts/gate_local.sh` trên `src/rt/`, `0` `SafetyShield.hpp` / `RtCycle.hpp` / `NdofKinematics.hpp`), `= delete` copy/move, commit nguyên tử fail-closed.
+- **Tiền xử lý F/T fail-closed:** Kiểm header `FT_MAGIC_V1`/`VLA_ABI_VERSION_V1`/`sizeof`/`reserved==0`, flags (`~FT_STATUS_MASK`, `VALID`, `FAULT`, `OVERLOAD`), đủ 12 phần tử finite (`wrench_sensor_n_nm[6]` + `wrench_tcp_comp_n_nm[6]`), freshness `ts_ns <= now_ns` và `now_ns - ts_ns <= max_ft_age_ns`, `seq` đơn điệu (bác lùi / giả mạo timestamp, flags hoặc bất kỳ phần tử nào trong 12 giá trị wrench khi giữ nguyên `seq`), **đóng băng `I_f` khi `FT_STATUS_SATURATED`**, lọc Butterworth bậc 2 (Direct Form II Transposed, DC gain = 1) + deadband liên tục chỉ áp trên trục vị trí $S_p$ (`0` deadband trên trục lực $S_f$) + impact gain-scheduling ($D_{\text{eff}} = s_{\text{imp}} D_v$).
+- **`D5` (Khung tọa độ & `TaskSpaceMask`):** `working_frame` (`VLA_FRAME_BASE`/`VLA_FRAME_WORKPIECE`, mặc định `BASE` khớp `ContactWallBench`) và `ft_wrench_frame` trong `FdccConfigPod`; tự xoay `VLA_FRAME_TCP` qua $R \in SO(3)$ của `work_to_tcp` (kiểm trực chuẩn $\|R^\top R - I\|_\infty \le 10^{-5}$ và $|\det R - 1| \le 10^{-5}$ fail-closed); bác trộn `BASE` ↔ `WORKPIECE` (`FRAME_MISMATCH`); chiếu `TaskSpaceMask` (đặc biệt 5-DOF `PPPRR` `XYZ_TOOL_AXIS_5DOF` yêu cầu đẳng hướng góc `[3..5]`, đồng nhất `force_axis_mask` góc, chiếu rồi co đồng nhất theo cận `i_max`/`max_delta_xd`/`max_delta_x` để bảo toàn đồng thời trực giao $\hat{z}_{\text{tcp}}$, `out_dx == prev_dx + dt * out_dxd` và thụ động rời rạc).
+- **Backward Euler A-stable vô điều kiện:**
+  - **Nhánh 5A (`StepCartesian`, 6D Cartesian Deviation):** $A_i = M_i/\Delta t + D_{\text{eff},i} + K_{\text{use},i}\Delta t > 0$, tên trường rõ đơn vị `_m_rad` / `_mps_rads`, xuất đồng thời `xd_cmd_mps_rads` và `xd_cmd_qp_mmps_rads` (nhân `1000.0 mm/m` cho 3 thành phần tịnh tiến tại biên `SolveNdofWorkcellQp11`).
+  - **Nhánh 5B (`StepJoint`, 11-DOF Joint-Space thuần SI):** $J_{\text{SI}}[0..2] = 10^{-3} J_{\text{raw}}[0..2]$, $\boldsymbol{\tau} = J_{\text{SI}}^\top \mathbf{f}$ (`0` nghịch đảo $J$, miễn nhiễm kỳ dị), zero-tail cứng `[n_j..10] == 0.0`, tách vị trí/lực theo chiếu độ cứng khớp $\rho_{p,j}$ và tôn trọng trần `ADR-009`/`ADR-010` (`<= 0.35 rad` `REVOLUTE`, `<= 0.010 m` `PRISMATIC`).
+- **`D3` (Energy Tank 2-Pass Exact Passivity Gate):** `tank_damping_harvest_ratio` $\in [0.0, 1.0]$ (mặc định `0.8`), thu năng lượng tiêu tán $+\eta \Delta t \sum D_{\text{eff}} v_{\text{harv}}^2$ (`0` thu khi Series-PC can thiệp; chống thu giả và chống công âm giả `w_act` khi `[lo, hi]` co theo `q_nom`) và trừ $\max(0, \Delta t w_{\text{act}}) + \max(0, w_{\text{stiff}})$ kèm kiểm `isfinite` tường minh tránh nuốt `NaN`; Pass 2 tự hạ $\alpha = 0$, $K_{\text{use}} = \min(K_{\text{req}}, K_{\text{prev}})$, đóng băng $I_f$; `Rollback()` giữ $T = \min(T_{\text{pre-step}}, T_{\text{post-step}})$ cả 2 chiều.
+- **`D2` (`rollback_resets_deviation`):** `1` khi ghép `VlaRuckigAdapter::SyncFromFeedback(ref_q, ref_qd)` (reset `delta_q = 0, delta_x = 0`, `0` nhảy cóc), `0` khi standalone (`delta_q = clamp(ref_q - last_q_nom)`, giữ `delta_x = prev_delta_x`), luôn giữ nguyên LPF state và `T_post = min(T_pre, T_post)`.
+- **`D6` (Series-PC tùy chọn):** `enable_series_pc` (mặc định `0`, Hannaford & Ryu 2002) trên kênh tuân thủ thuần ($f_d = 0, \dot{x}_{\text{nom}} = 0$) của Nhánh 5A; tích phân `delta_x` **sau** Series-PC, đặt `harvest = 0` trên tick Series-PC can thiệp và giữ `E_obs = min(E_obs_pre, E_obs_post)` khi rollback.
+- **`D7` (Tính ổn định, CMake `0.12.1` & Quyền Local Commit):** `ComputeStableFdccParams` & `ComputeNormalJacobianGainSq` validate $c_D \in [1.8, 2.0]$, kẹp $M_{v,\max} \le \min(D_v^2/(4\zeta^2(K_v+K_{\text{env}})), 0.25 D_v \tau_{\text{eff}})$ (chống tràn bình phương & đồng bộ đơn vị $j_{\text{gain}}^2$ cho $H_q$), xuất `max_safe_approach_vel_mps`; worktree xếp chồng từ `75daf99f` được cấp quyền tạo **1 local commit sạch** trên `v6/u4b-core-fdcc-admittance` sau khi pass toàn bộ kiểm chứng + Dual Review `2/2 READY` (`0` merge/push, chờ Human Safety Review `R3 Simulation`).
+
+---
+
+## 3. Files Allowed & Cổng Kiểm Chứng Bắt Buộc (`R3`)
+
+- **Files Allowed (`PROD_DIFF <= 800` trên `include/ + src/`):**
+  - `include/robotcore/rt/FdccAdmittance.hpp` (`< 100 L`), `src/rt/FdccAdmittance.cpp` (`<= 500 L`), `include/robotcore/rt/RtCycle.hpp` (`< 100 L`), `src/rt/RtCycle.cpp`.
+  - `CMakeLists.txt` (`0.12.0 -> 0.12.1`, guard `EXISTS ContactWallBench.{hpp,cpp}` chỉ trong `ROBOTKERNEL_BUILD_TESTS` cho `test_safety_fdcc_admittance_and_rollback`), `README.md`, `tests/test_safety_fdcc_admittance_and_rollback.cpp`, `tests/test_rt_cycle_vla_decoupling.cpp`, `tests/sdk_consumer/{CMakeLists.txt,main.cpp}`.
+- **Scope OUT (`0` diff):** `SafetyConfig.hpp`, `SafetyShield.*`, `RobotPackageLoader.*`, `SafetyDynamicLimits.*`, `VlaRuckigAdapter.*`, `NdofKinematics.*`, `NdofSolverInternal.*`, `RtSeamCorrection.*`, `DoubleSScalar.*`, `RtTrajectoryTrackerN.*`, `third_party/ruckig/`, `9/9` root code repos, `9/9` file niêm phong, `ADR-001..011`.
+- **Kiểm chứng bắt buộc sau lần sửa cuối:**
+  1. MSVC Release `/W4 /WX` (`0W/0E`) & **`40/40` worktree CTest PASS**.
+  2. **R3 4-nhóm** (`Unit` / `Property` / `Fuzz >= 10,000` mỗi nhánh 5A & 5B / `Timing`) + **4-overload `0`-heap trap** + **ma trận vòng kín 1 kHz `ContactWallBench` 3×6** (`1e4/1e5/5e5 N/m` × `delay_ticks ∈ {0,1,3,4,8,16}`, `0` overload) cho cả **5A→`SolveNdofWorkcellQp11`** & **5B (PPPRR 5-DOF & 6R)** + ghép `VlaRuckigAdapter` + `RtCycle` CLAMP/REJECT rollback.
+  3. **Isolated no-exceptions smoke** (`/W4 /WX /EHs-c- /D_HAS_EXCEPTIONS=0`) cho `FdccAdmittance.cpp + driver` (`NOEXCEPT_FDCC_SMOKE_OK`) và biên dịch cô lập `RtCycle.cpp` (`rc=0`).
+  4. **`/showIncludes` audit** (`0` `<chrono>`, `0` C++ `<string>`/`<vector>`/`<new>` trên `FdccAdmittance.{hpp,cpp}`, `0` VLA headers trên `RtCycle.{hpp,cpp}`) + **TU decoupling** (`test_rt_cycle_vla_decoupling`) + **worktree `src/rt/` & `src/safety/` regex scan** (`0` hit theo `gate_local.sh`).
+  5. **Relocated split-prefix consumer `0.12.1` (`KDL=ON` & `KDL=OFF`) + JSON audit:** `4/4` consumer CTests (`sdk_consumer_compat`, `sdk_consumer_canonical`, `sdk_consumer_config_only`, `sdk_consumer_rt_cycle_only`), negatives (`0.11`, `0.12.2`, `0.13`, `1.0`, `0.0`, `NonExistent`, `contracts 0.1.0`, `ContactWallBench` guard), `38` files / `33 .hpp` / `44 .obj` / `0 .pdb` / `0` path leaks.
+  6. **`./scripts/gate_local.sh --strict` PASS** (`9/9` checksums, `9/9` root code repos `dirty=0`).
+  7. **Dual Read-Only Review `R3` (`brand-spec-reviewer` & `brand-code-reviewer`, `2/2 READY`)** trước local commit và cập nhật hồ sơ checkpoint.

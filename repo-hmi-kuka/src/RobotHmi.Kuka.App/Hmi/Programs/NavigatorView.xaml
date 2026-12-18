@@ -1,0 +1,239 @@
+<UserControl x:Class="RobotController.UI.Hmi.Programs.NavigatorView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Programs"
+ Width="515" Height="696" FontFamily="Tahoma"
+ FontSize="11" Foreground="#051929">
+ <UserControl.Resources><ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries>
+   <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   <ResourceDictionary Source="../Submit/NavigatorIcons.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <Style x:Key="FileRow" TargetType="ListBoxItem">
+   <Setter Property="Padding" Value="0"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ListBoxItem">
+     <Border x:Name="Row" Background="Transparent"><ContentPresenter/></Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsSelected" Value="True">
+       <Setter TargetName="Row" Property="Background" Value="#45DDF1"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style TargetType="TreeViewItem">
+   <Setter Property="MinHeight" Value="40"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+ </ResourceDictionary></UserControl.Resources>
+ <Grid Background="#E5ECEB">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="16"/><RowDefinition Height="18"/>
+   <RowDefinition Height="590"/><RowDefinition Height="24"/>
+   <RowDefinition Height="48"/>
+  </Grid.RowDefinitions>
+  <TextBlock Grid.Row="0" Text="Navigator"
+   Style="{StaticResource HmiTitleText}" Height="16" FontSize="12" Padding="4,0"/>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="205"/><ColumnDefinition/>
+   </Grid.ColumnDefinitions>
+   <Button Content="{Binding NavigatorFilterText}"
+    Command="{Binding OpenNavigatorPopupCommand}" CommandParameter="Filter"
+    HorizontalContentAlignment="Left" Padding="2,0"
+    Background="#E5ECEB" BorderBrush="#55737D"/>
+   <TextBlock Grid.Column="1"
+    Text="{Binding NavigatorFolder,StringFormat='Contents of: {0}'}"
+    ToolTip="{Binding NavigatorFolder}" Background="#4ADCEF"
+    Padding="3,1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+  </Grid>
+  <Grid Grid.Row="2">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="205"/><ColumnDefinition/>
+   </Grid.ColumnDefinitions>
+   <Border BorderBrush="#42646C" BorderThickness="1">
+    <TreeView Background="Transparent" BorderThickness="0" Margin="2,3"
+     ScrollViewer.HorizontalScrollBarVisibility="Auto">
+     <TreeViewItem Header="SIM_CONTROLLER (SIM:\)" IsExpanded="True" Foreground="#71888D">
+      <TreeViewItem IsExpanded="True" Foreground="#051929">
+       <TreeViewItem.Header>
+        <StackPanel Orientation="Horizontal">
+         <ContentControl Template="{StaticResource FolderIcon}"/>
+         <TextBlock Text="R1" VerticalAlignment="Center"/>
+        </StackPanel>
+       </TreeViewItem.Header>
+       <TreeViewItem Selected="ProgramFolderSelected">
+        <TreeViewItem.Style><Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+         <Style.Triggers><DataTrigger Binding="{Binding NavigatorFolder}" Value="Program">
+          <Setter Property="IsSelected" Value="True"/>
+         </DataTrigger></Style.Triggers>
+        </Style></TreeViewItem.Style>
+        <TreeViewItem.Header>
+         <StackPanel Orientation="Horizontal">
+          <ContentControl Template="{StaticResource FolderIcon}"/>
+          <TextBlock Text="Program" VerticalAlignment="Center"/>
+         </StackPanel>
+        </TreeViewItem.Header>
+       </TreeViewItem>
+       <TreeViewItem Selected="SystemFolderSelected"
+        Visibility="{Binding ShowSystemFolder,Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}">
+        <TreeViewItem.Style><Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+         <Style.Triggers><DataTrigger Binding="{Binding NavigatorFolder}" Value="System">
+          <Setter Property="IsSelected" Value="True"/>
+         </DataTrigger></Style.Triggers>
+        </Style></TreeViewItem.Style>
+        <TreeViewItem.Header>
+         <StackPanel Orientation="Horizontal">
+          <ContentControl Template="{StaticResource FolderIcon}"/>
+          <TextBlock Text="System" VerticalAlignment="Center"/>
+         </StackPanel>
+        </TreeViewItem.Header>
+       </TreeViewItem>
+      </TreeViewItem>
+     </TreeViewItem>
+     <TreeViewItem Selected="ArchiveFolderSelected">
+      <TreeViewItem.Header>
+       <StackPanel Orientation="Horizontal">
+        <ContentControl Template="{StaticResource FolderIcon}"/>
+        <TextBlock Text="(ARCHIVE:)" VerticalAlignment="Center"/>
+       </StackPanel>
+      </TreeViewItem.Header>
+     </TreeViewItem>
+     <TreeViewItem Header="USB / Network —" IsEnabled="False"/>
+    </TreeView>
+   </Border>
+   <Grid Grid.Column="1">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="20"/><RowDefinition Height="Auto"/><RowDefinition/>
+    </Grid.RowDefinitions>
+    <Grid Background="#C3D0D1">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="138"/><ColumnDefinition Width="40"/><ColumnDefinition/>
+     </Grid.ColumnDefinitions>
+     <Border BorderBrush="#526E77" BorderThickness="0,0,1,1"><TextBlock Text="Name" Margin="3,1"/></Border>
+     <Border Grid.Column="1" BorderBrush="#526E77" BorderThickness="0,0,1,1"><TextBlock Text="Ex..." Margin="3,1"/></Border>
+     <Border Grid.Column="2" BorderBrush="#526E77" BorderThickness="0,0,0,1"><TextBlock Text="Revision" Margin="3,1"/></Border>
+    </Grid>
+    <!-- Expert-only user *.SUB modules in R1\Program -->
+    <ItemsControl Grid.Row="1" ItemsSource="{Binding UserSubRows}"
+     Visibility="{Binding HasUserSubRows,Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}">
+     <ItemsControl.ItemTemplate><DataTemplate>
+      <Grid Height="40" MinWidth="308" Background="#F4F8EC">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="138"/><ColumnDefinition Width="40"/><ColumnDefinition/>
+       </Grid.ColumnDefinitions>
+       <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+        <ContentControl Margin="0,0,3,0" Template="{StaticResource SubIcon}"/>
+        <TextBlock Text="{Binding Name}" Width="99" VerticalAlignment="Center"
+         TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+       </StackPanel>
+       <TextBlock Grid.Column="1" Text="{Binding Extension}" VerticalAlignment="Center" Margin="3,0"/>
+       <TextBlock Grid.Column="2" Text="{Binding StateLabel}" VerticalAlignment="Center"
+        Margin="3,0" TextTrimming="CharacterEllipsis"/>
+      </Grid>
+     </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ListBox Grid.Row="2" ItemsSource="{Binding NavigatorRows}"
+     SelectedItem="{Binding NavigatorSelection}" Background="Transparent"
+     BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource FileRow}"
+     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+     ScrollViewer.VerticalScrollBarVisibility="Auto"
+     AutomationProperties.Name="Program files">
+     <ListBox.ItemTemplate><DataTemplate>
+      <Grid Height="40" MinWidth="308">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="138"/><ColumnDefinition Width="40"/><ColumnDefinition/>
+       </Grid.ColumnDefinitions>
+       <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+        <ContentControl Margin="0,0,3,0">
+         <ContentControl.Style><Style TargetType="ContentControl">
+          <Setter Property="Template" Value="{StaticResource SourceIcon}"/>
+          <Style.Triggers><DataTrigger Binding="{Binding Extension}" Value="dat">
+           <Setter Property="Template" Value="{StaticResource DataIcon}"/>
+          </DataTrigger></Style.Triggers>
+         </Style></ContentControl.Style>
+        </ContentControl>
+        <TextBlock Text="{Binding Name}" Width="99" VerticalAlignment="Center"
+         TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+       </StackPanel>
+       <TextBlock Grid.Column="1" Text="{Binding Extension}" VerticalAlignment="Center"
+        Margin="3,0" TextTrimming="CharacterEllipsis"/>
+       <TextBlock Grid.Column="2" Text="{Binding Revision,StringFormat='r{0}'}"
+        VerticalAlignment="Center" Margin="3,0"/>
+      </Grid>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+    <!-- Expert-only R1\System files (SPS.sub + $config.dat) -->
+    <ListBox Grid.Row="1" Grid.RowSpan="2" ItemsSource="{Binding SystemRows}"
+     SelectedItem="{Binding SelectedSystemRow}" Background="#E5ECEB"
+     BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource FileRow}"
+     Visibility="{Binding ShowSystemFiles,Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}"
+     AutomationProperties.Name="System files">
+     <ListBox.ItemTemplate><DataTemplate>
+      <Grid Height="40" MinWidth="308">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="138"/><ColumnDefinition Width="40"/><ColumnDefinition/>
+       </Grid.ColumnDefinitions>
+       <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+        <ContentControl Margin="0,0,3,0">
+         <ContentControl.Style><Style TargetType="ContentControl">
+          <Setter Property="Template" Value="{StaticResource SubIcon}"/>
+          <Style.Triggers><DataTrigger Binding="{Binding Extension}" Value="dat">
+           <Setter Property="Template" Value="{StaticResource DataIcon}"/>
+          </DataTrigger></Style.Triggers>
+         </Style></ContentControl.Style>
+        </ContentControl>
+        <TextBlock Text="{Binding Name}" Width="99" VerticalAlignment="Center"
+         TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+       </StackPanel>
+       <TextBlock Grid.Column="1" Text="{Binding Extension}" VerticalAlignment="Center" Margin="3,0"/>
+       <TextBlock Grid.Column="2" Text="{Binding StateLabel}" VerticalAlignment="Center"
+        Margin="3,0" TextTrimming="CharacterEllipsis"/>
+      </Grid>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </Grid>
+   <ListView Grid.Column="1" ItemsSource="{Binding ArchiveRows}" Background="#E5ECEB" BorderThickness="0">
+    <ListView.Style><Style TargetType="ListView">
+     <Setter Property="Visibility" Value="Collapsed"/>
+     <Style.Triggers><DataTrigger Binding="{Binding NavigatorFolder}" Value="ARCHIVE">
+      <Setter Property="Visibility" Value="Visible"/>
+     </DataTrigger></Style.Triggers>
+    </Style></ListView.Style>
+    <ListView.View><GridView>
+     <GridViewColumn Header="RAM snapshot" Width="130" DisplayMemberBinding="{Binding Pair.Name}"/>
+     <GridViewColumn Header="Revision" Width="55" DisplayMemberBinding="{Binding Pair.Revision}"/>
+     <GridViewColumn Header="Captured" Width="120" DisplayMemberBinding="{Binding CapturedAt}"/>
+    </GridView></ListView.View>
+   </ListView>
+  </Grid>
+  <Grid Grid.Row="3" Background="#D0DDDE" Margin="0,2,0,0">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="190"/><ColumnDefinition Width="170"/><ColumnDefinition/>
+   </Grid.ColumnDefinitions>
+   <Border BorderBrush="#78939B" BorderThickness="1">
+    <TextBlock Text="{Binding NavigatorSelectionText}" ToolTip="{Binding NavigatorSelectionText}"
+     Margin="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+   </Border>
+   <Border Grid.Column="1" BorderBrush="#78939B" BorderThickness="0,1,1,1">
+    <TextBlock Text="{Binding NavigatorSizeText}" ToolTip="{Binding NavigatorSizeText}"
+     Margin="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+   </Border>
+   <Border Grid.Column="2" BorderBrush="#78939B" BorderThickness="0,1,1,1">
+    <TextBlock Text="RAM" Margin="2" VerticalAlignment="Center"/>
+   </Border>
+  </Grid>
+  <UniformGrid Grid.Row="4" Rows="1" Margin="4,3,0,5" Columns="7" Background="#BDCECD">
+   <Button Style="{StaticResource HmiSoftkey}" Content="New" Command="{Binding NewCommand}"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Select" Command="{Binding SelectCommand}"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Duplicate" Command="{Binding OpenNavigatorPopupCommand}" CommandParameter="Duplicate"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Archive" Command="{Binding OpenNavigatorPopupCommand}" CommandParameter="Archive"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Delete" Command="{Binding OpenNavigatorPopupCommand}" CommandParameter="Delete"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Open" Command="{Binding OpenCommand}"/>
+   <Button Style="{StaticResource HmiSoftkey}" Content="Edit" Command="{Binding OpenNavigatorPopupCommand}" CommandParameter="Edit"/>
+  </UniformGrid>
+  <local:NavigatorDialogsView Grid.RowSpan="5"/>
+ </Grid>
+</UserControl>

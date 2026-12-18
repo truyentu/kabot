@@ -1,0 +1,174 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Dialogs.WeldRecipeParamsTabsSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible"/>
+  </UserControl.Resources>
+
+  <Grid>
+    <!-- Tab 1: Start Parameters -->
+    <UniformGrid Columns="2" Visibility="{Binding IsRecipeStartTab, Converter={StaticResource Visible}}">
+      <StackPanel Margin="0,0,4,5">
+        <TextBlock Text="Gas pre-flow [s]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="PreFlow:-0.05"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding PreFlowInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe gas preflow seconds"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="PreFlow:0.05"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="4,0,0,5">
+        <TextBlock Text="Arc establish timeout [s]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="ArcTimeout:-0.05"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding ArcTimeoutInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe arc timeout seconds"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="ArcTimeout:0.05"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="0,0,4,4">
+        <TextBlock Text="Program Job_ID [—]" FontSize="10"/>
+        <Border Background="#E1E8EA" BorderBrush="#7C9096" BorderThickness="1" Height="24" Margin="0,2,0,0">
+          <TextBlock Text="{Binding RecipeJobIdReadOnlyText}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+        </Border>
+      </StackPanel>
+      <StackPanel Margin="4,0,0,4">
+        <TextBlock Text="Power-source program [—]" FontSize="10"/>
+        <Border Background="#E1E8EA" BorderBrush="#7C9096" BorderThickness="1" Height="24" Margin="0,2,0,0">
+          <TextBlock Text="{Binding RecipeSynergicReadOnlyText}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+        </Border>
+      </StackPanel>
+    </UniformGrid>
+
+    <!-- Tab 2: Weld Parameters -->
+    <UniformGrid Columns="2" Visibility="{Binding IsRecipeWeldTab, Converter={StaticResource Visible}}">
+      <StackPanel Margin="0,0,4,5">
+        <TextBlock Text="Current target [A]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="Current:-5"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding CurrentInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe current target A"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="Current:5"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="4,0,0,5">
+        <TextBlock Text="Voltage target [V]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="Voltage:-0.5"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding VoltageInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe voltage target V"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="Voltage:0.5"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="0,0,4,4">
+        <TextBlock Text="Wire speed target [m/min]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="WireSpeed:-0.2"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding WireSpeedInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe wire speed target"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="WireSpeed:0.2"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="4,0,0,4">
+        <TextBlock Text="Travel speed target [mm/s]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="TravelSpeed:-1"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding TravelSpeedInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe travel speed target"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="TravelSpeed:1"/>
+        </Grid>
+      </StackPanel>
+    </UniformGrid>
+
+    <!-- Tab 3: End Crater -->
+    <UniformGrid Columns="2" Visibility="{Binding IsRecipeEndTab, Converter={StaticResource Visible}}">
+      <StackPanel Margin="0,0,4,5">
+        <TextBlock Text="Crater fill time [s]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="CraterFill:-0.05"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding CraterFillInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe crater fill seconds"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="CraterFill:0.05"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="4,0,0,5">
+        <TextBlock Text="Gas post-flow [s]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="PostFlow:-0.05"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding PostFlowInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe gas postflow seconds"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="PostFlow:0.05"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="0,0,4,4">
+        <TextBlock Text="Burn-back time [s]" FontSize="10"/>
+        <Grid Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="24"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="−" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="BurnBack:-0.01"/>
+          <TextBox Grid.Column="1" Height="24" Padding="3,1" FontSize="10.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                   Text="{Binding BurnBackInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding RecipeEditable}" AutomationProperties.Name="Recipe burnback seconds"/>
+          <Button Grid.Column="2" Content="+" Style="{DynamicResource SpinBtn}" Command="{Binding NudgeRecipeFieldCommand}" CommandParameter="BurnBack:0.01"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Margin="4,0,0,4">
+        <TextBlock Text="Current Job_ID [—]" FontSize="10"/>
+        <Border Background="#E1E8EA" BorderBrush="#7C9096" BorderThickness="1" Height="24" Margin="0,2,0,0">
+          <TextBlock Text="{Binding RecipeJobIdReadOnlyText}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+        </Border>
+      </StackPanel>
+    </UniformGrid>
+  </Grid>
+</UserControl>

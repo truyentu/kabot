@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IsPackable>true</IsPackable>
+    <PackageId>RobotHmi.Protocol</PackageId>
+    <Description>Pure net8.0 ZMTP 3.0 REQ/SUB client, ipc/1.0 and ipc/1.1 fail-closed codecs, TelemetryEpochSeqGuard, and HmiUnits.</Description>
+  </PropertyGroup>
+</Project>

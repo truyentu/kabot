@@ -1,0 +1,12 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/robotcontracts_targets.cmake")
+
+if(NOT TARGET robotcontracts::abi)
+  add_library(robotcontracts::abi INTERFACE IMPORTED)
+  set_target_properties(robotcontracts::abi PROPERTIES
+    INTERFACE_LINK_LIBRARIES "robotcontracts::robotcontracts"
+  )
+endif()
+
+check_required_components(robotcontracts)

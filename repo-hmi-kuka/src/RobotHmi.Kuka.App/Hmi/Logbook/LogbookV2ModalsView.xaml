@@ -1,0 +1,125 @@
+<UserControl x:Class="RobotController.UI.Hmi.Logbook.LogbookV2ModalsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="BoolVisible"/>
+  </ResourceDictionary>
+ </UserControl.Resources>
+ <Grid>
+  <!-- Config dialog overlay (KSS 8.3 §13.1.4 Fig. 13-3) -->
+  <Grid Visibility="{Binding ConfigDialogOpen, Converter={StaticResource BoolVisible}}">
+   <Border Background="#99000000"/>
+   <Border Background="#EDF1F3" Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+    BorderBrush="#536772" BorderThickness="1">
+    <Grid>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="28"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="44"/>
+     </Grid.RowDefinitions>
+     <Border Background="#E98324" Padding="8,0">
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" Text="Expert · T1" Foreground="White"
+        FontSize="10" VerticalAlignment="Center"/>
+       <TextBlock Text="LogViewer · Configuration (§13.1.4 Fig. 13-3)"
+        Foreground="White" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"
+        AutomationProperties.Name="Config title"/>
+      </DockPanel>
+     </Border>
+     <Border Grid.Row="1" Background="#D62828" Margin="12,8,12,0" Padding="8,4"
+      Visibility="{Binding HasConfigError, Converter={StaticResource BoolVisible}}">
+      <TextBlock Text="{Binding ConfigDraft.Error}" Foreground="White"
+       FontSize="10" TextWrapping="Wrap" AutomationProperties.Name="Config error"/>
+     </Border>
+     <StackPanel Grid.Row="2" Margin="12,10">
+      <GroupBox Header="Print / Output to file" FontSize="11" Padding="8,6">
+       <StackPanel>
+        <CheckBox Content="Apply filter (save only filtered events in .txt export)" FontSize="11"
+         IsChecked="{Binding ConfigDraft.ApplyFilterOnExport, Mode=TwoWay}"
+         AutomationProperties.Name="Apply filter on export"/>
+        <TextBlock Text="Filename (confined to &lt;workspace&gt;/HmiLogbook/*.txt):"
+         FontSize="10" Foreground="#334155" Margin="0,8,0,2"/>
+        <TextBox FontSize="11" Height="26" VerticalContentAlignment="Center"
+         Text="{Binding ConfigDraft.ExportFilename, UpdateSourceTrigger=PropertyChanged}"
+         AutomationProperties.Name="Export filename"/>
+       </StackPanel>
+      </GroupBox>
+      <GroupBox Header="Buffer overrun &amp; Retention" FontSize="11" Padding="8,6" Margin="0,8,0,0">
+       <StackPanel>
+        <CheckBox Content="Messages after buffer overrun (mark evicted range in gray)" FontSize="11"
+         IsChecked="{Binding ConfigDraft.ShowMessagesAfterBufferOverrun, Mode=TwoWay}"
+         AutomationProperties.Name="Show after overrun"/>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+         <TextBlock Text="Max retained entries [10..10000]:" FontSize="10"
+          VerticalAlignment="Center" Margin="0,0,8,0"/>
+         <TextBox Width="84" Height="26" FontSize="11" VerticalContentAlignment="Center"
+          Text="{Binding ConfigDraft.MaxEntriesText, UpdateSourceTrigger=PropertyChanged}"
+          AutomationProperties.Name="Max entries"/>
+        </StackPanel>
+       </StackPanel>
+      </GroupBox>
+     </StackPanel>
+     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12,6">
+      <Button Content="Cancel" Width="84" Height="30" Margin="0,0,6,0" FontSize="11"
+       Style="{StaticResource HmiButton}" Command="{Binding CancelConfigCommand}"
+       AutomationProperties.Name="Cancel config"/>
+      <Button Content="OK (Save)" Width="92" Height="30" FontSize="11"
+       Style="{StaticResource HmiButton}" Command="{Binding SaveConfigCommand}"
+       AutomationProperties.Name="Save config"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+  </Grid>
+  <!-- Export receipt overlay -->
+  <Grid Visibility="{Binding HasExportReceipt, Converter={StaticResource BoolVisible}}">
+   <Border Background="#99000000"/>
+   <Border Background="#EDF1F3" Width="450" Height="380" VerticalAlignment="Center"
+    HorizontalAlignment="Center" BorderBrush="#536772" BorderThickness="1">
+    <Grid>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="28"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition/>
+      <RowDefinition Height="44"/>
+     </Grid.RowDefinitions>
+     <Border Background="#E98324" Padding="8,0">
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" Text="persisted: true" Foreground="White"
+        FontSize="10" VerticalAlignment="Center"/>
+       <TextBlock Text="Export · Atomic Logbuch.txt Receipt" Foreground="White"
+        FontWeight="Bold" FontSize="11" VerticalAlignment="Center"
+        AutomationProperties.Name="Export receipt title"/>
+      </DockPanel>
+     </Border>
+     <StackPanel Grid.Row="1" Margin="12,8,12,4">
+      <TextBlock FontSize="10" Foreground="#0F172A" TextWrapping="Wrap">
+       <Run Text="Target file: " FontWeight="Bold"/>
+       <Run Text="{Binding ExportReceipt.ExportPath, Mode=OneWay}"/>
+      </TextBlock>
+      <TextBlock FontSize="10" Foreground="#334155" Margin="0,3,0,0">
+       <Run Text="Exported rows: " FontWeight="Bold"/>
+       <Run Text="{Binding ExportReceipt.ExportedCount, Mode=OneWay}"/>
+       <Run Text=" · Apply filter: " FontWeight="Bold"/>
+       <Run Text="{Binding ExportReceipt.ApplyFilter, Mode=OneWay}"/>
+       <Run Text=" · Rev: " FontWeight="Bold"/>
+       <Run Text="{Binding ExportReceipt.Revision, Mode=OneWay}"/>
+      </TextBlock>
+     </StackPanel>
+     <TextBox Grid.Row="2" Margin="12,4" FontFamily="Consolas" FontSize="9"
+      IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+      Text="{Binding ExportReceipt.PreviewText, Mode=OneWay}"
+      AutomationProperties.Name="Export preview"/>
+     <Button Grid.Row="3" Content="Close" Width="88" Height="30" Margin="0,0,12,0"
+      HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11"
+      Style="{StaticResource HmiButton}" Command="{Binding CloseExportReceiptCommand}"
+      AutomationProperties.Name="Close export"/>
+    </Grid>
+   </Border>
+  </Grid>
+ </Grid>
+</UserControl>

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "source_id": "R04",
+  "pdf_name": "UR_PolyScopeX_Software_Handbook_en.pdf",
+  "pdf_sha256": "035b83f71c389313e1d3a46ba013f1cbbccf6b67ed8f737ea66a9495e3e77ad9",
+  "physical_pages": 404,
+  "dpi": 130,
+  "visually_reviewed": false,
+  "pages": [
+    {
+      "pdf_page": 117,
+      "printed_label": null,
+      "image": "pdf-117.png",
+      "sha256": "a5c4679f558d7d5e9ea0430b2807c02b4c1e8fa3ffc93954f15ac7eb5b0fb435",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 118,
+      "printed_label": null,
+      "image": "pdf-118.png",
+      "sha256": "55f9d1cdf8653e503e0f443551a241287bba15126a7b4eaa8248253e174cf243",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 308,
+      "printed_label": null,
+      "image": "pdf-308.png",
+      "sha256": "0dc167564e66a0020be5f4d3037696b0c4250514308956fff78198afad3586cc",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 323,
+      "printed_label": null,
+      "image": "pdf-323.png",
+      "sha256": "73203dc70d4cd26425d4cc3e2a0e20572dfa744b43b813fa666b3d5c5c27318a",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 324,
+      "printed_label": null,
+      "image": "pdf-324.png",
+      "sha256": "fd64ec9786c94d0fc0716190a7fdc432e6c53a1a7cc6a38de4a236bba2d182c9",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 397,
+      "printed_label": null,
+      "image": "pdf-397.png",
+      "sha256": "9d891e884e6641406bf5f22126e4b997ea03caf639f28349f20b3daedcbc4c27",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 398,
+      "printed_label": null,
+      "image": "pdf-398.png",
+      "sha256": "729719b723beb727e2386a6402213b3983512fec3451ec0c58dc3562da7b5b14",
+      "width": 1075,
+      "height": 1521
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+# Synthetic 5-DOF PPPRR welding gantry fixture (urdf_ndof, ADR-009 mixed Prismatic SI m + Revolute rad).
+name: ndof_gantry_ppprr_5dof
+kinematics:
+  convention: urdf_ndof
+  family: gantry_cartesian
+  task_space_mask: xyz_tool_axis_5dof
+  ik_solver: numerical
+  tcp_xyz_mm: [0, 0, 100]
+  tcp_rpy_deg: [0, 0, 0]
+  urdf:
+    flange_xyz_mm: [0, 0, 0]
+    flange_rpy_deg: [0, 0, 0]
+  joints:
+    - name: gx_bridge
+      type: prismatic
+      home_mm: 400.0
+      urdf: {origin_xyz_mm: [0, 0, 1200], origin_rpy_deg: [0, 0, 0], axis: [1, 0, 0], sign: 1}
+      limits: {q_min_mm: -800, q_max_mm: 2000, max_velocity_mm_s: 2000, max_acceleration_mm_s2: 4000, max_jerk_mm_s3: 20000}
+    - name: gy_carriage
+      type: prismatic
+      home_mm: 200.0
+      urdf: {origin_xyz_mm: [0, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_mm: -800, q_max_mm: 1500, max_velocity_mm_s: 2000, max_acceleration_mm_s2: 4000, max_jerk_mm_s3: 20000}
+    - name: gz_mast
+      type: prismatic
+      home_mm: 300.0
+      urdf: {origin_xyz_mm: [0, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 0, -1], sign: 1}
+      limits: {q_min_mm: -50, q_max_mm: 800, max_velocity_mm_s: 1600, max_acceleration_mm_s2: 3500, max_jerk_mm_s3: 18000}
+    - name: w_yaw
+      type: revolute
+      home_deg: 15.0
+      urdf: {origin_xyz_mm: [0, 0, -120], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -180, q_max_deg: 180, max_velocity_deg_s: 180, max_acceleration_deg_s2: 360, max_jerk_deg_s3: 1800}
+    - name: w_pitch
+      type: revolute
+      home_deg: 25.0
+      urdf: {origin_xyz_mm: [0, 0, -80], origin_rpy_deg: [180, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -95, q_max_deg: 95, max_velocity_deg_s: 180, max_acceleration_deg_s2: 360, max_jerk_deg_s3: 1800}
+safety:
+  cycle_ns: 1000000
+  stale_feedback_ns: 5000000
+  stale_command_ns: 2000000
+  strictness: hard_reject
+  allow_seam_offset: true
+  check_velocity: true
+  check_acceleration: true
+  check_cartesian: true
+  check_singularity: true
+  check_process: true
+  workspace_x_min: -2500
+  workspace_x_max: 3000
+  workspace_y_min: -2500
+  workspace_y_max: 2500
+  workspace_z_min: -500
+  workspace_z_max: 2500
+  sigma_min_threshold: 0.005
+  jacobian_linear_scale_mm: 500
+  torch_angle_max_deg: 135
+  travel_speed_max_mm_s: 800
+  wire_feed_max_mm_min: 12000
+  work_normal: [0, 0, -1]

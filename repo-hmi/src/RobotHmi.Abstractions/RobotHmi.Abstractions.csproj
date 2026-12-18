@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IsPackable>true</IsPackable>
+    <PackageId>RobotHmi.Abstractions</PackageId>
+    <Description>HMI shell, TechPack, 3D viewport adapter, role mapping, two-step safety prompt, and F058 safety banner guard contracts.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RobotHmi.Protocol\RobotHmi.Protocol.csproj" />
+    <ProjectReference Include="..\RobotHmi.Scene3D.Core\RobotHmi.Scene3D.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,66 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.Protocol", "src\RobotHmi.Protocol\RobotHmi.Protocol.csproj", "{A108E301-0001-4000-8000-000000000001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.Tests", "tests\RobotHmi.Tests\RobotHmi.Tests.csproj", "{A108E301-0002-4000-8000-000000000002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.App", "src\RobotHmi.App\RobotHmi.App.csproj", "{A108E301-0003-4000-8000-000000000003}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.SdkTests", "tests\RobotHmi.SdkTests\RobotHmi.SdkTests.csproj", "{A108E301-0004-4000-8000-000000000004}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.MockServer", "src\RobotHmi.MockServer\RobotHmi.MockServer.csproj", "{A108E301-0005-4000-8000-000000000005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.Scene3D.Core", "src\RobotHmi.Scene3D.Core\RobotHmi.Scene3D.Core.csproj", "{A108E301-0006-4000-8000-000000000006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.Abstractions", "src\RobotHmi.Abstractions\RobotHmi.Abstractions.csproj", "{A108E301-0007-4000-8000-000000000007}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.Scene3D.Avalonia", "src\RobotHmi.Scene3D.Avalonia\RobotHmi.Scene3D.Avalonia.csproj", "{A108E301-0008-4000-8000-000000000008}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotHmi.Scene3D.Avalonia.Tests", "tests\RobotHmi.Scene3D.Avalonia.Tests\RobotHmi.Scene3D.Avalonia.Tests.csproj", "{A108E301-0009-4000-8000-000000000009}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A108E301-0001-4000-8000-000000000001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0001-4000-8000-000000000001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0001-4000-8000-000000000001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0001-4000-8000-000000000001}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0002-4000-8000-000000000002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0002-4000-8000-000000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0002-4000-8000-000000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0002-4000-8000-000000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0003-4000-8000-000000000003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0003-4000-8000-000000000003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0003-4000-8000-000000000003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0003-4000-8000-000000000003}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0004-4000-8000-000000000004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0004-4000-8000-000000000004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0004-4000-8000-000000000004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0004-4000-8000-000000000004}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0005-4000-8000-000000000005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0005-4000-8000-000000000005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0005-4000-8000-000000000005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0005-4000-8000-000000000005}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0006-4000-8000-000000000006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0006-4000-8000-000000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0006-4000-8000-000000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0006-4000-8000-000000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0007-4000-8000-000000000007}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0007-4000-8000-000000000007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0007-4000-8000-000000000007}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0007-4000-8000-000000000007}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0008-4000-8000-000000000008}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0008-4000-8000-000000000008}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0008-4000-8000-000000000008}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0008-4000-8000-000000000008}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A108E301-0009-4000-8000-000000000009}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A108E301-0009-4000-8000-000000000009}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A108E301-0009-4000-8000-000000000009}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A108E301-0009-4000-8000-000000000009}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

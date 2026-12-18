@@ -1,0 +1,38 @@
+{
+  "schema_version": "skill-flow/1.0",
+  "program_id": "teach_b22_s1",
+  "module_name": "TEACH_SIM",
+  "nodes": [
+    {
+      "node_id": "s2",
+      "type": "lin",
+      "target_xyz_rpy_mm_rad": [405.0, 0.0, 500.0, 0.0, 0.0, 0.0],
+      "speed_mm_s": 100.0,
+      "c_dis_mm": 0.0
+    },
+    {
+      "node_id": "s3_on",
+      "type": "arc_start",
+      "recipe_id": "mig_steel"
+    },
+    {
+      "node_id": "s3_001",
+      "type": "lin",
+      "target_xyz_rpy_mm_rad": [414.0, 0.0, 500.0, 0.0, 0.0, 0.0],
+      "speed_mm_s": 80.0,
+      "c_dis_mm": 0.0
+    },
+    {
+      "node_id": "s3_off",
+      "type": "arc_end",
+      "recipe_id": "mig_steel"
+    },
+    {
+      "node_id": "s4",
+      "type": "lin",
+      "target_xyz_rpy_mm_rad": [414.0, 0.0, 540.0, 0.0, 0.0, 0.0],
+      "speed_mm_s": 100.0,
+      "c_dis_mm": 0.0
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+=== R02_ABB_Wizard (pages=62, toc_entries=112) ===
+[p.1] L1: Cover Page
+[p.5] L1: Table of contents
+[p.7] L1: Overview of this manual
+[p.10] L1: Network security
+[p.11] L1: 1  Introduction
+  [p.11] L2: Overview
+  [p.11] L2: Supported robot type
+  [p.11] L2: Safety information
+  [p.12] L2: Prerequisites
+  [p.13] L2: The user interface
+[p.15] L1: 2  Getting started
+  [p.15] L2: General
+  [p.15] L2: Procedure
+[p.19] L1: 3  Programming with Wizard
+  [p.19] L2: 3.1  Communicating with the FlexPendant
+    [p.19] L3: Block illustration
+    [p.19] L3: Descriptions
+  [p.20] L2: 3.2  Moving the fingers and suction cups
+    [p.20] L3: Block illustration
+    [p.20] L3: Descriptions
+  [p.21] L2: 3.3  Controlling the fingers and suction cups
+    [p.21] L3: Block illustration
+    [p.21] L3: Descriptions
+  [p.22] L2: 3.4  Operating the gripper
+    [p.22] L3: Block illustration
+    [p.22] L3: Descriptions
+  [p.23] L2: 3.5  Picking up and placing with fingers and suction cups
+    [p.23] L3: Block illustration
+    [p.23] L3: Descriptions
+      [p.24] L4: Failure handling
+  [p.25] L2: 3.6  Picking up and placing with the gripper
+    [p.25] L3: Block illustration
+    [p.25] L3: Descriptions
+  [p.26] L2: 3.7  Stopping and waiting
+    [p.26] L3: Block illustration
+    [p.26] L3: Descriptions
+  [p.27] L2: 3.8  Operation repetitions
+    [p.27] L3: Block illustration
+    [p.27] L3: Descriptions
+  [p.28] L2: 3.9  Working with I/O signals
+    [p.28] L3: Block illustration
+    [p.28] L3: Descriptions
+  [p.29] L2: 3.10  Logical executions
+    [p.29] L3: Block illustration
+    [p.29] L3: Descriptions
+      [p.29] L4: Trigger conditions
+      [p.30] L4: Variable blocks
+  [p.31] L2: 3.11  Programming procedures in subworkspace
+    [p.31] L3: Block illustration
+    [p.31] L3: Descriptions
+      [p.31] L4: Working with procedures in subworkspace
+      [p.31] L4: Calling procedure
+  [p.32] L2: 3.12  Searching and operating with force control
+    [p.32] L3: Block illustration
+    [p.32] L3: Descriptions
+  [p.33] L2: 3.13  Customizing comments or RAPID instructions
+    [p.33] L3: Block illustration
+    [p.33] L3: Descriptions
+      [p.33] L4: Adding comments
+      [p.33] L4: Customizing RAPID instructions
+  [p.34] L2: 3.14  Working with ASI
+    [p.34] L3: Description
+  [p.35] L2: 3.15  Working with lead-through device
+    [p.35] L3: Description
+[p.37] L1: 4  Defining parameters and data
+  [p.37] L2: 4.1  Parameters
+    [p.37] L3: Predefined parameters
+    [p.38] L3: Customized parameters
+    [p.39] L3: Optional parameters
+  [p.41] L2: 4.2  Data definition
+    [p.41] L3: 4.2.1  Defining a location
+      [p.41] L4: Operation panel - Location
+      [p.41] L4: Adding a location
+      [p.41] L4: Deleting a location
+      [p.42] L4: Modifying a location
+      [p.42] L4: Checking the location
+      [p.42] L4: About home location
+    [p.43] L3: 4.2.2  Defining an object
+      [p.43] L4: Operation panel - Object
+      [p.43] L4: Adding an object
+      [p.43] L4: Deleting an object
+      [p.43] L4: Modifying an object
+    [p.45] L3: 4.2.3  Defining a hole
+      [p.45] L4: Operation panel - Hole
+      [p.45] L4: Adding a hole
+      [p.46] L4: Deleting a hole
+      [p.46] L4: Modifying a hole
+    [p.47] L3: 4.2.4  Defining a tray
+      [p.47] L4: Operation panel - Tray
+      [p.47] L4: Adding a tray
+      [p.47] L4: Deleting a tray
+      [p.48] L4: Modifying a tray
+    [p.49] L3: 4.2.5  Defining a variable
+      [p.49] L4: Operation panel - Variable
+        [p.49] L5: Number variables
+        [p.49] L5: Boolean variables
+        [p.50] L5: String variables
+      [p.50] L4: Adding a variable
+      [p.50] L4: Deleting a variable
+      [p.51] L4: Renaming a variable
+      [p.51] L4: Data scope
+  [p.52] L2: 4.3  Operations
+    [p.52] L3: Smart Gripper
+      [p.52] L4: Fingers
+      [p.53] L4: Vacuum modules
+    [p.53] L3: Gripper
+    [p.55] L3: Binding blocks with I/O
+  [p.56] L2: 4.4  Shortcut menu
+    [p.56] L3: Shortcut commands
+  [p.58] L2: 4.5  Skill creator
+    [p.58] L3: Create your own blocks
+[p.59] L1: Index

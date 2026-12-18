@@ -1,0 +1,160 @@
+<UserControl x:Class="RobotController.UI.Hmi.Support.HelpInfoView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Support"
+ Width="515" Height="696">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+  </ResourceDictionary>
+ </UserControl.Resources>
+ <Grid Background="#D7E0E4">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="40"/>
+   <RowDefinition Height="26"/>
+   <RowDefinition Height="22"/>
+   <RowDefinition/>
+   <RowDefinition Height="34"/>
+   <RowDefinition Height="18"/>
+   <RowDefinition Height="40"/>
+  </Grid.RowDefinitions>
+  <!-- Title bar -->
+  <Border Background="#F48B30">
+   <DockPanel Margin="6,0">
+    <Button DockPanel.Dock="Right" Content="Menu" Width="60" Height="34"
+     Style="{StaticResource HmiButton}" FontSize="12"
+     Command="{Binding NavigateCommand}" CommandParameter="menu"
+     AutomationProperties.Name="Menu"/>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold"
+     FontSize="14" VerticalAlignment="Center" Margin="0,0,66,0"/>
+   </DockPanel>
+  </Border>
+  <!-- Breadcrumb -->
+  <Border Grid.Row="1" Background="#E5E8E9">
+   <DockPanel Margin="6,2">
+    <Button DockPanel.Dock="Right" Content="Close" Width="56" Height="22"
+     Style="{StaticResource HmiButton}" FontSize="11"
+     Command="{Binding NavigateCommand}" CommandParameter="close"
+     AutomationProperties.Name="BreadcrumbClose"/>
+    <TextBlock Text="{Binding Breadcrumb}" FontSize="11" FontWeight="Bold"
+     VerticalAlignment="Center" Foreground="#1F2D36"/>
+   </DockPanel>
+  </Border>
+  <!-- Quality banner -->
+  <Border Grid.Row="2" Background="#EDF0F2" Padding="6,2">
+   <DockPanel>
+    <Border DockPanel.Dock="Right" CornerRadius="3" Padding="6,1"
+     Background="{Binding QualityColor}" VerticalAlignment="Center">
+     <TextBlock Text="{Binding QualityBadge}" Foreground="White"
+      FontSize="9" FontWeight="Bold"/>
+    </Border>
+    <TextBlock Text="{Binding Notice, TargetNullValue='Explicit Refresh required (0 implicit IPC)'}"
+     FontSize="10" Foreground="#334155" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+   </DockPanel>
+  </Border>
+  <!-- Orange sub-header + 4-tab content -->
+  <Grid Grid.Row="3">
+   <Grid.RowDefinitions>
+    <RowDefinition Height="24"/>
+    <RowDefinition/>
+   </Grid.RowDefinitions>
+   <Border Background="#E98324">
+    <DockPanel Margin="8,0">
+     <TextBlock DockPanel.Dock="Right" Text="KSS 8.3 §4.17.14 · §13.5 · §15.1"
+      Foreground="White" FontSize="10" VerticalAlignment="Center"/>
+     <TextBlock Text="System Information &amp; Support Package" Foreground="White"
+      FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+    </DockPanel>
+   </Border>
+   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+    HorizontalScrollBarVisibility="Disabled" Background="#E5ECEB" Padding="6">
+    <local:HelpInfoTabsSubView/>
+   </ScrollViewer>
+  </Grid>
+  <!-- Bottom tabs -->
+  <UniformGrid Grid.Row="4" Columns="4" Margin="4,2">
+   <Border BorderThickness="0,0,0,3" Margin="0,0,2,0">
+    <Border.Style>
+     <Style TargetType="Border">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsInfoTab}" Value="True">
+        <Setter Property="BorderBrush" Value="#03A9EF"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
+    <Button Content="Info &amp; System" FontSize="10" FontWeight="Bold"
+     Style="{StaticResource HmiTab}" Command="{Binding TabSwitchCommand}"
+     CommandParameter="Info" AutomationProperties.Name="Info"/>
+   </Border>
+   <Border BorderThickness="0,0,0,3" Margin="1,0">
+    <Border.Style>
+     <Style TargetType="Border">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsRobotTab}" Value="True">
+        <Setter Property="BorderBrush" Value="#03A9EF"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
+    <Button Content="Robot &amp; Station" FontSize="10" FontWeight="Bold"
+     Style="{StaticResource HmiTab}" Command="{Binding TabSwitchCommand}"
+     CommandParameter="Robot" AutomationProperties.Name="Robot"/>
+   </Border>
+   <Border BorderThickness="0,0,0,3" Margin="1,0">
+    <Border.Style>
+     <Style TargetType="Border">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsCycleTab}" Value="True">
+        <Setter Property="BorderBrush" Value="#03A9EF"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
+    <Button Content="Cycle Timing" FontSize="10" FontWeight="Bold"
+     Style="{StaticResource HmiTab}" Command="{Binding TabSwitchCommand}"
+     CommandParameter="Cycle" AutomationProperties.Name="Cycle"/>
+   </Border>
+   <Border BorderThickness="0,0,0,3" Margin="2,0,0,0">
+    <Border.Style>
+     <Style TargetType="Border">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsBundleTab}" Value="True">
+        <Setter Property="BorderBrush" Value="#03A9EF"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
+    <Button Content="Support Bundle" FontSize="10" FontWeight="Bold"
+     Style="{StaticResource HmiTab}" Command="{Binding TabSwitchCommand}"
+     CommandParameter="Bundle" AutomationProperties.Name="Bundle"/>
+   </Border>
+  </UniformGrid>
+  <!-- Notice bar -->
+  <TextBlock Grid.Row="5" Text="{Binding Notice}" Margin="6,1" FontSize="10"
+   Foreground="#334155" TextTrimming="CharacterEllipsis" ToolTip="{Binding Notice}"/>
+  <!-- 5 Softkeys -->
+  <UniformGrid Grid.Row="6" Columns="5" Margin="2,2,2,3">
+   <Button Content="Refresh" Height="34" Style="{StaticResource HmiSoftkey}"
+    Command="{Binding RefreshCommand}" AutomationProperties.Name="Refresh"/>
+   <Button Content="Export Bundle" Height="34" Style="{StaticResource HmiSoftkey}"
+    Command="{Binding ExportBundleCommand}" AutomationProperties.Name="Export Bundle"/>
+   <Button Content="Diagnostics" Height="34" Style="{StaticResource HmiSoftkey}"
+    Command="{Binding NavigateCommand}" CommandParameter="UI08-DIAGNOSTICS-R11"
+    AutomationProperties.Name="Diagnostics"/>
+   <Button Content="Logbook" Height="34" Style="{StaticResource HmiSoftkey}"
+    Command="{Binding NavigateCommand}" CommandParameter="UI08-LOG-R11"
+    AutomationProperties.Name="Logbook"/>
+   <Button Content="Close" Height="34" Style="{StaticResource HmiSoftkey}"
+    Command="{Binding NavigateCommand}" CommandParameter="close"
+    AutomationProperties.Name="Close"/>
+  </UniformGrid>
+ </Grid>
+</UserControl>

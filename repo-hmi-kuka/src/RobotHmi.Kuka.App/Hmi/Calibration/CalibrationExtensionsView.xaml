@@ -1,0 +1,442 @@
+<UserControl x:Class="RobotController.UI.Hmi.Calibration.CalibrationExtensionsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Calibration"
+ Background="#DCE5E7" FontFamily="Tahoma" FontSize="11.2"
+ AutomationProperties.Name="Calibration Extensions CORE_SIM workspace">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+   <Style TargetType="TextBox"><Setter Property="Padding" Value="3,2"/><Setter Property="MinHeight" Value="22"/><Setter Property="FontSize" Value="10.5"/></Style>
+   <Style x:Key="CalOrangeAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#F77F22"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#C45D0E"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="CalDangerAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#C92A2A"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#8F1D1D"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="SectionBar" TargetType="TextBlock">
+    <Setter Property="Background" Value="#1C4652"/><Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="10.4"/>
+    <Setter Property="Padding" Value="6,3"/><Setter Property="Margin" Value="0,5,0,4"/>
+   </Style>
+   <Style x:Key="TolerancesOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Tolerances}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="AbcWorldOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.AbcWorld}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="Abc2PointOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Abc2Point}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="XyzRefOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.XyzReference}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="BaseIndirectOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.BaseIndirect}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="MethodTabsOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Visible"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Tolerances}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="TolerancesFooter" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Tolerances}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="XyzRefFooter" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.XyzReference}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="StandardMethodFooter" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.AbcWorld}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+     <DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Abc2Point}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+     <DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.BaseIndirect}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="InvertEnabledWhenMethodActive" TargetType="FrameworkElement">
+    <Setter Property="IsEnabled" Value="True"/>
+    <Style.Triggers><DataTrigger Binding="{Binding IsMethodActive}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="34"/>
+   <RowDefinition Height="24"/>
+   <RowDefinition Height="30"/>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="32"/>
+   <RowDefinition Height="46"/>
+  </Grid.RowDefinitions>
+
+  <!-- Row 0: Orange Title + Close -->
+  <Border Background="{StaticResource HmiTitle}">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="11.0" Margin="8,2"/>
+    <Button Grid.Column="1" Content="Close" Style="{StaticResource HmiSoftkey}" Margin="2,4"
+     Command="{Binding DataContext.CloseWorkspaceCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+     AutomationProperties.Name="Close Calibration Extensions"/>
+   </Grid>
+  </Border>
+
+  <!-- Row 1: Pinned Provenance Banner -->
+  <Border Grid.Row="1" Background="#FFF0C4" BorderBrush="#B8A464" BorderThickness="0,0,0,1" Padding="6,2">
+   <TextBlock Text="{Binding ProvenanceBanner}" FontSize="8.9" FontWeight="Bold" Foreground="#233D44"/>
+  </Border>
+
+  <!-- Row 2: 5 Variant Tabs -->
+  <UniformGrid Grid.Row="2" Columns="5" Margin="2,2">
+   <Button Content="Tolerances" Tag="Tolerances" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="Calibration tab Tolerances">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Tolerances}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="ABC World" Tag="AbcWorld" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="Calibration tab ABC World">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.AbcWorld}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="ABC 2-pt" Tag="Abc2Point" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="Calibration tab ABC 2-point">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.Abc2Point}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="XYZ Ref" Tag="XyzReference" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="Calibration tab XYZ Reference">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.XyzReference}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Base Indir" Tag="BaseIndirect" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="Calibration tab Base Indirect">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:CalibrationExtVariant.BaseIndirect}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+  </UniformGrid>
+
+  <!-- Row 3: Scrollable Body -->
+  <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6,3,6,4" AutomationProperties.Name="Calibration Extensions scroll">
+   <StackPanel>
+
+    <!-- TAB 1: TOLERANCES (M10-G14, KSS 8.3 Fig. 6-19) -->
+    <StackPanel Style="{StaticResource TolerancesOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,5">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FFF2CC" BorderBrush="#D1B15A" BorderThickness="1">
+         <TextBlock Text="{Binding PolicyBadgeText}" FontSize="9.2" FontWeight="Bold" Foreground="#664900" AutomationProperties.Name="Policy status badge"/>
+        </Border>
+        <TextBlock Text="Measurement - Tolerances (KSS 8.3 §6.15)" FontWeight="Bold" FontSize="10.6" Foreground="#102D35"/>
+       </DockPanel>
+
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="188"/><ColumnDefinition Width="92"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Min. distance (Tool):" FontWeight="Bold" FontSize="10.2"/>
+        <TextBox Grid.Column="1" Text="{Binding MinToolDistanceInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right"
+         IsEnabled="{Binding CanEditPolicyFields}" AutomationProperties.Name="Min tool distance mm"/>
+        <TextBlock Grid.Column="2" Text=" mm  [0..200, def 8.00]" FontSize="9.4" Foreground="#3A545B" Margin="4,0,0,0"/>
+       </Grid>
+
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="188"/><ColumnDefinition Width="92"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Min. distance (Base):" FontWeight="Bold" FontSize="10.2"/>
+        <TextBox Grid.Column="1" Text="{Binding MinBaseDistanceInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right"
+         IsEnabled="{Binding CanEditPolicyFields}" AutomationProperties.Name="Min base distance mm"/>
+        <TextBlock Grid.Column="2" Text=" mm  [0..200, def 50.00]" FontSize="9.4" Foreground="#3A545B" Margin="4,0,0,0"/>
+       </Grid>
+
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="188"/><ColumnDefinition Width="92"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Min. angle:" FontWeight="Bold" FontSize="10.2"/>
+        <TextBox Grid.Column="1" Text="{Binding MinAngleInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right"
+         IsEnabled="{Binding CanEditPolicyFields}" AutomationProperties.Name="Min angle deg"/>
+        <TextBlock Grid.Column="2" Text=" deg  [0..360, def 2.50]" FontSize="9.4" Foreground="#3A545B" Margin="4,0,0,0"/>
+       </Grid>
+
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="188"/><ColumnDefinition Width="92"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Max. error:" FontWeight="Bold" FontSize="10.2"/>
+        <TextBox Grid.Column="1" Text="{Binding MaxErrorInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right"
+         IsEnabled="{Binding CanEditPolicyFields}" AutomationProperties.Name="Max error mm"/>
+        <TextBlock Grid.Column="2" Text=" mm  [0..200, def 5.00]" FontSize="9.4" Foreground="#3A545B" Margin="4,0,0,0"/>
+       </Grid>
+      </StackPanel>
+     </Border>
+
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+      <StackPanel>
+       <TextBlock Text="Confirmed Policy &amp; Downstream Enforcement" Style="{StaticResource SectionBar}" Margin="0,0,0,3"/>
+       <TextBlock Text="{Binding ConfirmedPolicySummary}" FontSize="9.6" FontWeight="Bold" Foreground="#13333C" AutomationProperties.Name="Confirmed policy summary"/>
+       <TextBlock Text="{Binding PolicyGuidanceNote}" FontSize="9.5" Foreground="#4A380C" Margin="0,3,0,0"/>
+      </StackPanel>
+     </Border>
+
+     <Border Background="#EEF4F6" BorderBrush="#9AB0B6" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+      <StackPanel>
+       <TextBlock Text="Explicitly Deferred Scope (Never Aliased)" FontWeight="Bold" FontSize="9.8" Foreground="#1C4652"/>
+       <TextBlock Text="Fixed Tool, Rail / Robroot, Measured Root/Offset, External Tool, and nonzero E1/E2 calibration remain DEFERRED (capabilities=false)." FontSize="9.3" Foreground="#395259" Margin="0,2,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- TAB 2: ABC WORLD 5D/6D (UI05-ABC-WORLD-R08) -->
+    <StackPanel Style="{StaticResource AbcWorldOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <TextBlock Text="ABC World · Tool Orientation (5D / 6D)" FontWeight="Bold" FontSize="10.6" Foreground="#102D35" Margin="0,0,0,4"/>
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Target Tool:" FontWeight="Bold" FontSize="10"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedTargetTool}" DisplayMemberPath="DisplayLabel"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="ABC World target tool"/>
+       </Grid>
+       <StackPanel Orientation="Horizontal" Margin="0,5,0,2">
+        <RadioButton IsChecked="{Binding AbcWorldIs5D}" Margin="0,0,12,0" FontSize="9.8"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="ABC World 5D">
+         <TextBlock Text="5D (+X_TOOL ∥ −Z_WORLD; roll auto)"/>
+        </RadioButton>
+        <RadioButton IsChecked="{Binding AbcWorldIs6D}" FontSize="9.8"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="ABC World 6D">
+         <TextBlock Text="6D (3-axis world align)"/>
+        </RadioButton>
+       </StackPanel>
+       <CheckBox IsChecked="{Binding AlignmentAck}" Margin="0,4,0,2" FontSize="9.6" FontWeight="Bold" Foreground="#173A44"
+        AutomationProperties.Name="ABC World alignment ack">
+        <TextBlock Text="SIM alignment confirmed (+X_TOOL ∥ −Z_WORLD · +X tool dir fixed)"/>
+       </CheckBox>
+       <TextBlock Text="{Binding MethodTargetSummary}" FontSize="9.5" Foreground="#28464E" Margin="0,2,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- TAB 3: ABC 2-POINT (KSS 8.3 Fig. 5-24) -->
+    <StackPanel Style="{StaticResource Abc2PointOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <TextBlock Text="ABC 2-Point · Tool Orientation (3 Captures)" FontWeight="Bold" FontSize="10.6" Foreground="#102D35" Margin="0,0,0,4"/>
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Target Tool:" FontWeight="Bold" FontSize="10"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedTargetTool}" DisplayMemberPath="DisplayLabel"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="ABC 2-point target tool"/>
+       </Grid>
+       <TextBlock Text="P1: TCP on pin · P2: negative X_TOOL (≥ min tool dist) · P3: negative Y in XY plane (≥ min angle). Preserves existing XYZ." FontSize="9.5" Foreground="#28464E" Margin="0,4,0,0"/>
+       <TextBlock Text="{Binding MethodTargetSummary}" FontSize="9.5" Foreground="#1C4652" Margin="0,3,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- TAB 4: XYZ REFERENCE (KSS 8.3 Fig. 5-23) -->
+    <StackPanel Style="{StaticResource XyzRefOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <TextBlock Text="XYZ Reference · Tool TCP Position (2 Captures)" FontWeight="Bold" FontSize="10.6" Foreground="#102D35" Margin="0,0,0,4"/>
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="106"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Target Tool:" FontWeight="Bold" FontSize="10"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding ToolOptions}" SelectedItem="{Binding SelectedTargetTool}" DisplayMemberPath="DisplayLabel"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="XYZ Reference target tool"/>
+       </Grid>
+       <Grid Margin="0,3,0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="106"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Reference Tool:" FontWeight="Bold" FontSize="10"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding RefToolOptions}" SelectedItem="{Binding SelectedRefTool}" DisplayMemberPath="DisplayLabel"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="XYZ Reference ref tool"/>
+       </Grid>
+       <CheckBox Content="Tool swap confirmed (Reference removed · Target tool mounted for P2)" IsChecked="{Binding SwapAck}" Margin="0,4,0,2" FontSize="9.6" FontWeight="Bold" Foreground="#173A44"
+        AutomationProperties.Name="XYZ Reference swap ack"/>
+       <TextBlock Text="Solves XYZ only (ABC = —). Use Save→ABC to chain directly into ABC World with preserved XYZ." FontSize="9.4" Foreground="#28464E" Margin="0,2,0,0"/>
+       <TextBlock Text="{Binding MethodTargetSummary}" FontSize="9.4" Foreground="#1C4652" Margin="0,2,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- TAB 5: BASE INDIRECT (KSS 8.3 Fig. 5-26) -->
+    <StackPanel Style="{StaticResource BaseIndirectOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <TextBlock Text="Base Indirect · 4 CAD Correspondences (Kabsch/SVD det=+1)" FontWeight="Bold" FontSize="10.4" Foreground="#102D35" Margin="0,0,0,4"/>
+       <Grid Margin="0,2">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Target Base:" FontWeight="Bold" FontSize="10"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding BaseOptions}" SelectedItem="{Binding SelectedTargetBase}" DisplayMemberPath="DisplayLabel"
+         Style="{StaticResource InvertEnabledWhenMethodActive}" AutomationProperties.Name="Base Indirect target base"/>
+       </Grid>
+       <TextBlock Text="{Binding ActiveMountedToolCaption}" FontSize="9.5" FontWeight="Bold" Foreground="#1C4652" Margin="0,3,0,4"/>
+
+       <!-- 4 CAD Correspondence Table -->
+       <Border Background="#264C56" Padding="4,3">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="90"/><ColumnDefinition Width="90"/><ColumnDefinition Width="90"/><ColumnDefinition Width="72"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Pt" Foreground="White" FontWeight="Bold" FontSize="9.5"/>
+         <TextBlock Grid.Column="1" Text="CAD X [mm]" Foreground="White" FontWeight="Bold" FontSize="9.5" TextAlignment="Right"/>
+         <TextBlock Grid.Column="2" Text="CAD Y [mm]" Foreground="White" FontWeight="Bold" FontSize="9.5" TextAlignment="Right"/>
+         <TextBlock Grid.Column="3" Text="CAD Z [mm]" Foreground="White" FontWeight="Bold" FontSize="9.5" TextAlignment="Right"/>
+         <TextBlock Grid.Column="4" Text="Err [mm]" Foreground="White" FontWeight="Bold" FontSize="9.5" TextAlignment="Right"/>
+         <TextBlock Grid.Column="5" Text="State" Foreground="White" FontWeight="Bold" FontSize="9.5" TextAlignment="Center"/>
+        </Grid>
+       </Border>
+       <ItemsControl ItemsSource="{Binding IndirectCadRows}" AutomationProperties.Name="Base Indirect CAD table">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <Border BorderBrush="#CFDADE" BorderThickness="1,0,1,1" Padding="3,2">
+           <Border.Style>
+            <Style TargetType="Border">
+             <Setter Property="Background" Value="White"/>
+             <Style.Triggers>
+              <DataTrigger Binding="{Binding Captured}" Value="True"><Setter Property="Background" Value="#EAF5EC"/></DataTrigger>
+              <DataTrigger Binding="{Binding Failed}" Value="True"><Setter Property="Background" Value="#FCE4E1"/></DataTrigger>
+             </Style.Triggers>
+            </Style>
+           </Border.Style>
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="90"/><ColumnDefinition Width="90"/><ColumnDefinition Width="90"/><ColumnDefinition Width="72"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Label,Mode=OneWay}" FontWeight="Bold" FontSize="9.8"/>
+            <TextBox Grid.Column="1" Text="{Binding XInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="2,0" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="{Binding Label,StringFormat={}{0} CAD X}"/>
+            <TextBox Grid.Column="2" Text="{Binding YInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="2,0" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="{Binding Label,StringFormat={}{0} CAD Y}"/>
+            <TextBox Grid.Column="3" Text="{Binding ZInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" Margin="2,0" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="{Binding Label,StringFormat={}{0} CAD Z}"/>
+            <TextBlock Grid.Column="4" Text="{Binding ErrorText,Mode=OneWay}" TextAlignment="Right" FontSize="9.6" FontWeight="Bold" Margin="2,0"/>
+            <TextBlock Grid.Column="5" Text="{Binding StatusText,Mode=OneWay}" TextAlignment="Center" FontSize="9.2" FontWeight="Bold"/>
+           </Grid>
+          </Border>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- SHARED METHOD SESSION PANEL (Tabs 2..5) -->
+    <StackPanel Style="{StaticResource MethodTabsOnly}" Margin="0,5,0,0">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#E4F0F2" BorderBrush="#7A9CA5" BorderThickness="1">
+         <TextBlock Text="{Binding MethodStatusBadge}" FontSize="9.2" FontWeight="Bold" Foreground="#13333C" AutomationProperties.Name="Method status badge"/>
+        </Border>
+        <TextBlock Text="Ordered Capture &amp; M10-G14 Policy Solve" FontWeight="Bold" FontSize="10.2" Foreground="#102D35"/>
+       </DockPanel>
+
+       <TextBlock Text="{Binding MethodInstruction}" FontSize="9.5" Foreground="#244048" Margin="0,0,0,4"/>
+       <TextBlock Text="{Binding CurrentSampleCaption}" FontSize="9.4" FontWeight="Bold" Foreground="#1A3942" Margin="0,0,0,5"/>
+
+       <UniformGrid Columns="5" Margin="0,0,0,5">
+        <Button Content="Start" FontSize="10" Height="28" Margin="1" Style="{StaticResource CalOrangeAction}" Command="{Binding BeginMethodCommand}" AutomationProperties.Name="Start calibration session"/>
+        <Button Content="SIM ideal" FontSize="9.5" Height="28" Margin="1" Style="{StaticResource HmiSoftkey}" Command="{Binding FeedMethodSyntheticCommand}" CommandParameter="ideal" AutomationProperties.Name="Feed synthetic ideal"/>
+        <Button Content="SIM noisy" FontSize="9.5" Height="28" Margin="1" Style="{StaticResource HmiSoftkey}" Command="{Binding FeedMethodSyntheticCommand}" CommandParameter="noisy" AutomationProperties.Name="Feed synthetic noisy"/>
+        <Button Content="Calibrate" FontSize="10" Height="28" Margin="1" Style="{StaticResource CalOrangeAction}" Command="{Binding CalibratePointCommand}" AutomationProperties.Name="Calibrate point"/>
+        <Button Content="Solve" FontSize="10" Height="28" Margin="1" Style="{StaticResource CalOrangeAction}" Command="{Binding SolveMethodCommand}" AutomationProperties.Name="Solve calibration"/>
+       </UniformGrid>
+
+       <ListBox ItemsSource="{Binding CapturedMeasurements}" SelectedIndex="{Binding SelectedMeasurementIndex}" Height="64" FontSize="9.4"
+        BorderBrush="#9BB0B6" AutomationProperties.Name="Captured calibration measurements"/>
+
+       <Border Background="#EEF4F6" BorderBrush="#9AB0B6" BorderThickness="1" Padding="5" Margin="0,5,0,4">
+        <TextBlock Text="{Binding MethodResultSummary}" FontSize="9.5" Foreground="#14323A" AutomationProperties.Name="Method solve result"/>
+       </Border>
+
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Save Name:" FontWeight="Bold" FontSize="9.8"/>
+        <TextBox Grid.Column="1" Text="{Binding MethodRecordName,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calibration save name"/>
+       </Grid>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- SHARED VALIDATION / SOURCE / READBACK -->
+    <TextBlock Text="Validation / Source / Confirmed Readback" Style="{StaticResource SectionBar}"/>
+    <TextBlock Text="{Binding StateCaption,StringFormat=State: {0}}" FontWeight="Bold" FontSize="10.2"/>
+    <TextBlock Text="{Binding ValidationSummary}" FontSize="9.5" Margin="0,2" AutomationProperties.Name="Calibration validation"/>
+    <TextBlock Text="{Binding ActiveGuardNote}" Foreground="#9A3725" FontSize="9.5"/>
+    <TextBlock Text="{Binding SourceSummary}" FontSize="9.4" Margin="0,2"/>
+    <Border Background="#FFF0C4" BorderBrush="#CFA94E" BorderThickness="1" Padding="5" Margin="0,4,0,0">
+     <TextBlock Text="{Binding Notice}" FontSize="9.6" AutomationProperties.Name="Calibration notice"/>
+    </Border>
+   </StackPanel>
+  </ScrollViewer>
+
+  <!-- Row 4: Explicit Recovery Strip -->
+  <Grid Grid.Row="4" Margin="5,2">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition Width="74"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Button Content="Readback" Style="{StaticResource HmiSoftkey}" Command="{Binding ReadbackCommand}" Margin="0,0,3,0" AutomationProperties.Name="Readback Calibration"/>
+   <Button Grid.Column="1" Content="Discard" Style="{StaticResource HmiSoftkey}" Command="{Binding DiscardCommand}" Visibility="{Binding NeedsReadback,Converter={StaticResource Visible}}" AutomationProperties.Name="Calibration recovery Discard"/>
+   <TextBlock Grid.Column="2" Text="Explicit actions · opening sends zero IPC" FontSize="9.3" Margin="6,0,0,0"/>
+  </Grid>
+
+  <!-- Row 5: Pinned 5-Column Footer -->
+  <Grid x:Name="CalibrationFooter" Grid.Row="5" Background="#B8C9CD">
+   <!-- Tolerances Footer (Fig. 6-19: Default / OK) -->
+   <UniformGrid Columns="5" Style="{StaticResource TolerancesFooter}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Calibration Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Calibration Back"/>
+    <Button Content="Default" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding RestoreDefaultTolerancesCommand}" AutomationProperties.Name="Restore default tolerances"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelPolicyCommand}" AutomationProperties.Name="Cancel tolerances"/>
+    <Button Content="OK" Style="{StaticResource CalOrangeAction}" Margin="3,4" Command="{Binding SavePolicyCommand}" AutomationProperties.Name="Save tolerances OK"/>
+   </UniformGrid>
+
+   <!-- XYZ Reference Footer (Save + Save->ABC handoff) -->
+   <UniformGrid Columns="5" Style="{StaticResource XyzRefFooter}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Calibration Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Calibration Back"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelMethodCommand}" AutomationProperties.Name="Cancel method"/>
+    <Button Content="Save→ABC" FontSize="9.8" Style="{StaticResource CalOrangeAction}" Margin="3,4" Command="{Binding SaveAndOpenAbcWorldCommand}" AutomationProperties.Name="Save and open ABC World"/>
+    <Button Content="Save" Style="{StaticResource CalOrangeAction}" Margin="3,4" Command="{Binding SaveMethodCommand}" AutomationProperties.Name="Save calibration method"/>
+   </UniformGrid>
+
+   <!-- ABC World / ABC 2-point / Base Indirect Footer -->
+   <UniformGrid Columns="5" Style="{StaticResource StandardMethodFooter}">
+    <Button Content="Stop" Foreground="#9B2E23" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Calibration Stop"/>
+    <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding BackCommand}" AutomationProperties.Name="Calibration Back"/>
+    <Button Content="Retake" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding RetakePointCommand}" AutomationProperties.Name="Retake calibration point"/>
+    <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="3,4" Command="{Binding CancelMethodCommand}" AutomationProperties.Name="Cancel method"/>
+    <Button Content="Save" Style="{StaticResource CalOrangeAction}" Margin="3,4" Command="{Binding SaveMethodCommand}" AutomationProperties.Name="Save calibration method"/>
+   </UniformGrid>
+  </Grid>
+
+  <!-- Capture Confirmation Overlay -->
+  <Border Grid.Row="3" Background="#F5F0DF" BorderBrush="#E77E28" BorderThickness="2" Padding="14" Margin="24" VerticalAlignment="Center"
+   Visibility="{Binding CaptureConfirmOpen,Converter={StaticResource Visible}}" AutomationProperties.Name="Calibration capture confirm prompt">
+   <StackPanel>
+    <TextBlock Text="{Binding PendingCapturePrompt}" FontWeight="Bold" FontSize="11"/>
+    <TextBlock Text="Press Yes to commit this measurement sample to CORE_SIM, or No to keep count unchanged." Margin="0,8"/>
+    <UniformGrid Columns="2">
+     <Button Content="No" Command="{Binding RejectCaptureCommand}" Style="{StaticResource HmiSoftkey}" Height="36" Margin="2" AutomationProperties.Name="Capture No"/>
+     <Button Content="Yes" Command="{Binding ConfirmCaptureCommand}" Style="{StaticResource CalOrangeAction}" Height="36" Margin="2" AutomationProperties.Name="Capture Yes"/>
+    </UniformGrid>
+   </StackPanel>
+  </Border>
+
+  <!-- Dirty Leave Modal -->
+  <Border Grid.Row="3" Background="#F5F0DF" BorderBrush="#E77E28" BorderThickness="2" Padding="14" Margin="24" VerticalAlignment="Center"
+   Visibility="{Binding LeavePrompt,Converter={StaticResource Visible}}" AutomationProperties.Name="Calibration unsent draft prompt">
+   <StackPanel>
+    <TextBlock Text="Keep or discard the unsent Calibration draft/session?" FontWeight="Bold"/>
+    <TextBlock Text="Discard cancels any active session and continues. No Save is sent." Margin="0,8"/>
+    <UniformGrid Columns="2">
+     <Button Content="Keep" Command="{Binding KeepCommand}" Style="{StaticResource HmiSoftkey}" Height="36" Margin="2" AutomationProperties.Name="Keep Calibration draft"/>
+     <Button Content="Discard" Command="{Binding DiscardCommand}" Style="{StaticResource HmiSoftkey}" Height="36" Margin="2" AutomationProperties.Name="Discard Calibration draft"/>
+    </UniformGrid>
+   </StackPanel>
+  </Border>
+ </Grid>
+</UserControl>

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "batch_id": "STRUCT-01",
+  "task_id": "CORE",
+  "grant_sha256": "986d5d86f61b5a90cdad61502badf1e66bc8b42223076d02b2ede7fd191973cf",
+  "plan_sha256": "4708e6a3606c520bce13de9e66fb399f2eada4eed1af531ca78beb94ed2d6c3a",
+  "state_sha256": "019a839898f31f7ad91b11be5fa737cd3ec5b90948feb9de54b643c17bda53d5",
+  "failed_run": ".audit/batches/STRUCT-01/tasks/CORE/plan/history/20261121T171446-7dc503dfbe4a43e28b35f31866098dd4",
+  "failed_report_sha256": "37bc2c47beaf0aa53ecbbce8245b801bf1307847635e7f594c1dc9ab3ac5cfdc",
+  "approval_reference": "2026-11-22 user explicitly Duyệt 4 file, reseal và recovery một lần, then Duyệt bootstrap exact patch và tiếp tục; original STRUCT-01 CORE one-use only, no deadline/quota reset"
+}

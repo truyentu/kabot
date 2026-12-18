@@ -1,0 +1,8 @@
+name: invalid
+kinematics:
+  convention: standard_dh
+  ik_solver: auto
+  wrist_type: spherical
+  tcp_xyz_mm: [0, 0, 0]
+  tcp_rpy_deg: [0, 0, 0]
+  joints: []

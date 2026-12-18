@@ -1,0 +1,41 @@
+# Plan — `CI-U9-COBOT-SAFETY-ZONES-LOGBOOK-DIAG` (`INSPIRE-COBOT-HMI-V1`, Unit 9/10)
+
+- **Status:** `APPROVED_R3_SIMULATION_AND_GOLDEN_SCREEN` (`inspire/ci-u9-safety-zones-logbook-diag @ 1b59857a8026e4b91ad6b9e59365f6b2c8c76716`, parent `d9f41533`, `STAGED_PROD_DIFF_SRC = 648 <= 800`, Round-2 Dual Review `2/2 READY`, Isolation Gate `4/4 PASS` [`137/137` + `40/40`], `./scripts/gate_local.sh --strict` `LOCAL_GATE: PASS`, Human Safety Review `R3 Simulation` & Live QA `6/6` PNGs **APPROVED** by Project Owner)
+- **Last updated:** 2026-12-06
+- **Risk Tier:** **`R3`** (Safety Lock/Unlock gate, `ITwoStepSafetyPrompt` + TOCTOU `SessionEpoch`, 16 Workspace/CAD Zones `CONFIGURE_WORKSPACE_ZONES`, `SafetyProtected` Logbook immutability, zero `OVERRIDE_SAFETY` / `BYPASS_SHIELD`, honest `PENDING_LINUX_HW` RT qualification, `D10` Safety Logging protection)
+- **Base Commit:** `repo-hmi-cobot` `inspire/ci-u8-comm-io-submit-autext @ d9f415339c10d56d28f8ced341166041b26678de`
+- **Target Worktree / Branch:** `debug_output/INSPIRE-COBOT-HMI-V1/ci-u9-safety-zones-logbook-diag-wt` (`inspire/ci-u9-safety-zones-logbook-diag`)
+- **Target Ledger IDs (`6` IDs: `M7-01..M7-06`, advancing `43/54 -> 49/54`, plus closing `CI-U1-DEBT-01` sidebar placeholders `ST.Logbook` & `ST.Diagnostics`):**
+  1. `M7-01` (`ADAPT_INTENTIONAL`): Safety Overview & Lock/Unlock Gate (default LOCKED read-only; `Unlock >= 120×48 px` requires `CONN=Fresh && ManualT1 && IDLE && !BurstActive && ROLE==SafetyAdmin` via `AUTH_SWITCH_USER_ROLE("ADMIN")`; `Apply` requires `Unlocked && HasUnsavedZoneChanges` + `ITwoStepSafetyPrompt` with TOCTOU `SessionEpoch` + `PollNow()`; auto-lock on leave/AUTO/disconnect/apply-success; `Stay / Discard` prompt on leave with unsaved changes; live Safety Checksum `ComputeSafetyChecksumHex(in snap, zoneRevision)` synced to Overview + `HeaderBar`; `0` `OVERRIDE_SAFETY` / `BYPASS_SHIELD`).
+  2. `M7-02` (`UP-06`): 16 Workspace/CAD Zones (`8` Cartesian OBB + `8` Axis Zones) & Collision/OBB Avoidance (`GET_WORKSPACE_ZONES`, `CONFIGURE_WORKSPACE_ZONES`, `GET_MULTISEAM_CAD_ZONE_STATE`, `GET_SCAN_STATE`, `GET_WORKCELL_6D_STATE`, `GET_EXTERNAL_AXES`, `UP-11` Touch Numeric Keypad, `HmiUnits` `deg<->rad` & `mm<->m`, live 3D OBB sync via `ViewportStage.SyncWorkspaceZonesFromJson`, `ZoneCorrupt` / `LastZoneVerdict` / `LastViolatedZoneId`, live TCP violation pre-check).
+  3. `M7-03` (`ADR-009`): Dynamic `3..11` DOF Joint Limits Table (read-only kernel `QMin11`/`QMax11`/`Q11`/`JointKindMask11`, `HmiUnits` `deg`/`mm`, limit bar `< 5%` amber / violation red, `NaN`/missing -> `"UNKNOWN"`, never `0.0`; quick tighten via `Axis Zone`; `0` `GAP-06` stubs).
+  4. `M7-04` (`UP-08`): Structured Logbook `6×3` 18-bit Filter (`QUERY_LOGBOOK`, `CONFIGURE_LOGBOOK_FILTER`, `0x00000..0x3FFFF`, multi-shape colorblind-safe icons + `PROTECTED` shield, `0` Clear All / delete on `SafetyProtected` [`G-NEG-10`], `LogbookCorrupt` red lockout, `LogbookOverrunRejectedCount > 0` sticky amber warning, `More Details` dialog supporting `> 240`-char audit strings `B25-DEBT-01`, `Jump to Node` strictly `ManualT1 && Expert` `ADR-010`, mounted in `cobot/logbook-safety` AND Right Sidebar `ST.Logbook`).
+  5. `M7-05` (`UP-08`): Runtime Diagnostics & RT Qualification Snapshot (`GET_CALLER_STACK`, `GET_INTERRUPT_TABLE`, `GET_RT_QUALIFICATION_SNAPSHOT`, honest `Wave8SupervisionFormatter.FormatRtBadge` preserving `PENDING_LINUX_HW`, `0` `GAP-09` ISR editor stubs, mounted in `cobot/system-info` AND Right Sidebar `ST.Diagnostics`, closing `CI-U1-DEBT-01`).
+  6. `M7-06` (`D1..D10`): Support Bundle Export & DataPlane Telemetry Health (`GET_DATAPLANE_STATE`, `EXPORT_SUPPORT_BUNDLE`, `IsSafeId` `bundle_id`, enabled in `IDLE` or `FAULT_LATCHED`, `D10 SAFETY LOGGING PROTECTED` badge, disk health bar with `DiskProbeValid == false -> "DISK: UNKNOWN"` never `OK`, `< 80%` green / `>= 80%` amber `DISK_WARNING` / `D1SheddingActive`, `Export Support Bundle >= 200×52 px`, Copy 64-hex `ManifestSha256`).
+
+## Files Allowed (`PROD_DIFF_SRC <= 800`, `gt240 = 0`, all views `<= 300 L / 18.00 KB` CRLF, `avg <= 120`, `Apps/` stays `9 <= 12`)
+1. `src/RobotHmi.Cobot.App/Safety/SafetyWorkspaceZonesView.cs` *(new, `<= 195 L / 18.00 KB`)*
+2. `src/RobotHmi.Cobot.App/Safety/StructuredLogbookView.cs` *(new, `<= 180 L / 18.00 KB`)*
+3. `src/RobotHmi.Cobot.App/Safety/RuntimeDiagAndSupportView.cs` *(new, `<= 180 L / 18.00 KB`)*
+4. `src/RobotHmi.Cobot.App/Safety/SafetyLogbookHubView.cs` *(new, `<= 145 L / 14.00 KB`)*
+5. `src/RobotHmi.Cobot.App/Viewport3D/Viewport3DHudOverlay.cs` *(modify `<= 25` diff lines, `<= 165 L / 18.00 KB`)*
+6. `src/RobotHmi.Cobot.App/Shell/OmniCoreMainWindow.cs` *(modify `<= 10` diff lines, net `<= 0` bytes, `<= 242 L / 17.99 KB <= 18.00 KB`)*
+7. `src/RobotHmi.Cobot.App/Shell/PolyScopeXHeaderBar.cs` *(modify `<= 8` diff lines, `<= 194 L / 15.50 KB`, optional `int zoneRevision = 0` parameter on `ApplyLiveState`)*
+8. `tests/RobotHmi.Cobot.Tests/CobotSafetyZonesLogbookDiagR3Tests.cs` *(new; `0` edits to `13` frozen test files / `126` tests)*
+
+## Architecture & Modularity Design
+- Vertical Feature Slice under `src/RobotHmi.Cobot.App/Safety/` (`4` files, keeping `Apps/` at `9 <= 12` flat directory threshold).
+- `SafetyWorkspaceZonesView` owns `M7-02` (8 Cartesian OBB + 8 Axis Zones, validation, JSON serialization matching `MultiSeamCadZoneCoordinator.cpp`, `UP-11` Keypad, live 3D OBB sync & TCP violation preview) + `M7-03` (3..11 DOF Joint Limits read-only table + quick Axis Zone tighten).
+- `StructuredLogbookView` owns `M7-04` (6×3 18-bit filter matrix, `QUERY_LOGBOOK`/`CONFIGURE_LOGBOOK_FILTER`, `B25-DEBT-01` `> 240`-char fail-closed compat reader + `More Details` dialog, multi-shape colorblind-safe icons, `PROTECTED` shield, `LogbookCorrupt` lockout, `LogbookOverrunRejectedCount > 0` sticky amber warning, `Jump to Node` gated strictly by `ManualT1 && Expert`, dual-view sync between Hub and Right Sidebar `ST.Logbook`).
+- `RuntimeDiagAndSupportView` owns `M7-05` (`Caller Stack`, `Interrupt Table`, `RT Qualification` with `FormatRtBadge` preserving `PENDING_LINUX_HW`, `1.5 Hz` auto-refresh while open, `Jump to Node` gated by `ManualT1 && Expert`, dual-view sync between `cobot/system-info` and Right Sidebar `ST.Diagnostics`) + `M7-06` (`GET_DATAPLANE_STATE`, `EXPORT_SUPPORT_BUNDLE`, `D10 SAFETY LOGGING PROTECTED`, disk bar, Copy 64-hex `ManifestSha256`).
+- `SafetyLogbookHubView` owns `M7-01` (2-column Safety Application Hub, read-only Kernel Limits & Safety Overview overlay, Lock/Unlock gate requiring `Fresh && ManualT1 && IDLE && !BurstActive && SafetyAdmin`, `AUTH_SWITCH_USER_ROLE("ADMIN")` passcode prompt with zero hardcoded passcodes, `Apply` with `ITwoStepSafetyPrompt` + TOCTOU `SessionEpoch` + `PollNow()`, `Stay / Discard` leave guard, auto-lock on leave/AUTO/disconnect/apply-success, live Safety Checksum synced to Overview & HeaderBar).
+- `Viewport3DHudOverlay` mounts `SafetyHub` (`cobot/logbook-safety`), `DiagSupport` (`cobot/system-info` preserving `ModelBackupView.SystemInfoSection`), and Right Sidebar `ST.Logbook` / `ST.Diagnostics` (`ShowSidebar`) while forwarding live telemetry, `OnRoute`, `CloseModals`, `OnClosed`, and 3D zone picking (`zone_<id>` -> selects zone in `SafetyWorkspaceZonesView`).
+
+## Mandatory Verification & Done Criteria
+- `G-POS-10`, `G-NEG-03`, `G-NEG-04`, `G-NEG-10` + `R3` 4 groups (Unit + Property + `>= 10,500` Fuzz + Real-TCP `ZmtpMockServer` Timing `F058 <= 250 ms` & `SendEmergencyStopWhileStale` / auto-lock `< 50 ms`).
+- `audit_modularity.py` PASS (`fail=0, warn=0, gt240=0`, exact `PROD_DIFF_SRC <= 800`, CRLF byte sizes verified).
+- 3-target Release build (`net8.0`, `win-x64`, `linux-x64`, `TreatWarningsAsErrors=true`) `0W/0E`.
+- `verify_cobot_isolation_gate.ps1` `ALL 4 GATES PASSED` (`$env:TEMP = $env:TMP = "E:\iso_tmp"`).
+- `./scripts/gate_local.sh --strict` via Git Bash `LOCAL_GATE: PASS`.
+- Live Desktop Visual QA (`>= 5` PNGs under `debug_output/INSPIRE-COBOT-HMI-V1/live_qa_ci_u9/` at `1280×800` & `1920×1080`, visually inspected, `REMAINING_PROCS = 0`, literal `_` escaped with `__` in Avalonia `AccessText`).
+- Dual Independent Read-Only Review (`brand-spec-reviewer` + `brand-code-reviewer`) before local commit on `inspire/ci-u9-safety-zones-logbook-diag`.

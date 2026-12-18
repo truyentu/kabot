@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "R02",
+  "pdf_name": "ABB_Wizard_Easy_Programming_3HAC073766-001.pdf",
+  "pdf_sha256": "e6f67f432539a2a4dd762884ce981754b4378dcc8e92b809535f9e532bd6e58a",
+  "physical_pages": 62,
+  "dpi": 144,
+  "visually_reviewed": false,
+  "pages": [
+    {
+      "pdf_page": 13,
+      "printed_label": "13",
+      "image": "pdf-013.png",
+      "sha256": "4eca0c183bf0fc84dcde10acd531464d2c99a298b6958b7215719ca5764576fc",
+      "width": 1191,
+      "height": 1684
+    },
+    {
+      "pdf_page": 16,
+      "printed_label": "16",
+      "image": "pdf-016.png",
+      "sha256": "e7439492ecb4b4872b63f4c0dee24f1af76b166f0b8516a04da71cfb905d34e6",
+      "width": 1191,
+      "height": 1684
+    }
+  ]
+}

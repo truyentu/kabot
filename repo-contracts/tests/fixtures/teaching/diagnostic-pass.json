@@ -1,0 +1,26 @@
+{
+  "schema_version": "preview-diagnostic/1.0",
+  "operation_id": "op_b22_0001",
+  "world_id": "cell_b22_sim",
+  "world_revision": 42,
+  "draft_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "preview_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "result": "PASS",
+  "failed_stage": "NONE",
+  "diagnostic_code": "PREVIEW_PASS",
+  "source": {"semantic_node_id": null, "native_node_id": null, "sample_index": null},
+  "checks": {
+    "ik": "PASS", "reachability": "PASS", "singularity": "PASS", "collision": "PASS",
+    "workspace_zones": "PASS", "t1_velocity": "PASS", "submit_io": "PASS", "shield": "PASS"
+  },
+  "collision": {
+    "verdict": "CLEAR", "obstacle_id": null, "link_index": null,
+    "min_clearance_mm": 12.5, "clearance_scope": "FULL_TRAJECTORY"
+  },
+  "workspace_zone": {"zone_id": null, "axis_index": null, "violating_step": null},
+  "t1_velocity": {"limit_mm_s": 250, "max_observed_mm_s": 200},
+  "shield": {"verdict": "ACCEPT", "violation_code": null, "reason": null},
+  "envelope": {"nominal_checked": true, "corners_checked": 64, "failed_corner_index": -1, "all_clear": true},
+  "repairable": false,
+  "visual_trace_ref": "trace_b22_0001"
+}

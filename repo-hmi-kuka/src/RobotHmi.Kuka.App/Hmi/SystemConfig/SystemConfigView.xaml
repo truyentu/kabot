@@ -1,0 +1,894 @@
+<UserControl x:Class="RobotController.UI.Hmi.SystemConfig.SystemConfigView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.SystemConfig"
+ Background="#DCE5E7" FontFamily="Tahoma" FontSize="10.8"
+ AutomationProperties.Name="System Configuration and Honesty CORE_SIM workspace">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+   <Style TargetType="TextBox"><Setter Property="Padding" Value="3,2"/><Setter Property="MinHeight" Value="21"/><Setter Property="FontSize" Value="10.0"/></Style>
+
+   <Style x:Key="SysOrangeAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#F77F22"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#C45D0E"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="SysDangerAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#FAE1DC"/>
+    <Setter Property="Foreground" Value="#8C1D15"/>
+    <Setter Property="BorderBrush" Value="#A3463D"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="IpOctetBox" TargetType="TextBox">
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="2,2"/><Setter Property="MinHeight" Value="21"/>
+    <Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="10.0"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding HasIpError}" Value="True">
+      <Setter Property="BorderBrush" Value="#C92A2A"/><Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Background" Value="#FFF0F0"/><Setter Property="Foreground" Value="#8A1C1C"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="MaskOctetBox" TargetType="TextBox">
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="2,2"/><Setter Property="MinHeight" Value="21"/>
+    <Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="10.0"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding HasMaskError}" Value="True">
+      <Setter Property="BorderBrush" Value="#C92A2A"/><Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Background" Value="#FFF0F0"/><Setter Property="Foreground" Value="#8A1C1C"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="GwOctetBox" TargetType="TextBox">
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="2,2"/><Setter Property="MinHeight" Value="21"/>
+    <Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="10.0"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding HasGatewayError}" Value="True">
+      <Setter Property="BorderBrush" Value="#C92A2A"/><Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Background" Value="#FFF0F0"/><Setter Property="Foreground" Value="#8A1C1C"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="DnsOctetBox" TargetType="TextBox">
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="2,2"/><Setter Property="MinHeight" Value="21"/>
+    <Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="10.0"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding HasDnsError}" Value="True">
+      <Setter Property="BorderBrush" Value="#C92A2A"/><Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Background" Value="#FFF0F0"/><Setter Property="Foreground" Value="#8A1C1C"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="VariablesOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Variables}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="NetworkOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Network}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="SafetyOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Safety}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="EcoAuthOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.EcoAuth}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+
+   <Style x:Key="VarConfigSubOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVarSubMode}" Value="{x:Static local:VariableSubMode.Configuration}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="VarMonitorSubOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVarSubMode}" Value="{x:Static local:VariableSubMode.Monitor}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+
+   <Style x:Key="VarConfigFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Variables}"/>
+       <Condition Binding="{Binding SelectedVarSubMode}" Value="{x:Static local:VariableSubMode.Configuration}"/>
+      </MultiDataTrigger.Conditions>
+      <Setter Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="VarMonitorFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Variables}"/>
+       <Condition Binding="{Binding SelectedVarSubMode}" Value="{x:Static local:VariableSubMode.Monitor}"/>
+      </MultiDataTrigger.Conditions>
+      <Setter Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="NetworkFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Network}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="SafetyFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Safety}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="EcoFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.EcoAuth}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="32"/>
+   <RowDefinition Height="22"/>
+   <RowDefinition Height="29"/>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="30"/>
+   <RowDefinition Height="46"/>
+  </Grid.RowDefinitions>
+
+  <!-- Row 0: Orange Title + Close -->
+  <Border Background="{StaticResource HmiTitle}">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="10.2" Margin="8,2" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+    <Button Grid.Column="1" Content="Close" Style="{StaticResource HmiSoftkey}" Margin="2,3"
+     Command="{Binding DataContext.CloseWorkspaceCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+     AutomationProperties.Name="Close System Configuration"/>
+   </Grid>
+  </Border>
+
+  <!-- Row 1: Single-line Provenance Banner -->
+  <Border Grid.Row="1" Background="#FFF0C4" BorderBrush="#B8A464" BorderThickness="0,0,0,1" Padding="6,2">
+   <TextBlock Text="{Binding ProvenanceBanner}" FontSize="7.9" FontWeight="Bold" Foreground="#233D44" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+  </Border>
+
+  <!-- Row 2: 4 Top Tabs -->
+  <UniformGrid Grid.Row="2" Columns="4" Margin="2,2">
+   <Button Content="Variables" Tag="Variables" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="System tab Variables">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Variables}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Network" Tag="Network" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="System tab Network">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Network}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Safety &amp; I/O" Tag="Safety" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="System tab Safety">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.Safety}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="ECO &amp; Auth" Tag="EcoAuth" Click="SelectVariant" FontSize="9.8" AutomationProperties.Name="System tab ECO and Auth">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:SystemConfigVariant.EcoAuth}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+  </UniformGrid>
+
+  <!-- Row 3: Scrollable Body -->
+  <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6,3,6,4" AutomationProperties.Name="System Config scroll">
+   <StackPanel>
+
+    <!-- Sticky UNKNOWN Recovery Strip -->
+    <Border Visibility="{Binding NeedsReadback,Converter={StaticResource Visible}}" Background="#FADAD6" BorderBrush="#C92A2A" BorderThickness="1.5" Padding="6,4" Margin="0,0,0,5">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button Content="Readback" Style="{StaticResource SysOrangeAction}" Width="74" Height="25" Margin="0,0,4,0" Command="{Binding ReadbackCommand}" AutomationProperties.Name="Sticky Unknown Readback"/>
+       <Button Content="Discard" Style="{StaticResource SysDangerAction}" Width="68" Height="25" Command="{Binding DiscardCommand}" AutomationProperties.Name="Sticky Unknown Discard"/>
+      </StackPanel>
+      <StackPanel Margin="0,0,6,0">
+       <TextBlock Text="STICKY UNKNOWN · Context Drift / Unconfirmed Outcome (0 Replay)" FontWeight="Bold" FontSize="9.2" Foreground="#7A1810"/>
+       <TextBlock Text="Confirmed rev preserved. Press Readback before Discard unlocks." FontSize="8.6" Foreground="#6E1710"/>
+      </StackPanel>
+     </DockPanel>
+    </Border>
+
+    <!-- ==================== TAB 1: VARIABLES (Configuration Fig. 6-7 + Live Monitor) ==================== -->
+    <StackPanel Style="{StaticResource VariablesOnly}">
+
+     <!-- SUB-MODE A: CONFIGURATION (KSS 8.3 §6.8 Fig. 6-7) -->
+     <StackPanel Style="{StaticResource VarConfigSubOnly}">
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="5">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,4">
+         <Border DockPanel.Dock="Right" Padding="5,1" Background="#FFE7D1" BorderBrush="#D96B00" BorderThickness="1">
+          <TextBlock Text="{Binding VarConfigBadgeText}" FontSize="8.5" FontWeight="Bold" Foreground="#7A3900" AutomationProperties.Name="Variable config status badge"/>
+         </Border>
+         <TextBlock Text="Variable overview - Configuration (KSS 8.3 §6.8 Fig. 6-7)" FontWeight="Bold" FontSize="9.8" Foreground="#102D35"/>
+        </DockPanel>
+
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="5"/><ColumnDefinition Width="82"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <Border Background="#264C56" Padding="4,2,18,2">
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="42"/><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="#" Foreground="White" FontWeight="Bold" FontSize="8.6"/>
+            <TextBlock Grid.Column="1" Text="Status" Foreground="White" FontWeight="Bold" FontSize="8.6"/>
+            <TextBlock Grid.Column="2" Text="Name" Foreground="White" FontWeight="Bold" FontSize="8.6"/>
+            <TextBlock Grid.Column="3" Text="Variable (path / $sysvar)" Foreground="White" FontWeight="Bold" FontSize="8.6"/>
+           </Grid>
+          </Border>
+          <ListBox ItemsSource="{Binding VarConfigRows}" SelectedIndex="{Binding SelectedConfigRowIndex}" Height="124" BorderBrush="#9BB0B6" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Variable configuration rows">
+           <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="2,1"/></Style></ListBox.ItemContainerStyle>
+           <ListBox.ItemTemplate>
+            <DataTemplate>
+             <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="42"/><ColumnDefinition Width="108"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <TextBlock Text="{Binding Number}" FontWeight="Bold" FontSize="8.8"/>
+              <Border Grid.Column="1" Padding="3,0" Margin="0,0,3,0" BorderThickness="1" CornerRadius="2" BorderBrush="#8EC498" Background="#D8F0DC">
+               <TextBlock Text="{Binding StatusLabel}" FontSize="8.0" FontWeight="Bold" Foreground="#144520" HorizontalAlignment="Center"/>
+              </Border>
+              <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="8.8" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,0,3,0"/>
+              <TextBlock Grid.Column="3" Text="{Binding Path}" FontSize="8.7" FontWeight="Bold" Foreground="#173A44" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+             </Grid>
+            </DataTemplate>
+           </ListBox.ItemTemplate>
+          </ListBox>
+
+          <!-- Group Tabs Bar (< > Info | WeldMon | System · Max 10×25) -->
+          <Border Background="#C6D4D8" BorderBrush="#8C9EA3" BorderThickness="1" Padding="2" Margin="0,3,0,0">
+           <DockPanel>
+            <Button DockPanel.Dock="Left" Content="&lt;" Width="20" Height="20" Padding="0" Margin="0,0,2,0" Style="{StaticResource HmiSoftkey}" Command="{Binding PrevGroupCommand}" AutomationProperties.Name="Previous variable group"/>
+            <Button DockPanel.Dock="Left" Content="&gt;" Width="20" Height="20" Padding="0" Margin="0,0,4,0" Style="{StaticResource HmiSoftkey}" Command="{Binding NextGroupCommand}" AutomationProperties.Name="Next variable group"/>
+            <TextBlock DockPanel.Dock="Right" Text="Max 10×25" FontSize="8.2" FontWeight="Bold" Foreground="#274249" Margin="4,0,2,0"/>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+             <ScrollViewer.Resources>
+              <Style TargetType="ScrollBar">
+               <Setter Property="Height" Value="7"/>
+               <Setter Property="MinHeight" Value="0"/>
+              </Style>
+             </ScrollViewer.Resources>
+             <ItemsControl ItemsSource="{Binding VarGroups}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+               <DataTemplate>
+                <Button Command="{Binding DataContext.SelectGroupCommand,RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Index}" Height="20" Padding="4,0" Margin="0,0,2,0" FontSize="8.5">
+                 <Button.Style>
+                  <Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+                   <Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,2,1,1"/></DataTrigger></Style.Triggers>
+                  </Style>
+                 </Button.Style>
+                 <TextBlock Text="{Binding TabLabel}" FontSize="8.2" FontWeight="Bold" TextWrapping="NoWrap"/>
+                </Button>
+               </DataTemplate>
+              </ItemsControl.ItemTemplate>
+             </ItemsControl>
+            </ScrollViewer>
+           </DockPanel>
+          </Border>
+         </StackPanel>
+
+         <!-- Right Action Rail (Fig. 6-7) -->
+         <StackPanel Grid.Column="2">
+          <Button Content="Monitor" Style="{StaticResource SysOrangeAction}" Height="24" Margin="0,0,0,3" FontSize="9.0" Command="{Binding SwitchToMonitorCommand}" AutomationProperties.Name="Switch to Live Monitor"/>
+          <Button Content="+ Row" Style="{StaticResource HmiSoftkey}" Height="23" Margin="0,0,0,3" FontSize="8.9" Command="{Binding InsertRowBelowCommand}" AutomationProperties.Name="Insert variable row"/>
+          <Button Content="+ Group" Style="{StaticResource HmiSoftkey}" Height="23" Margin="0,0,0,3" FontSize="8.9" Command="{Binding InsertGroupAfterCommand}" AutomationProperties.Name="Insert variable group"/>
+          <Button Content="Del Row" Style="{StaticResource HmiSoftkey}" Height="23" Margin="0,0,0,3" FontSize="8.9" Command="{Binding DeleteSelectedRowCommand}" AutomationProperties.Name="Delete selected config row"/>
+          <Button Content="Del Grp" Style="{StaticResource HmiSoftkey}" Height="23" Margin="0" FontSize="8.9" Command="{Binding DeleteCurrentGroupCommand}" AutomationProperties.Name="Delete current config group"/>
+          <Border Background="White" BorderBrush="#B8C7CB" BorderThickness="1" Padding="3,2" Margin="0,3,0,0">
+           <TextBlock Text="Config-only Delete (0 runtime mutation)" FontSize="7.7" Foreground="#4A6066"/>
+          </Border>
+         </StackPanel>
+        </Grid>
+
+        <!-- Selected Row Editor -->
+        <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="5,4" Margin="0,4,0,0">
+         <StackPanel>
+          <DockPanel Margin="0,0,0,3">
+           <Border DockPanel.Dock="Right" Padding="4,0" Background="#DFE4E6" BorderBrush="#9AAAB0" BorderThickness="1">
+            <TextBlock Text="{Binding RowPathStatusBadge}" FontSize="8.1" FontWeight="Bold" Foreground="#28464E"/>
+           </Border>
+           <TextBlock Text="Selected Row Editor (Target Explicit Edit Semantics)" FontWeight="Bold" FontSize="9.0" Foreground="#1C4652"/>
+          </DockPanel>
+          <Grid>
+           <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="48"/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+           <TextBlock Text="Name" FontWeight="Bold" FontSize="9.0"/>
+           <TextBox Grid.Column="1" Text="{Binding EditRowNameInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditSelectedRow}" AutomationProperties.Name="Variable row name"/>
+           <TextBlock Grid.Column="3" Text="Refresh" FontWeight="Bold" FontSize="9.0"/>
+           <ComboBox Grid.Column="4" ItemsSource="{Binding RefreshModeOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding EditRowRefreshCode}" IsEnabled="{Binding CanEditSelectedRow}" FontSize="9.0" AutomationProperties.Name="Variable row refresh mode"/>
+          </Grid>
+          <Grid Margin="0,3,0,0">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="Variable path" FontWeight="Bold" FontSize="9.0"/>
+           <TextBox Grid.Column="1" Text="{Binding EditRowPathInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditSelectedRow}" AutomationProperties.Name="Variable row path"/>
+          </Grid>
+          <TextBlock Text="User syntax: /R1/&lt;Program&gt;/&lt;Variable&gt; — no intermediate folder, no .src/.dat extension." FontSize="8.1" Foreground="#4A6066" Margin="0,2,0,0"/>
+         </StackPanel>
+        </Border>
+
+        <!-- Group Layout Metadata (mm != WPF px) & Independent Role Thresholds -->
+        <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="5,4" Margin="0,4,0,0">
+         <StackPanel>
+          <DockPanel Margin="0,0,0,3">
+           <Border DockPanel.Dock="Right" Padding="4,0" Background="#DFE4E6" BorderBrush="#9AAAB0" BorderThickness="1">
+            <TextBlock Text="{Binding CurrentGroupHeaderBadge}" FontSize="8.1" FontWeight="Bold" Foreground="#28464E"/>
+           </Border>
+           <TextBlock Text="Group Layout Metadata (mm ≠ WPF px) &amp; Independent Role Thresholds" FontWeight="Bold" FontSize="9.0" Foreground="#1C4652"/>
+          </DockPanel>
+          <Grid>
+           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <StackPanel>
+            <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition/></Grid.ColumnDefinitions>
+             <TextBlock Text="Group name" FontWeight="Bold" FontSize="8.9"/>
+             <TextBox Grid.Column="1" Text="{Binding EditGroupNameInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanModifyVariableStructure}" AutomationProperties.Name="Variable group name"/>
+            </Grid>
+            <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition/><ColumnDefinition Width="26"/></Grid.ColumnDefinitions>
+             <TextBlock Text="Column width" FontWeight="Bold" FontSize="8.9"/>
+             <TextBox Grid.Column="1" Text="{Binding EditColWidthMmInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanModifyVariableStructure}" AutomationProperties.Name="Group column width mm"/>
+             <TextBlock Grid.Column="2" Text=" mm" FontSize="8.6" Foreground="#4A6066"/>
+            </Grid>
+            <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition/><ColumnDefinition Width="26"/></Grid.ColumnDefinitions>
+             <TextBlock Text="Row height" FontWeight="Bold" FontSize="8.9"/>
+             <TextBox Grid.Column="1" Text="{Binding EditRowHeightMmInput,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" IsEnabled="{Binding CanModifyVariableStructure}" AutomationProperties.Name="Group row height mm"/>
+             <TextBlock Grid.Column="2" Text=" mm" FontSize="8.6" Foreground="#4A6066"/>
+            </Grid>
+           </StackPanel>
+           <StackPanel Grid.Column="2">
+            <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/></Grid.ColumnDefinitions>
+             <TextBlock Text="Editable (min)" FontWeight="Bold" FontSize="8.9"/>
+             <ComboBox Grid.Column="1" ItemsSource="{Binding RoleOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding EditEditableRole}" IsEnabled="{Binding CanModifyVariableStructure}" FontSize="9.0" AutomationProperties.Name="Group editable minimum role"/>
+            </Grid>
+            <Grid Margin="0,3,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/></Grid.ColumnDefinitions>
+             <TextBlock Text="Visible (min)" FontWeight="Bold" FontSize="8.9"/>
+             <ComboBox Grid.Column="1" ItemsSource="{Binding RoleOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding EditVisibleRole}" IsEnabled="{Binding CanModifyVariableStructure}" FontSize="9.0" AutomationProperties.Name="Group visible minimum role"/>
+            </Grid>
+            <TextBlock Text="Persists to HmiVariables/variable_overview.yaml" FontSize="8.0" Foreground="#4A6066" Margin="0,4,0,0"/>
+           </StackPanel>
+          </Grid>
+         </StackPanel>
+        </Border>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+
+     <!-- SUB-MODE B: LIVE MONITOR (READ-ONLY CORE_SIM) -->
+     <StackPanel Style="{StaticResource VarMonitorSubOnly}">
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,4">
+         <Border DockPanel.Dock="Right" Padding="5,1" Background="#D8F0DC" BorderBrush="#74B380" BorderThickness="1">
+          <TextBlock Text="{Binding MonitorBadgeText}" FontSize="8.5" FontWeight="Bold" Foreground="#144520"/>
+         </Border>
+         <TextBlock Text="Variable overview — Live Monitor (Read-Only CORE_SIM)" FontWeight="Bold" FontSize="9.8" Foreground="#102D35"/>
+        </DockPanel>
+
+        <Border Background="#C6D4D8" BorderBrush="#8C9EA3" BorderThickness="1" Padding="2" Margin="0,0,0,4">
+         <DockPanel>
+          <Button DockPanel.Dock="Left" Content="&lt;" Width="20" Height="20" Padding="0" Margin="0,0,2,0" Style="{StaticResource HmiSoftkey}" Command="{Binding PrevGroupCommand}"/>
+          <Button DockPanel.Dock="Left" Content="&gt;" Width="20" Height="20" Padding="0" Margin="0,0,4,0" Style="{StaticResource HmiSoftkey}" Command="{Binding NextGroupCommand}"/>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding MonitorGroupAccessCaption}" FontSize="8.2" FontWeight="Bold" Foreground="#274249" Margin="4,0,2,0"/>
+          <ItemsControl ItemsSource="{Binding VarGroups}">
+           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+           <ItemsControl.ItemTemplate>
+            <DataTemplate>
+             <Button Command="{Binding DataContext.SelectGroupCommand,RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Index}" Height="20" Padding="6,0" Margin="0,0,2,0">
+              <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,2,1,1"/></DataTrigger></Style.Triggers></Style></Button.Style>
+              <TextBlock Text="{Binding MonitorTabLabel}" FontSize="8.4" FontWeight="Bold" TextWrapping="NoWrap"/>
+             </Button>
+            </DataTemplate>
+           </ItemsControl.ItemTemplate>
+          </ItemsControl>
+         </DockPanel>
+        </Border>
+
+        <Border Background="#264C56" Padding="4,2,18,2">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="34"/><ColumnDefinition Width="96"/><ColumnDefinition Width="126"/><ColumnDefinition Width="64"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <TextBlock Text="#" Foreground="White" FontWeight="Bold" FontSize="8.5"/>
+          <TextBlock Grid.Column="1" Text="Refr" Foreground="White" FontWeight="Bold" FontSize="8.5"/>
+          <TextBlock Grid.Column="2" Text="Name" Foreground="White" FontWeight="Bold" FontSize="8.5"/>
+          <TextBlock Grid.Column="3" Text="Variable" Foreground="White" FontWeight="Bold" FontSize="8.5"/>
+          <TextBlock Grid.Column="4" Text="Value" Foreground="White" FontWeight="Bold" FontSize="8.5" TextAlignment="Right" Margin="0,0,4,0"/>
+          <TextBlock Grid.Column="5" Text="Source / Quality" Foreground="White" FontWeight="Bold" FontSize="8.5"/>
+         </Grid>
+        </Border>
+
+        <ListBox ItemsSource="{Binding VarMonitorRows}" Height="164" BorderBrush="#9BB0B6" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Variable monitor rows">
+         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="2,2"/></Style></ListBox.ItemContainerStyle>
+         <ListBox.ItemTemplate>
+          <DataTemplate>
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="34"/><ColumnDefinition Width="96"/><ColumnDefinition Width="126"/><ColumnDefinition Width="64"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Number}" FontWeight="Bold" FontSize="8.7"/>
+            <TextBlock Grid.Column="1" Text="{Binding RefreshLabel}" FontSize="8.5" Foreground="#365058"/>
+            <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="8.7" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,0,2,0"/>
+            <TextBlock Grid.Column="3" Text="{Binding Path}" FontSize="8.6" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Column="4" Text="{Binding ValueDisplay}" FontSize="8.8" FontWeight="Bold" TextAlignment="Right" Margin="0,0,5,0"/>
+            <Border Grid.Column="5" Padding="4,0" BorderThickness="1" CornerRadius="2" HorizontalAlignment="Left">
+             <Border.Style>
+              <Style TargetType="Border">
+               <Setter Property="Background" Value="#D8F0DC"/><Setter Property="BorderBrush" Value="#8EC498"/>
+               <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUnresolved}" Value="True"><Setter Property="Background" Value="#FFF2CC"/><Setter Property="BorderBrush" Value="#D1B15A"/></DataTrigger>
+                <DataTrigger Binding="{Binding IsUnsupported}" Value="True"><Setter Property="Background" Value="#FADAD6"/><Setter Property="BorderBrush" Value="#C97870"/></DataTrigger>
+               </Style.Triggers>
+              </Style>
+             </Border.Style>
+             <TextBlock Text="{Binding StatusDisplay}" FontSize="8.0" FontWeight="Bold" Foreground="#102329" TextWrapping="NoWrap"/>
+            </Border>
+           </Grid>
+          </DataTemplate>
+         </ListBox.ItemTemplate>
+        </ListBox>
+       </StackPanel>
+      </Border>
+
+      <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+       <StackPanel>
+        <TextBlock Text="Runtime Resolver &amp; Refresh Honesty (S09-VAR-SNAPSHOT)" FontWeight="Bold" FontSize="9.4" Foreground="#102D35" Margin="0,0,0,3"/>
+        <TextBlock Text="{Binding MonitorProgramCaption,StringFormat=Loaded program snapshot: {0}}" FontSize="8.8" FontWeight="Bold" Foreground="#1C4652"/>
+        <TextBlock Text="Supported Executor sysvars (7): $OV_PRO, $VEL.CP, $ACC.CP, $APO.CDIS, $APO.CPTP, $TOOL, $BASE" FontSize="8.6" Margin="0,2,0,0"/>
+        <TextBlock Text="Unsupported sysvars (e.g. $ECO_LEVEL): Reported UNSUPPORTED ('—') — never faked as numeric 0." FontSize="8.6" FontWeight="Bold" Foreground="#8C1D15" Margin="0,2,0,0"/>
+        <TextBlock Text="Runtime value write: LOCKED in SIM (Executor.cpp dirty protected; toggling Config/Monitor sends 0 writes)." FontSize="8.5" Foreground="#523E0C" Margin="0,2,0,0"/>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+    </StackPanel>
+
+    <!-- ==================== TAB 2: NETWORK CONFIGURATION (Figs. 6-1..6-4) ==================== -->
+    <StackPanel Style="{StaticResource NetworkOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="5">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" BorderThickness="1">
+         <Border.Style>
+          <Style TargetType="Border">
+           <Setter Property="Background" Value="#E4F0F2"/><Setter Property="BorderBrush" Value="#7A9CA5"/>
+           <Style.Triggers><DataTrigger Binding="{Binding HasNetValidationError}" Value="True"><Setter Property="Background" Value="#FADAD6"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers>
+          </Style>
+         </Border.Style>
+         <TextBlock Text="{Binding NetworkBadgeText}" FontSize="8.5" FontWeight="Bold" Foreground="#13333C" AutomationProperties.Name="Network status badge"/>
+        </Border>
+        <TextBlock Text="Controller NIC Topology (Target HP IPC + Intel i350 — CONFIG_SIM)" FontWeight="Bold" FontSize="9.6" Foreground="#102D35"/>
+       </DockPanel>
+
+       <!-- 4-NIC Role Table -->
+       <Border Background="#264C56" Padding="4,2">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="74"/><ColumnDefinition Width="68"/><ColumnDefinition/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+         <TextBlock Text="NIC ID" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="1" Text="Role" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="2" Text="Saved Mode" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="3" Text="Saved Address / Scope" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="4" Text="Status" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+        </Grid>
+       </Border>
+       <ItemsControl ItemsSource="{Binding NetworkNics}">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <Border BorderBrush="#D0DADD" BorderThickness="1,0,1,1" Padding="4,2" Background="White">
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="74"/><ColumnDefinition Width="68"/><ColumnDefinition/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Id}" FontWeight="Bold" FontSize="8.6"/>
+            <TextBlock Grid.Column="1" Text="{Binding Role}" FontSize="8.6"/>
+            <TextBlock Grid.Column="2" Text="{Binding SavedMode}" FontSize="8.5"/>
+            <TextBlock Grid.Column="3" Text="{Binding SavedScope}" FontSize="8.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Column="4" Text="{Binding Status}" FontSize="8.2" FontWeight="Bold" Foreground="#1C4652"/>
+           </Grid>
+          </Border>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+
+       <!-- Service-HMI 4-Octet Form (KSS 8.3 Fig. 6-1) -->
+       <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="6,4" Margin="0,4,0,0">
+        <StackPanel>
+         <DockPanel Margin="0,0,0,3">
+          <TextBlock DockPanel.Dock="Right" Text="NO KUKA virtual5/6" FontSize="8.0" FontWeight="Bold" Foreground="#49585D"/>
+          <TextBlock Text="Service-HMI Interface Form (KSS 8.3 §6.1.1 Fig. 6-1)" FontWeight="Bold" FontSize="9.1" Foreground="#1C4652"/>
+         </DockPanel>
+
+         <Grid Margin="0,1">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <TextBlock Text="Address type" FontWeight="Bold" FontSize="9.0"/>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding AddressTypeOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding NetAddressType}" IsEnabled="{Binding CanEditNetwork}" FontSize="9.0" AutomationProperties.Name="Network address type"/>
+         </Grid>
+
+         <!-- Fixed IP Editable Octets -->
+         <StackPanel Visibility="{Binding IsFixedIpMode,Converter={StaticResource Visible}}">
+          <Grid Margin="0,2">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="IP address" FontWeight="Bold" FontSize="9.0"/>
+           <TextBox Grid.Column="1" Style="{StaticResource IpOctetBox}" Text="{Binding Ip0Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="IP octet 0"/>
+           <TextBlock Grid.Column="2" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="3" Style="{StaticResource IpOctetBox}" Text="{Binding Ip1Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="IP octet 1"/>
+           <TextBlock Grid.Column="4" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="5" Style="{StaticResource IpOctetBox}" Text="{Binding Ip2Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="IP octet 2"/>
+           <TextBlock Grid.Column="6" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="7" Style="{StaticResource IpOctetBox}" Text="{Binding Ip3Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="IP octet 3"/>
+          </Grid>
+
+          <Grid Margin="0,2">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="Subnet mask" FontWeight="Bold" FontSize="9.0"/>
+           <TextBox Grid.Column="1" Style="{StaticResource MaskOctetBox}" Text="{Binding Mask0Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Mask octet 0"/>
+           <TextBlock Grid.Column="2" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="3" Style="{StaticResource MaskOctetBox}" Text="{Binding Mask1Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Mask octet 1"/>
+           <TextBlock Grid.Column="4" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="5" Style="{StaticResource MaskOctetBox}" Text="{Binding Mask2Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Mask octet 2"/>
+           <TextBlock Grid.Column="6" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="7" Style="{StaticResource MaskOctetBox}" Text="{Binding Mask3Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Mask octet 3"/>
+          </Grid>
+
+          <Grid Margin="0,2">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="Standard gateway" FontWeight="Bold" FontSize="9.0"/>
+           <TextBox Grid.Column="1" Style="{StaticResource GwOctetBox}" Text="{Binding Gw0Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Gateway octet 0"/>
+           <TextBlock Grid.Column="2" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="3" Style="{StaticResource GwOctetBox}" Text="{Binding Gw1Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Gateway octet 1"/>
+           <TextBlock Grid.Column="4" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="5" Style="{StaticResource GwOctetBox}" Text="{Binding Gw2Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Gateway octet 2"/>
+           <TextBlock Grid.Column="6" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+           <TextBox Grid.Column="7" Style="{StaticResource GwOctetBox}" Text="{Binding Gw3Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditFixedIpFields}" AutomationProperties.Name="Gateway octet 3"/>
+          </Grid>
+         </StackPanel>
+
+         <!-- DHCP Deactivated Read-Only Display (KSS 8.3 §6.1.1 Step 3) -->
+         <StackPanel Visibility="{Binding IsDhcpMode,Converter={StaticResource Visible}}">
+          <Grid Margin="0,2">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="IP address" FontWeight="Bold" FontSize="9.0" Foreground="#5A6E74"/>
+           <Border Grid.Column="1" Background="#EDF2F3" BorderBrush="#B8C7CB" BorderThickness="1" Padding="4,2"><TextBlock Text="—  .  —  .  —  .  —   (Deactivated under DHCP · PDF 158)" FontSize="8.8" FontWeight="Bold" Foreground="#5A6E74" HorizontalAlignment="Center"/></Border>
+          </Grid>
+          <Grid Margin="0,2">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="Subnet mask" FontWeight="Bold" FontSize="9.0" Foreground="#5A6E74"/>
+           <Border Grid.Column="1" Background="#EDF2F3" BorderBrush="#B8C7CB" BorderThickness="1" Padding="4,2"><TextBlock Text="—  .  —  .  —  .  —" FontSize="8.8" FontWeight="Bold" Foreground="#5A6E74" HorizontalAlignment="Center"/></Border>
+          </Grid>
+          <Grid Margin="0,2">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <TextBlock Text="Standard gateway" FontWeight="Bold" FontSize="9.0" Foreground="#5A6E74"/>
+           <Border Grid.Column="1" Background="#EDF2F3" BorderBrush="#B8C7CB" BorderThickness="1" Padding="4,2"><TextBlock Text="—  .  —  .  —  .  —" FontSize="8.8" FontWeight="Bold" Foreground="#5A6E74" HorizontalAlignment="Center"/></Border>
+          </Grid>
+         </StackPanel>
+
+         <!-- DNS Server (Active in both Fixed & DHCP) -->
+         <Grid Margin="0,2">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <TextBlock Text="DNS Server" FontWeight="Bold" FontSize="9.0"/>
+          <TextBox Grid.Column="1" Style="{StaticResource DnsOctetBox}" Text="{Binding Dns0Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditNetwork}" AutomationProperties.Name="DNS octet 0"/>
+          <TextBlock Grid.Column="2" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+          <TextBox Grid.Column="3" Style="{StaticResource DnsOctetBox}" Text="{Binding Dns1Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditNetwork}" AutomationProperties.Name="DNS octet 1"/>
+          <TextBlock Grid.Column="4" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+          <TextBox Grid.Column="5" Style="{StaticResource DnsOctetBox}" Text="{Binding Dns2Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditNetwork}" AutomationProperties.Name="DNS octet 2"/>
+          <TextBlock Grid.Column="6" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+          <TextBox Grid.Column="7" Style="{StaticResource DnsOctetBox}" Text="{Binding Dns3Input,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditNetwork}" AutomationProperties.Name="DNS octet 3"/>
+         </Grid>
+        </StackPanel>
+       </Border>
+
+       <!-- Reserved Controller Role Subnets (Fig. 6-4) -->
+       <Border Visibility="{Binding ShowReservedSubnets,Converter={StaticResource Visible}}" Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="6,4" Margin="0,4,0,0">
+        <StackPanel>
+         <DockPanel Margin="0,0,0,2">
+          <TextBlock DockPanel.Dock="Right" Text="READ-ONLY" FontSize="8.0" FontWeight="Bold" Foreground="#49585D"/>
+          <TextBlock Text="Reserved Controller Role Subnets (Adapted from Fig. 6-4)" FontWeight="Bold" FontSize="9.0" Foreground="#1C4652"/>
+         </DockPanel>
+         <ItemsControl ItemsSource="{Binding ReservedSubnets}">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <Grid Margin="0,1">
+             <Grid.ColumnDefinitions><ColumnDefinition Width="136"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+             <TextBlock Text="{Binding RoleLabel}" FontSize="8.7" FontWeight="Bold"/>
+             <Border Grid.Column="1" Padding="2,1" BorderThickness="1.5">
+              <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF2F3"/><Setter Property="BorderBrush" Value="#B8C7CB"/><Style.Triggers><DataTrigger Binding="{Binding IsColliding}" Value="True"><Setter Property="Background" Value="#FFF0F0"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers></Style></Border.Style>
+              <TextBlock Text="{Binding Octet0}" FontSize="8.7" FontWeight="Bold" HorizontalAlignment="Center"/>
+             </Border>
+             <TextBlock Grid.Column="2" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+             <Border Grid.Column="3" Padding="2,1" BorderThickness="1.5">
+              <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF2F3"/><Setter Property="BorderBrush" Value="#B8C7CB"/><Style.Triggers><DataTrigger Binding="{Binding IsColliding}" Value="True"><Setter Property="Background" Value="#FFF0F0"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers></Style></Border.Style>
+              <TextBlock Text="{Binding Octet1}" FontSize="8.7" FontWeight="Bold" HorizontalAlignment="Center"/>
+             </Border>
+             <TextBlock Grid.Column="4" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+             <Border Grid.Column="5" Padding="2,1" BorderThickness="1.5">
+              <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF2F3"/><Setter Property="BorderBrush" Value="#B8C7CB"/><Style.Triggers><DataTrigger Binding="{Binding IsColliding}" Value="True"><Setter Property="Background" Value="#FFF0F0"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers></Style></Border.Style>
+              <TextBlock Text="{Binding Octet2}" FontSize="8.7" FontWeight="Bold" HorizontalAlignment="Center"/>
+             </Border>
+             <TextBlock Grid.Column="6" Text="." FontWeight="Bold" HorizontalAlignment="Center"/>
+             <Border Grid.Column="7" Padding="2,1" BorderThickness="1.5">
+              <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF2F3"/><Setter Property="BorderBrush" Value="#B8C7CB"/><Style.Triggers><DataTrigger Binding="{Binding IsColliding}" Value="True"><Setter Property="Background" Value="#FFF0F0"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers></Style></Border.Style>
+              <TextBlock Text="{Binding Octet3}" FontSize="8.7" FontWeight="Bold" HorizontalAlignment="Center"/>
+             </Border>
+            </Grid>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+        </StackPanel>
+       </Border>
+
+       <!-- Three-Layer Identity + Locked PROFINET/NAT/Filters -->
+       <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="6,4" Margin="0,4,0,0">
+        <StackPanel>
+         <DockPanel Margin="0,0,0,2">
+          <TextBlock DockPanel.Dock="Right" Text="NIC APPLY LOCKED" FontSize="8.0" FontWeight="Bold" Foreground="#664900"/>
+          <TextBlock Text="Three-Layer Network State Separation (M09-A1 &amp; M09-G04)" FontWeight="Bold" FontSize="9.0" Foreground="#1C4652"/>
+         </DockPanel>
+         <TextBlock Text="{Binding DraftStateSummary,StringFormat=1. Draft: {0}}" FontSize="8.5" FontWeight="Bold"/>
+         <TextBlock Text="{Binding SavedConfigSummary,StringFormat=2. Saved (disk): {0}}" FontSize="8.5" Margin="0,1,0,0"/>
+         <TextBlock Text="{Binding ActiveTransportSummary,StringFormat=3. Active (now): {0}}" FontSize="8.5" Margin="0,1,0,3"/>
+         <UniformGrid Columns="3">
+          <Button Content="PROFINET (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="22" Margin="1" FontSize="8.4"/>
+          <Button Content="NAT 0/40 (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="22" Margin="1" FontSize="8.4"/>
+          <Button Content="Filters (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="22" Margin="1" FontSize="8.4"/>
+         </UniformGrid>
+        </StackPanel>
+       </Border>
+
+       <Border Padding="5,4" Margin="0,4,0,0" BorderThickness="1">
+        <Border.Style>
+         <Style TargetType="Border">
+          <Setter Property="Background" Value="#FFF7E0"/><Setter Property="BorderBrush" Value="#CFA94E"/>
+          <Style.Triggers><DataTrigger Binding="{Binding HasNetValidationError}" Value="True"><Setter Property="Background" Value="#FADAD6"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers>
+         </Style>
+        </Border.Style>
+        <TextBlock Text="{Binding NetworkNoteText}" FontSize="8.5" Foreground="#4A380C"/>
+       </Border>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- ==================== TAB 3: SAFETY & I/O HONESTY (Fig. 6-5 & §6.2–6.7) ==================== -->
+    <StackPanel Style="{StaticResource SafetyOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FADAD6" BorderBrush="#C92A2A" BorderThickness="1">
+         <TextBlock Text="SAFETY UNKNOWN" FontSize="8.5" FontWeight="Bold" Foreground="#7A1810"/>
+        </Border>
+        <TextBlock Text="Safety Controller &amp; Axis Monitoring (KSS 8.3 §6.3–6.7 · READ-ONLY)" FontWeight="Bold" FontSize="9.6" Foreground="#102D35"/>
+       </DockPanel>
+
+       <TextBlock Text="Safety controller / HnfHlp readback: UNKNOWN · NOT CONNECTED (aligned with R13 popovers)" FontSize="8.7" FontWeight="Bold" Foreground="#8C1D15"/>
+       <TextBlock Text="Required user group: Safety recovery (UNAVAILABLE · UI Expert/SIM ≠ safety authority)" FontSize="8.6" Margin="0,2,0,0"/>
+       <TextBlock Text="{Binding SafetyChecksumCaption,StringFormat=Checksum (General / XML): {0}}" FontSize="8.6" FontWeight="Bold" Foreground="#1C4652" Margin="0,2,0,4"/>
+
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="184"/></Grid.ColumnDefinitions>
+        <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="4">
+         <StackPanel>
+          <TextBlock Text="Reference Schema Only (Not Target Tuning)" FontWeight="Bold" FontSize="8.8" Foreground="#1C4652" Margin="0,0,0,3"/>
+          <Border Background="#264C56" Padding="3,2">
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="Parameter" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+            <TextBlock Grid.Column="1" Text="Live" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+            <TextBlock Grid.Column="2" Text="Src Ref (PDF 164)" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+           </Grid>
+          </Border>
+          <ItemsControl ItemsSource="{Binding SafetyReferenceRows}">
+           <ItemsControl.ItemTemplate>
+            <DataTemplate>
+             <Border BorderBrush="#D0DADD" BorderThickness="1,0,1,1" Padding="3,2">
+              <Grid>
+               <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+               <TextBlock Text="{Binding Name}" FontSize="8.4"/>
+               <TextBlock Grid.Column="1" Text="{Binding LiveDisplay}" FontWeight="Bold" FontSize="8.4"/>
+               <TextBlock Grid.Column="2" Text="{Binding SourceRef}" FontSize="8.2" Foreground="#365058"/>
+              </Grid>
+             </Border>
+            </DataTemplate>
+           </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Braking time = monitor ramp only (≠ trajectory decel / STOP 2 open BUG#16). TCP/flange 250 mm/s monitored independently." FontSize="8.0" Foreground="#6E1710" Margin="0,3,0,0"/>
+         </StackPanel>
+        </Border>
+
+        <!-- KSS 8.3 Fig. 6-5 Vector Braking Ramp Diagram -->
+        <Border Grid.Column="2" Background="#FAFCFC" BorderBrush="#97AAB0" BorderThickness="1" Padding="3">
+         <StackPanel>
+          <Canvas Width="176" Height="106" Background="White" ClipToBounds="True">
+           <TextBlock Canvas.Left="42" Canvas.Top="3" Text="MONITOR RAMP ONLY (300ms)" FontSize="7.0" FontWeight="Bold" Foreground="#7A1810" TextWrapping="NoWrap"/>
+           <Line X1="26" Y1="15" X2="26" Y2="88" Stroke="#1C4652" StrokeThickness="1.3"/>
+           <Line X1="26" Y1="88" X2="168" Y2="88" Stroke="#1C4652" StrokeThickness="1.3"/>
+           <TextBlock Canvas.Left="16" Canvas.Top="12" Text="V" FontSize="8.0" FontWeight="Bold" Foreground="#102D35"/>
+           <TextBlock Canvas.Left="162" Canvas.Top="89" Text="t" FontSize="8.0" FontWeight="Bold" Foreground="#102D35"/>
+           <Line X1="26" Y1="24" X2="48" Y2="24" Stroke="#9AAAB0" StrokeDashArray="2,2" StrokeThickness="1"/>
+           <Line X1="26" Y1="74" X2="152" Y2="74" Stroke="#9AAAB0" StrokeDashArray="2,2" StrokeThickness="1"/>
+           <Line X1="48" Y1="24" X2="48" Y2="88" Stroke="#9AAAB0" StrokeDashArray="2,2" StrokeThickness="1"/>
+           <TextBlock Canvas.Left="2" Canvas.Top="18" Text="106%" FontSize="7.0" FontWeight="Bold" Foreground="#365058"/>
+           <TextBlock Canvas.Left="9" Canvas.Top="36" Text="V0" FontSize="7.2" FontWeight="Bold" Foreground="#102D35"/>
+           <TextBlock Canvas.Left="1" Canvas.Top="68" Text="10.6%" FontSize="7.0" FontWeight="Bold" Foreground="#365058"/>
+           <TextBlock Canvas.Left="44" Canvas.Top="89" Text="t0" FontSize="7.2" FontWeight="Bold" Foreground="#102D35"/>
+           <Path Data="M 26,42 Q 44,37 48,35 Q 60,32 68,62 Q 74,84 86,88" Stroke="#102329" StrokeThickness="1.8"/>
+           <Polyline Points="48,24 106,74 118,74 118,88" Stroke="#9C2C68" StrokeThickness="1.6"/>
+           <Polyline Points="48,24 138,74 150,74 150,88" Stroke="#2394C7" StrokeThickness="1.6" StrokeDashArray="3,2"/>
+           <TextBlock Canvas.Left="60" Canvas.Top="62" Text="1" FontSize="7.2" FontWeight="Bold" Foreground="#102329"/>
+           <TextBlock Canvas.Left="92" Canvas.Top="48" Text="2" FontSize="7.2" FontWeight="Bold" Foreground="#9C2C68"/>
+           <TextBlock Canvas.Left="126" Canvas.Top="48" Text="3" FontSize="7.2" FontWeight="Bold" Foreground="#2394C7"/>
+           <TextBlock Canvas.Left="104" Canvas.Top="89" Text="tend" FontSize="7.0" FontWeight="Bold" Foreground="#9C2C68"/>
+           <TextBlock Canvas.Left="136" Canvas.Top="89" Text="tend'" FontSize="7.0" FontWeight="Bold" Foreground="#2394C7"/>
+          </Canvas>
+          <TextBlock Text="Fig. 6-5 (PDF 165): Higher Braking time flattens monitor ramp; does NOT alter decel." FontSize="7.9" Foreground="#365058" TextAlignment="Center" Margin="0,2,0,0"/>
+         </StackPanel>
+        </Border>
+       </Grid>
+
+       <TextBlock Text="M09-A4 / M09-A5: Source checksum XML discrepancy (SGTLCRC.XML vs SCTLCRC.XML, PDF 167) &amp; machine-data deviations require independent safety-controller readback, never UI echo." FontSize="8.0" Foreground="#523E0C" Margin="0,3,0,1"/>
+
+       <UniformGrid Columns="4" Margin="0,3,0,0">
+        <Button Content="Save (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.5"/>
+        <Button Content="Verify (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.5"/>
+        <Button Content="Reconcile" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.5"/>
+        <Button Content="XML Exp (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.5"/>
+       </UniformGrid>
+      </StackPanel>
+     </Border>
+
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,3">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FADAD6" BorderBrush="#C92A2A" BorderThickness="1">
+         <TextBlock Text="LOCKED IN SIM" FontSize="8.3" FontWeight="Bold" Foreground="#7A1810"/>
+        </Border>
+        <TextBlock Text="I/O Drivers — Reconfigure (KSS 8.3 §6.2 PDF 163 · M09-G05)" FontWeight="Bold" FontSize="9.4" Foreground="#102D35"/>
+       </DockPanel>
+       <TextBlock Text="Driver reconfigure transaction: UNAVAILABLE (transient drops ALL physical outputs to 0)" FontSize="8.6" FontWeight="Bold" Foreground="#8C1D15"/>
+       <TextBlock Text="R11 separation (M09-A3): Refresh &amp; Spare DO13 SIM write NEVER trigger Reconfigure (0 IOManager writes; SIM-map-r1 untouched)." FontSize="8.5" Margin="0,2,0,3"/>
+       <Button Content="Reconfigure I/O Drivers (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" HorizontalAlignment="Left" Padding="10,0" FontSize="8.6"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- ==================== TAB 4: ECO & AUTH BOUNDARY (§6.9–6.10) ==================== -->
+    <StackPanel Style="{StaticResource EcoAuthOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FADAD6" BorderBrush="#C92A2A" BorderThickness="1">
+         <TextBlock Text="UNSUPPORTED" FontSize="8.5" FontWeight="Bold" Foreground="#7A1810"/>
+        </Border>
+        <TextBlock Text="Energy Saving Mode — $ECO_LEVEL (KSS 8.3 §6.10 PDF 170–171)" FontWeight="Bold" FontSize="9.6" Foreground="#102D35"/>
+       </DockPanel>
+
+       <TextBlock Text="Runtime Executor status: $ECO_LEVEL UNSUPPORTED (Executor.cpp dirty protected; numeric 0 ≠ #OFF)" FontSize="8.7" FontWeight="Bold" Foreground="#8C1D15"/>
+       <TextBlock Text="Preconditions (PDF 171): $ADAP_ACC &lt;&gt; #NONE · $OPT_MOVE &lt;&gt; #NONE (not in SIM)" FontSize="8.6" Margin="0,2,0,4"/>
+
+       <UniformGrid Columns="4" Margin="0,0,0,4">
+        <Button Content="#OFF (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.4"/>
+        <Button Content="#LOW (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.4"/>
+        <Button Content="#MIDDLE (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.4"/>
+        <Button Content="#HIGH (LOCK)" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Height="23" Margin="1" FontSize="8.4"/>
+       </UniformGrid>
+
+       <Border Background="#264C56" Padding="4,2">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="96"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+         <TextBlock Text="Motion Type (KSS 8.3 §6.10 p170)" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="1" Text="Effect?" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="2" Text="SIM Status" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+        </Grid>
+       </Border>
+       <ItemsControl ItemsSource="{Binding EcoMatrixRows}">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <Border BorderBrush="#D0DADD" BorderThickness="1,0,1,1" Padding="4,2" Background="White">
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="96"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding MotionType}" FontSize="8.4"/>
+            <TextBlock Grid.Column="1" Text="{Binding Effect}" FontWeight="Bold" FontSize="8.4"/>
+            <TextBlock Grid.Column="2" Text="{Binding SimStatus}" FontWeight="Bold" FontSize="8.2" Foreground="#7A1810"/>
+           </Grid>
+          </Border>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+       <TextBlock Text="M09-A8: $ECO_LEVEL is NOT HOV/POV override, NOT LIN singularity slowdown, and NOT display sleep." FontSize="8.2" Foreground="#523E0C" Margin="0,3,0,0"/>
+      </StackPanel>
+     </Border>
+
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6" Margin="0,5,0,0">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,3">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FFF2CC" BorderBrush="#D1B15A" BorderThickness="1">
+         <TextBlock Text="R12 / G10 GATE" FontSize="8.3" FontWeight="Bold" Foreground="#664900"/>
+        </Border>
+        <TextBlock Text="Password &amp; Production Authentication Boundary (KSS 8.3 §6.9 · M09-G13)" FontWeight="Bold" FontSize="9.4" Foreground="#102D35"/>
+       </DockPanel>
+       <TextBlock Text="{Binding AuthContextSummary,StringFormat=Current SIM context: {0}}" FontSize="8.6" FontWeight="Bold"/>
+       <TextBlock Text="Legacy UI08-USERS-R12 owner: Preserved intact (no fake local plaintext password store)." FontSize="8.5" Margin="0,2,0,0"/>
+       <TextBlock Text="Production gate (G10): Controller-owned hashed credentials, protected transport, session revocation." FontSize="8.5" Margin="0,2,0,4"/>
+       <Button Style="{StaticResource SysOrangeAction}" Height="26" HorizontalAlignment="Right" Padding="10,0" Command="{Binding OpenUsersGroupCommand}" AutomationProperties.Name="Open User group R12">
+        <TextBlock Text="Open User group (UI08-USERS-R12) ▸" FontSize="9.0" FontWeight="Bold" Foreground="White" TextWrapping="NoWrap"/>
+       </Button>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+   </StackPanel>
+  </ScrollViewer>
+
+  <!-- Row 4: Status / Notice Bar -->
+  <Border Grid.Row="4" Background="#EAEEF0" BorderBrush="#9BB0B6" BorderThickness="0,1,0,0" Padding="6,2">
+   <TextBlock Text="{Binding Notice}" FontSize="8.6" Foreground="#172D34" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.Name="System Config status notice"/>
+  </Border>
+
+  <!-- Row 5: Softkey Footer -->
+  <Border x:Name="SystemConfigFooter" Grid.Row="5" Background="#BDCECD" BorderBrush="#849696" BorderThickness="0,1,0,0" Padding="3">
+   <Grid>
+    <UniformGrid Columns="5" Style="{StaticResource VarConfigFooterStyle}">
+     <Button Content="Stop" Style="{StaticResource SysDangerAction}" Margin="1" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding BackCommand}"/>
+     <Button Content="Monitor" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding SwitchToMonitorCommand}"/>
+     <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding CancelDraftCommand}"/>
+     <Button Content="Save" Style="{StaticResource SysOrangeAction}" Margin="1" Command="{Binding SaveVariablesCommand}" AutomationProperties.Name="Save Variable Overview"/>
+    </UniformGrid>
+
+    <UniformGrid Columns="5" Style="{StaticResource VarMonitorFooterStyle}">
+     <Button Content="Stop" Style="{StaticResource SysDangerAction}" Margin="1" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding BackCommand}"/>
+     <Button Content="Config" Style="{StaticResource SysOrangeAction}" Margin="1" Command="{Binding SwitchToConfigCommand}"/>
+     <Button Content="Refresh Now" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding RefreshMonitorNowCommand}" AutomationProperties.Name="Refresh Variable Monitor Now"/>
+     <Button Content="Save" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Margin="1"/>
+    </UniformGrid>
+
+    <UniformGrid Columns="5" Style="{StaticResource NetworkFooterStyle}">
+     <Button Content="Stop" Style="{StaticResource SysDangerAction}" Margin="1" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding BackCommand}"/>
+     <Button Content="Subnets" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding ToggleSubnetsCommand}" AutomationProperties.Name="Toggle Reserved Subnets"/>
+     <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding CancelDraftCommand}"/>
+     <Button Content="Save" Style="{StaticResource SysOrangeAction}" Margin="1" Command="{Binding SaveNetworkCommand}" AutomationProperties.Name="Save Network Config"/>
+    </UniformGrid>
+
+    <UniformGrid Columns="5" Style="{StaticResource SafetyFooterStyle}">
+     <Button Content="Stop" Style="{StaticResource SysDangerAction}" Margin="1" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding BackCommand}"/>
+     <Button Content="R11 Diag" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding OpenR11DiagnosticsCommand}" AutomationProperties.Name="Open R11 Diagnostics"/>
+     <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Margin="1"/>
+     <Button Content="Save" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Margin="1"/>
+    </UniformGrid>
+
+    <UniformGrid Columns="5" Style="{StaticResource EcoFooterStyle}">
+     <Button Content="Stop" Style="{StaticResource SysDangerAction}" Margin="1" Command="{Binding DataContext.Programs.StopCommand,RelativeSource={RelativeSource AncestorType=Window}}"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding BackCommand}"/>
+     <Button Content="User Group" Style="{StaticResource HmiSoftkey}" Margin="1" Command="{Binding OpenUsersGroupCommand}" AutomationProperties.Name="Footer User Group"/>
+     <Button Content="Cancel" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Margin="1"/>
+     <Button Content="Save" Style="{StaticResource HmiSoftkey}" IsEnabled="False" Margin="1"/>
+    </UniformGrid>
+   </Grid>
+  </Border>
+
+  <!-- Dirty Leave Confirmation Modal -->
+  <Grid Grid.RowSpan="6" Background="#88102329" Visibility="{Binding LeavePrompt,Converter={StaticResource Visible}}" AutomationProperties.Name="System Config unsaved draft prompt">
+   <Border Width="380" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#F7FAFB" BorderBrush="#F77F22" BorderThickness="2" Padding="12">
+    <StackPanel>
+     <TextBlock Text="Unsaved System Configuration Draft" FontWeight="Bold" FontSize="11.2" Foreground="#102D35"/>
+     <TextBlock Text="You have unsent Variable Overview or Network Configuration edits. Keep editing or discard local changes (confirmed CORE_SIM YAML files stay unchanged)?" Margin="0,6,0,10" FontSize="9.6"/>
+     <UniformGrid Columns="2">
+      <Button Content="Keep Draft" Style="{StaticResource SysOrangeAction}" Height="32" Margin="0,0,4,0" Command="{Binding KeepCommand}" AutomationProperties.Name="Keep System Config draft"/>
+      <Button Content="Discard" Style="{StaticResource SysDangerAction}" Height="32" Margin="4,0,0,0" Command="{Binding DiscardCommand}" AutomationProperties.Name="Discard System Config draft"/>
+     </UniformGrid>
+    </StackPanel>
+   </Border>
+  </Grid>
+ </Grid>
+</UserControl>

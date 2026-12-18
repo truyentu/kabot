@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grc:semantic-skill-flow:1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "world_id", "world_revision", "catalog_id", "catalog_revision", "nodes"],
+  "properties": {
+    "schema_version": {"const": "semantic-skill-flow/1.0"},
+    "world_id": {"$ref": "#/$defs/id"},
+    "world_revision": {"$ref": "urn:grc:teaching-types:1.0#/$defs/revision"},
+    "catalog_id": {"$ref": "#/$defs/id"},
+    "catalog_revision": {"$ref": "urn:grc:teaching-types:1.0#/$defs/revision"},
+    "nodes": {
+      "type": "array", "minItems": 4, "maxItems": 32,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/SelectSeam"},
+          {"$ref": "#/$defs/MoveToApprovedPose"},
+          {"$ref": "#/$defs/FollowSeam"}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": {"$ref": "urn:grc:teaching-types:1.0#/$defs/id"},
+    "node_id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,23}$"},
+    "SelectSeamArgs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["workpiece_ref", "seam_ref", "recipe_ref"],
+      "properties": {
+        "workpiece_ref": {"$ref": "#/$defs/id"},
+        "seam_ref": {"$ref": "#/$defs/id"},
+        "recipe_ref": {"$ref": "#/$defs/id"}
+      }
+    },
+    "MovePoseArgs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pose_ref"],
+      "properties": {"pose_ref": {"$ref": "#/$defs/id"}}
+    },
+    "FollowSeamArgs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["seam_ref"],
+      "properties": {"seam_ref": {"$ref": "#/$defs/id"}}
+    },
+    "SelectSeam": {
+      "type": "object", "additionalProperties": false,
+      "required": ["node_id", "skill_id", "version", "args"],
+      "properties": {
+        "node_id": {"$ref": "#/$defs/node_id"},
+        "skill_id": {"const": "SelectSeam"},
+        "version": {"const": "1.0"},
+        "args": {"$ref": "#/$defs/SelectSeamArgs"}
+      }
+    },
+    "MoveToApprovedPose": {
+      "type": "object", "additionalProperties": false,
+      "required": ["node_id", "skill_id", "version", "args"],
+      "properties": {
+        "node_id": {"$ref": "#/$defs/node_id"},
+        "skill_id": {"const": "MoveToApprovedPose"},
+        "version": {"const": "1.0"},
+        "args": {"$ref": "#/$defs/MovePoseArgs"}
+      }
+    },
+    "FollowSeam": {
+      "type": "object", "additionalProperties": false,
+      "required": ["node_id", "skill_id", "version", "args"],
+      "properties": {
+        "node_id": {"$ref": "#/$defs/node_id"},
+        "skill_id": {"const": "FollowSeam"},
+        "version": {"const": "1.0"},
+        "args": {"$ref": "#/$defs/FollowSeamArgs"}
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+<UserControl x:Class="RobotController.UI.Hmi.Frames.FrameCalibrationView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" FontFamily="Arial" FontSize="12">
+ <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible"/></UserControl.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12,14">
+  <TextBlock Text="{Binding RecordTitle}" FontWeight="Bold" FontSize="14" Margin="0,0,0,12"/>
+  <Border BorderBrush="#A0ABB3" BorderThickness="0,1,0,0" Margin="0,0,0,14"/>
+  <StackPanel Visibility="{Binding CalibrationIdentity,Converter={StaticResource Visible}}">
+   <TextBlock Text="Number / Name" FontWeight="Bold" Margin="0,0,0,18"/>
+   <TextBlock Text="{Binding SavedRevision}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,12"/>
+   <TextBlock Text="Name" Margin="0,0,0,5"/><TextBox Text="{Binding RecordName,UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding InputsReadOnly}" AutomationProperties.Name="Calibration name" Height="33" Padding="7"/>
+   <TextBlock Text="{Binding MountedTool}" TextWrapping="Wrap" Margin="0,20,0,12"/>
+   <TextBlock Text="Next bắt đầu thu mẫu. Saved, active Jog và chương trình chưa đổi." TextWrapping="Wrap"/>
+  </StackPanel>
+  <Grid Visibility="{Binding CalibrationCollect,Converter={StaticResource Visible}}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+   <StackPanel><TextBlock Text="{Binding CaptureInstruction}" TextWrapping="Wrap" Margin="0,0,0,17"/>
+    <TextBlock Text="{Binding CaptureSummary}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+    <TextBlock Text="{Binding CurrentSampleDescription}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+    <TextBlock Text="{Binding CalibrationMethodNote}" TextWrapping="Wrap" FontStyle="Italic" Foreground="#627580"/>
+   </StackPanel>
+   <Border Grid.Column="2" Background="#F4F6F7" BorderBrush="#9CAFB9" BorderThickness="1" Padding="8" Height="260" VerticalAlignment="Top">
+<Grid>    <Canvas Width="200" Height="230" Visibility="{Binding CalibrationXyz,Converter={StaticResource Visible}}">
+     <TextBlock Text="P1" Canvas.Left="9" Canvas.Top="12"/><TextBlock Text="P2" Canvas.Left="109" Canvas.Top="12"/><TextBlock Text="P3" Canvas.Left="9" Canvas.Top="130"/><TextBlock Text="P4" Canvas.Left="109" Canvas.Top="130"/>
+     <Path Stroke="#7D8E98" StrokeThickness="6" Data="M 15,35 L 55,70 M 160,35 L 125,70 M 15,150 L 45,195 M 155,150 L 135,195"/>
+     <Path Stroke="#2398CB" StrokeThickness="2" Data="M 8,90 L 88,90 M 108,90 L 188,90 M 8,215 L 88,215 M 108,215 L 188,215"/>
+     <Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="51" Canvas.Top="66"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="121" Canvas.Top="66"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="41" Canvas.Top="191"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="131" Canvas.Top="191"/>
+    </Canvas><Canvas Width="200" Height="230" Visibility="{Binding CalibrationBase,Converter={StaticResource Visible}}">
+    <Path Stroke="#2398CB" StrokeThickness="2" Data="M 30,190 L 180,190 M 30,190 L 30,40 M 30,190 L 125,65"/>
+    <TextBlock Text="Origin" Canvas.Left="15" Canvas.Top="201"/><TextBlock Text="+X" Canvas.Left="177" Canvas.Top="178"/><TextBlock Text="+Y" Canvas.Left="121" Canvas.Top="48"/><TextBlock Text="+Z" Canvas.Left="14" Canvas.Top="24"/>
+    <Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="26" Canvas.Top="186"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="150" Canvas.Top="186"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="90" Canvas.Top="98"/>
+    <TextBlock Text="XY (+Y)" Canvas.Left="100" Canvas.Top="94"/>
+   </Canvas></Grid>
+   </Border>
+  </Grid>
+  <Grid Visibility="{Binding CalibrationResult,Converter={StaticResource Visible}}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+   <ItemsControl ItemsSource="{Binding PoseRows}"><ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="#BBC4CA" BorderThickness="0,0,0,1" Padding="4,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition/><ColumnDefinition Width="25"/></Grid.ColumnDefinitions><TextBlock Text="{Binding [0]}" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="{Binding [1]}"/><TextBlock Grid.Column="2" Text="{Binding [2]}" FontSize="10"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+   <Border Grid.Column="2" Background="#F4F6F7" BorderBrush="#9CAFB9" BorderThickness="1" Height="248" VerticalAlignment="Top"><Grid><Canvas Width="200" Height="230" Visibility="{Binding CalibrationBase,Converter={StaticResource Visible}}">
+    <Path Stroke="#2398CB" StrokeThickness="2" Data="M 30,190 L 180,190 M 30,190 L 30,40 M 30,190 L 125,65"/>
+    <TextBlock Text="Origin" Canvas.Left="15" Canvas.Top="201"/><TextBlock Text="+X" Canvas.Left="177" Canvas.Top="178"/><TextBlock Text="+Y" Canvas.Left="121" Canvas.Top="48"/><TextBlock Text="+Z" Canvas.Left="14" Canvas.Top="24"/>
+    <Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="26" Canvas.Top="186"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="150" Canvas.Top="186"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="90" Canvas.Top="98"/>
+    <TextBlock Text="XY (+Y)" Canvas.Left="100" Canvas.Top="94"/>
+   </Canvas>    <Canvas Width="200" Height="230" Visibility="{Binding CalibrationXyz,Converter={StaticResource Visible}}">
+     <TextBlock Text="P1" Canvas.Left="9" Canvas.Top="12"/><TextBlock Text="P2" Canvas.Left="109" Canvas.Top="12"/><TextBlock Text="P3" Canvas.Left="9" Canvas.Top="130"/><TextBlock Text="P4" Canvas.Left="109" Canvas.Top="130"/>
+     <Path Stroke="#7D8E98" StrokeThickness="6" Data="M 15,35 L 55,70 M 160,35 L 125,70 M 15,150 L 45,195 M 155,150 L 135,195"/>
+     <Path Stroke="#2398CB" StrokeThickness="2" Data="M 8,90 L 88,90 M 108,90 L 188,90 M 8,215 L 88,215 M 108,215 L 188,215"/>
+     <Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="51" Canvas.Top="66"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="121" Canvas.Top="66"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="41" Canvas.Top="191"/><Ellipse Width="9" Height="9" Fill="#F08216" Canvas.Left="131" Canvas.Top="191"/>
+    </Canvas></Grid></Border>
+  </Grid>
+  <StackPanel Visibility="{Binding CalibrationHistory,Converter={StaticResource Visible}}">
+   <TextBlock Text="Meas. points · XYZ mm / ABC deg" FontWeight="Bold" Margin="0,0,0,12"/>
+   <ListBox ItemsSource="{Binding Measurements}" SelectedIndex="{Binding SelectedMeasurement}" Height="258" AutomationProperties.Name="Calibration measurement history"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="5,8"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+   <Button Content="Retake selected + suffix" Command="{Binding RetakeCommand}" Margin="0,12,0,0" Height="37"/>
+  </StackPanel>
+  <TextBlock Text="{Binding CalibrationQuality}" TextWrapping="Wrap" Margin="0,18,0,10"/>
+  <TextBlock Text="Save không đổi frame dùng trong Jog hoặc frame chương trình. ABC World/ABC 2-point chưa khả dụng." TextWrapping="Wrap" Foreground="#627580"/>
+ </StackPanel></ScrollViewer>
+</UserControl>

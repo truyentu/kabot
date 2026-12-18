@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grc:skill-catalog:1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "catalog_id", "revision", "skills"],
+  "properties": {
+    "schema_version": {"const": "skill-catalog/1.0"},
+    "catalog_id": {"$ref": "urn:grc:teaching-types:1.0#/$defs/id"},
+    "revision": {"$ref": "urn:grc:teaching-types:1.0#/$defs/revision"},
+    "skills": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/skill"}}
+  },
+  "$defs": {
+    "skill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill_id", "version", "input_schema", "output_schema",
+        "required_capabilities", "resource_footprint", "preconditions",
+        "expected_effects", "preview_required", "timeout_ms", "recovery_policy"
+      ],
+      "properties": {
+        "skill_id": {"enum": ["SelectSeam", "MoveToApprovedPose", "FollowSeam"]},
+        "version": {"const": "1.0"},
+        "input_schema": {"enum": ["SelectSeamArgs", "MovePoseArgs", "FollowSeamArgs"]},
+        "output_schema": {"enum": ["SeamBinding", "PoseResult", "SeamTrace"]},
+        "required_capabilities": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["SEMANTIC_WORLD", "CARTESIAN_LIN", "WELD_TRACE", "COLLISION_PREFLIGHT"]}
+        },
+        "resource_footprint": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["WORLD_READ", "SIM_ARM_EXCLUSIVE", "SIM_WELD_PROCESS_EXCLUSIVE"]}
+        },
+        "preconditions": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["WORLD_VALID", "SEAM_EXISTS", "RECIPE_APPROVED", "POSE_APPROVED", "SEAM_SELECTED", "AT_SEAM_ENTRY"]}
+        },
+        "expected_effects": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["SEAM_BOUND", "POSE_REACHED", "SEAM_TRACE_GENERATED"]}
+        },
+        "preview_required": {"const": true},
+        "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 60000},
+        "recovery_policy": {"const": "STOP_AND_REPORT"}
+      }
+    }
+  }
+}

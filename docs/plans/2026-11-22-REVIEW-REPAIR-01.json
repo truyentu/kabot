@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "REVIEW-REPAIR-01",
+  "approval_reference": "2026-11-22 explicit user reply Duyệt 4 file, reseal và recovery một lần to exact-file authorization question",
+  "goal": "Strict diagnostics and explicitly approved one-use recovery of STRUCT-01 CORE without resetting original budgets/deadline or weakening review",
+  "roadmap": "repo-docs/roadmap/ROADMAP.md",
+  "scope": [
+    "scripts/audit_claude.sh",
+    "scripts/test_plan_review.py",
+    "AGENTS.md",
+    "docs/milestone_workflow.md",
+    "docs/plans/2026-11-22-REVIEW-REPAIR-01.md",
+    "docs/plans/2026-11-22-REVIEW-REPAIR-01.json",
+    "debug_output/REVIEW-REPAIR-01/"
+  ],
+  "scope_out": [
+    "No parser acceptance/model/provider/tools/auth/product/ABI/build changes; no commits/hardware",
+    "No manual audit ledger/history edits; original STRUCT-01 grant/deadline/counters retained"
+  ],
+  "bases": {
+    "repo-core-kernel": {
+      "head": "7f35b9d47619e22b0bc8a05e011f262b2dde1ee5",
+      "branch": "m2/m2-03-geometric-jacobian"
+    },
+    "repo-contracts": {
+      "head": "053982fdd9bed66688ea129036ee38969e3c1048",
+      "branch": "main"
+    },
+    "repo-hardware": {
+      "head": "c2957cecd2168d9f16f528cdcf676d977219c37a",
+      "branch": "m1/simulator"
+    }
+  },
+  "tasks": [
+    {
+      "id": "REPAIR",
+      "goal": "Exact four-file governance diagnostic/recovery repair with offline regressions and strict gate",
+      "risk": "R3",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-22-REVIEW-REPAIR-01.md",
+      "scope": [
+        "scripts/audit_claude.sh",
+        "scripts/test_plan_review.py",
+        "AGENTS.md",
+        "docs/milestone_workflow.md",
+        "docs/plans/2026-11-22-REVIEW-REPAIR-01.md",
+        "docs/plans/2026-11-22-REVIEW-REPAIR-01.json",
+        "debug_output/REVIEW-REPAIR-01/"
+      ],
+      "allowed_api": [
+        "Only explicit human-authorized one-use recover-plan operation; unchanged report validator and default pending blockade"
+      ],
+      "done_criteria": [
+        "Red/green regressions plus existing61; exact patch review and preserved original artifacts; reseal9/9; one original CORE recovery only if original deadline/quota remain"
+      ]
+    }
+  ],
+  "duration_seconds": 14400,
+  "max_invocations": 5,
+  "local_commit": false,
+  "r1_local_commit": false
+}

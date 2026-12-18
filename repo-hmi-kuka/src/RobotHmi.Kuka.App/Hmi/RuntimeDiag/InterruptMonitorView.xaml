@@ -1,0 +1,180 @@
+<UserControl x:Class="RobotController.UI.Hmi.RuntimeDiag.InterruptMonitorView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Width="515" Height="696">
+ <UserControl.Resources>
+  <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+ </UserControl.Resources>
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="40"/>
+   <RowDefinition Height="26"/>
+   <RowDefinition Height="24"/>
+   <RowDefinition Height="28"/>
+   <RowDefinition/>
+   <RowDefinition Height="72"/>
+   <RowDefinition Height="40"/>
+  </Grid.RowDefinitions>
+  <!-- Title bar -->
+  <Border Background="#F48B30">
+   <DockPanel Margin="6,0">
+    <Button DockPanel.Dock="Right" Content="Menu" Width="60" Height="34"
+     Style="{StaticResource HmiButton}" FontSize="12"
+     Command="{Binding NavigateCommand}" CommandParameter="menu"
+     AutomationProperties.Name="Menu"/>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold"
+     FontSize="14" VerticalAlignment="Center" Margin="0,0,66,0"/>
+   </DockPanel>
+  </Border>
+  <!-- Breadcrumb -->
+  <Border Grid.Row="1" Background="#E5E8E9">
+   <DockPanel Margin="6,2">
+    <Button DockPanel.Dock="Right" Content="Close" Width="56" Height="22"
+     Style="{StaticResource HmiButton}" FontSize="11"
+     Command="{Binding NavigateCommand}" CommandParameter="close"
+     AutomationProperties.Name="BreadcrumbClose"/>
+    <Button DockPanel.Dock="Right" Content="Help/Info" Width="68" Height="22" Margin="0,0,4,0"
+     Style="{StaticResource HmiButton}" FontSize="11"
+     Command="{Binding NavigateCommand}" CommandParameter="UI09-HELP-INFO-R01"
+     AutomationProperties.Name="Help/Info"/>
+    <TextBlock Text="{Binding Breadcrumb}" FontSize="11" FontWeight="Bold"
+     VerticalAlignment="Center" Foreground="#1F2D36"/>
+   </DockPanel>
+  </Border>
+  <!-- Quality banner -->
+  <Border Grid.Row="2" Background="#DDE6EB">
+   <DockPanel Margin="6,0">
+    <Border DockPanel.Dock="Right" Background="{Binding QualityBg}" CornerRadius="2"
+     Padding="6,1" VerticalAlignment="Center">
+     <TextBlock Text="{Binding QualityBadge}" Foreground="{Binding QualityFg}"
+      FontSize="9" FontWeight="Bold"/>
+    </Border>
+    <TextBlock Text="{Binding Notice}" FontSize="10" Foreground="#465862"
+     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+   </DockPanel>
+  </Border>
+  <!-- Orange sub-header with pool counts -->
+  <Border Grid.Row="3" Background="#E98324">
+   <DockPanel Margin="8,0">
+    <TextBlock DockPanel.Dock="Right" Text="{Binding PoolSummary}" Foreground="White"
+     FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold"
+     FontSize="11" VerticalAlignment="Center"/>
+   </DockPanel>
+  </Border>
+  <!-- Main content: split layout -->
+  <Grid Grid.Row="4">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition/>
+    <ColumnDefinition Width="68"/>
+   </Grid.ColumnDefinitions>
+   <!-- DataGrid or precondition -->
+   <Grid>
+    <DataGrid ItemsSource="{Binding Rows}"
+     SelectedItem="{Binding SelectedInterrupt, Mode=TwoWay}"
+     AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+     SelectionMode="Single" CanUserSortColumns="False"
+     GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#C0C8CC"
+     BorderThickness="0" Background="White" RowBackground="White"
+     AlternatingRowBackground="#F4F7F8" FontSize="11" FontFamily="Tahoma"
+     RowHeaderWidth="0"
+     Visibility="{Binding Allowed, Converter={StaticResource BoolToVisibility}}">
+     <DataGrid.CellStyle>
+      <Style TargetType="DataGridCell">
+       <Setter Property="BorderThickness" Value="0"/>
+       <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+         <Setter Property="Background" Value="#3DB5D4"/>
+         <Setter Property="Foreground" Value="#0F172A"/>
+        </Trigger>
+       </Style.Triggers>
+      </Style>
+     </DataGrid.CellStyle>
+     <DataGrid.Columns>
+      <DataGridTemplateColumn Header="St." Width="38">
+       <DataGridTemplateColumn.CellTemplate>
+        <DataTemplate>
+         <Border Width="18" Height="18" Background="{Binding BadgeBg}"
+          BorderBrush="#1E293B" BorderThickness="1" HorizontalAlignment="Center"
+          VerticalAlignment="Center">
+          <TextBlock Text="{Binding BadgeLetter}" Foreground="{Binding BadgeFg}"
+           FontWeight="Bold" FontSize="10" HorizontalAlignment="Center"
+           VerticalAlignment="Center"/>
+         </Border>
+        </DataTemplate>
+       </DataGridTemplateColumn.CellTemplate>
+      </DataGridTemplateColumn>
+      <DataGridTextColumn Header="Prio" Binding="{Binding Prio}" Width="46">
+       <DataGridTextColumn.ElementStyle>
+        <Style TargetType="TextBlock">
+         <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+       </DataGridTextColumn.ElementStyle>
+      </DataGridTextColumn>
+      <DataGridTextColumn Header="Range" Binding="{Binding Range}" Width="66"/>
+      <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="96"/>
+      <DataGridTextColumn Header="Declaration preview" Binding="{Binding DisplayExpr}" Width="*">
+       <DataGridTextColumn.ElementStyle>
+        <Style TargetType="TextBlock">
+         <Setter Property="FontFamily" Value="Consolas"/>
+        </Style>
+       </DataGridTextColumn.ElementStyle>
+      </DataGridTextColumn>
+     </DataGrid.Columns>
+    </DataGrid>
+    <!-- Precondition message when NotAllowed -->
+    <Border Background="#E5ECEB"
+     Visibility="{Binding NotAllowed, Converter={StaticResource BoolToVisibility}}">
+     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
+      <TextBlock FontWeight="Bold" FontSize="12" Foreground="#681812"
+       TextAlignment="Center" Text="Precondition required (KSS 8.3 §13.3 p465):"/>
+      <TextBlock FontSize="11" Foreground="#681812" TextAlignment="Center"
+       Margin="0,4,0,0" TextWrapping="Wrap">
+       <Run Text='User group "Expert" required.'/>
+       <LineBreak/>
+       <Run Text="Read-only diagnostic monitor; HMI never mutates INTERRUPT ON/OFF/DISABLE/ENABLE."/>
+      </TextBlock>
+     </StackPanel>
+    </Border>
+   </Grid>
+   <!-- Right 6-slot KUKA button bar -->
+   <UniformGrid Grid.Column="1" Rows="6" Columns="1" Margin="3,2">
+    <Button Content="{Binding ToggleLabel}" Margin="0,0,0,3" FontSize="12"
+     Style="{StaticResource HmiButton}" Command="{Binding ToggleInterpreterCommand}"
+     AutomationProperties.Name="SideToggle"/>
+    <Button Content="Refresh" Margin="0,0,0,3" FontSize="12"
+     Style="{StaticResource HmiButton}" Command="{Binding RefreshCommand}"
+     AutomationProperties.Name="SideRefresh"/>
+    <Border Margin="0,0,0,3" Background="#CBD3D7" BorderBrush="#9CA7AE" BorderThickness="1"/>
+    <Border Margin="0,0,0,3" Background="#CBD3D7" BorderBrush="#9CA7AE" BorderThickness="1"/>
+    <Border Margin="0,0,0,3" Background="#CBD3D7" BorderBrush="#9CA7AE" BorderThickness="1"/>
+    <Border Background="#CBD3D7" BorderBrush="#9CA7AE" BorderThickness="1"/>
+   </UniformGrid>
+  </Grid>
+  <!-- 3-line detail box -->
+  <Border Grid.Row="5" Background="#DDE6EB" BorderBrush="#B8C4CC" BorderThickness="0,1,0,0">
+   <TextBlock Text="{Binding DetailText}" FontSize="10" Foreground="#4B5C66"
+    Margin="8,4" TextWrapping="Wrap" VerticalAlignment="Top"/>
+  </Border>
+  <!-- 5 Softkeys -->
+  <Border Grid.Row="6" Background="#D0D9DC">
+   <UniformGrid Columns="5" Margin="2">
+    <Button Content="Refresh" Style="{StaticResource HmiSoftkey}" Height="34"
+     Command="{Binding RefreshCommand}" AutomationProperties.Name="Refresh"/>
+    <Button Style="{StaticResource HmiSoftkey}" Height="34"
+     Command="{Binding ToggleInterpreterCommand}" AutomationProperties.Name="View Submit">
+     <TextBlock><Run Text="View "/><Run Text="{Binding ToggleLabel, Mode=OneWay}"/></TextBlock>
+    </Button>
+    <Button Content="Caller stack" Style="{StaticResource HmiSoftkey}" Height="34"
+     Command="{Binding NavigateCommand}" CommandParameter="UI08-CALLER-STACK-R11"
+     AutomationProperties.Name="Caller stack"/>
+    <Button Content="Logbook" Style="{StaticResource HmiSoftkey}" Height="34"
+     Command="{Binding NavigateCommand}" CommandParameter="UI08-LOG-R11"
+     AutomationProperties.Name="Logbook"/>
+    <Button Content="Close" Style="{StaticResource HmiSoftkey}" Height="34"
+     Command="{Binding NavigateCommand}" CommandParameter="close"
+     AutomationProperties.Name="Close"/>
+   </UniformGrid>
+  </Border>
+ </Grid>
+</UserControl>

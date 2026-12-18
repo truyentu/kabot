@@ -1,0 +1,192 @@
+<Window x:Class="RobotController.UI.Hmi.Shell.HmiShellView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:shell="clr-namespace:RobotController.UI.Hmi.Shell"
+ xmlns:jog="clr-namespace:RobotController.UI.Hmi.Jog"
+ xmlns:programs="clr-namespace:RobotController.UI.Hmi.Programs"
+ xmlns:frames="clr-namespace:RobotController.UI.Hmi.Frames"
+ xmlns:station="clr-namespace:RobotController.UI.Hmi.Station"
+ xmlns:monitor="clr-namespace:RobotController.UI.Hmi.Diagnostics"
+ xmlns:service="clr-namespace:RobotController.UI.Hmi.Service"
+ xmlns:workspace="clr-namespace:RobotController.UI.Hmi.Workspace"
+ xmlns:monitoring="clr-namespace:RobotController.UI.Hmi.Monitoring"
+ xmlns:commissioning="clr-namespace:RobotController.UI.Hmi.Commissioning"
+ xmlns:calibration="clr-namespace:RobotController.UI.Hmi.Calibration"
+ xmlns:load="clr-namespace:RobotController.UI.Hmi.Load"
+ xmlns:sysconfig="clr-namespace:RobotController.UI.Hmi.SystemConfig"
+ xmlns:extcalib="clr-namespace:RobotController.UI.Hmi.ExternalCalibration"
+ xmlns:backward="clr-namespace:RobotController.UI.Hmi.Backward"
+ xmlns:welding="clr-namespace:RobotController.UI.Hmi.Welding"
+ xmlns:vp="clr-namespace:RobotController.UI.Hmi.Viewport3D"
+ xmlns:cellpkg="clr-namespace:RobotController.UI.Hmi.CellPackage"
+ x:Name="Root" Title="Robot Controller — KUKA SmartHMI 16:10 · SIM" Width="1312" Height="904" MinWidth="500" MinHeight="680"
+ WindowStartupLocation="CenterScreen" ShowActivated="True" ShowInTaskbar="True" Background="#E5E8E9"
+ FontFamily="Arial" FontSize="14" Foreground="#172D34" UseLayoutRounding="True" SnapsToDevicePixels="True">
+ <Window.Resources><ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="HmiTheme.xaml"/></ResourceDictionary.MergedDictionaries>
+  <BooleanToVisibilityConverter x:Key="BoolVisible"/>
+ </ResourceDictionary></Window.Resources>
+ <Grid Margin="8"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="48"/></Grid.RowDefinitions>
+  <Viewbox x:Name="NativeScale" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+   <Grid x:Name="NativeViewport" Width="1280" Height="800" Background="#E5ECEB" ClipToBounds="True">
+    <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="750"/></Grid.RowDefinitions>
+    <shell:TopbarView/><shell:ShellChromeView Grid.Row="1"/>
+    <Grid x:Name="StageRow" Grid.Row="1" Margin="41,54,92,0" Width="1147" Height="696"
+     HorizontalAlignment="Left" VerticalAlignment="Top">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition x:Name="TwinColumn" Width="632" MinWidth="340" MaxWidth="820"/>
+      <ColumnDefinition x:Name="WorkspaceColumn" Width="*" MinWidth="327"/>
+     </Grid.ColumnDefinitions>
+     <vp:KukaTwinObserverView x:Name="TwinObserver" Grid.Column="0" Height="696" VerticalAlignment="Top"
+      HorizontalAlignment="Stretch" Visibility="{Binding Twin3dOpen,Converter={StaticResource BoolVisible}}"/>
+     <GridSplitter x:Name="TwinSplitHandle" Grid.Column="0" Width="6" HorizontalAlignment="Right"
+      VerticalAlignment="Stretch" Margin="0,0,-3,0" Panel.ZIndex="20" ShowsPreview="False"
+      ResizeDirection="Columns" ResizeBehavior="CurrentAndNext" Cursor="SizeWE" Background="Transparent"
+      Visibility="{Binding Twin3dOpen,Converter={StaticResource BoolVisible}}"
+      ToolTip="Drag to resize 3D Simulation and Workspace (double-click to reset 632 / 515)"
+      AutomationProperties.Name="Resize 3D Cell and Workspace split pane"
+      DragCompleted="OnTwinSplitDragCompleted" MouseDoubleClick="OnTwinSplitDoubleClick"
+      PreviewMouseLeftButtonDown="OnTwinSplitPreviewMouseDown"/>
+    <Grid x:Name="CentralWorkspace" Grid.Column="1" Height="696" VerticalAlignment="Top" ClipToBounds="True">
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-CELL-PACKAGE-16X10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><cellpkg:CellPackageView x:Name="CellPackageView" DataContext="{Binding CellPackage}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-STUDIO-JOB-16X10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><programs:StudioJobPanelView x:Name="StudioJobPanelView" DataContext="{Binding StudioJob}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05A-WORKSPACE-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><workspace:WorkspaceView DataContext="{Binding Workspace}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05B-MONITORING-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><monitoring:MotionMonitoringView DataContext="{Binding Monitoring}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05C-COMMISSIONING-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><commissioning:CommissioningView DataContext="{Binding Commissioning}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05D1-CALIBRATION-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI05-ABC-WORLD-R08"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><calibration:CalibrationExtensionsView DataContext="{Binding CalibrationExtensions}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05D2-LOAD-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><load:LoadLongTextView DataContext="{Binding LoadLongText}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05E-SYSTEM-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><sysconfig:SystemConfigView DataContext="{Binding SystemConfig}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05D3-EXTCALIB-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><extcalib:ExternalCalibrationView DataContext="{Binding ExternalCalibration}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="E05F-BACKWARD-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><backward:BackwardMotionView DataContext="{Binding BackwardMotion}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI07-INLINE-R10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI07-RECIPE-R10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI07-CONTEXT-R10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI07-PROCESS-R10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><welding:WeldingWorkspaceView DataContext="{Binding Welding}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-MESSAGES-R11"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><monitor:MessageLogWorkspaceView DataContext="{Binding Messages}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-LOG-R11"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-CALLER-STACK-R11"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-INTERRUPTS-R11"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI09-HELP-INFO-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI07-SUBMIT-CONFIG-R10"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="E06-AUTEXT-CONFIG-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="E06-AUTEXT-MONITOR-R01"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><shell:StageBWorkspaceHostView/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-USERS-R12"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-MAINTENANCE-R12"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-BACKUP-R12"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-RESTORE-R12"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><service:ServiceWorkspaceView DataContext="{Binding Service}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-IO-R11"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI08-DIAGNOSTICS-R11"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><monitor:MonitorWorkspaceView DataContext="{Binding Monitor}"/></Grid>
+<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-STATION-R09"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-COUPLING-R09"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-ROOT-R09"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-OFFSET-R09"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-EXT-JOG-R09"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+<DataTrigger Binding="{Binding Screen}" Value="UI06-CONTEXT-R09"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+</Style.Triggers></Style></Grid.Style><station:StationWorkspaceView DataContext="{Binding Station}"/></Grid>
+<frames:FrameWorkspaceView DataContext="{Binding Frames}" VerticalAlignment="Top">
+ <frames:FrameWorkspaceView.Style><Style TargetType="frames:FrameWorkspaceView">
+  <Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+   <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI05-FRAME-CATALOG-R08"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+   <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI05-FRAME-NUMERIC-R08"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+   <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI05-FRAME-FLOW-R08"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+   <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI05-TCP-XYZ4-R08"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+   <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI05-BASE3-R08"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+  </Style.Triggers></Style></frames:FrameWorkspaceView.Style></frames:FrameWorkspaceView>
+<Viewbox Width="515" Stretch="Uniform" VerticalAlignment="Top"><jog:JogGeneralView HorizontalAlignment="Left" VerticalAlignment="Top">
+ <jog:JogGeneralView.Style><Style TargetType="jog:JogGeneralView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding Screen}" Value="UI02-JOG-GENERAL-R04"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></jog:JogGeneralView.Style></jog:JogGeneralView></Viewbox>
+<Viewbox Width="515" Stretch="Uniform" VerticalAlignment="Top"><jog:JogKeysView HorizontalAlignment="Left" VerticalAlignment="Top">
+ <jog:JogKeysView.Style><Style TargetType="jog:JogKeysView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding Screen}" Value="UI02-JOG-KEYS-R04"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></jog:JogKeysView.Style></jog:JogKeysView></Viewbox>
+<Viewbox Width="515" Stretch="Uniform" VerticalAlignment="Top"><jog:ActiveFramesView HorizontalAlignment="Left" VerticalAlignment="Top">
+ <jog:ActiveFramesView.Style><Style TargetType="jog:ActiveFramesView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding Screen}" Value="UI02-ACTIVE-FRAMES-R04"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></jog:ActiveFramesView.Style></jog:ActiveFramesView></Viewbox>
+<Viewbox Width="515" Stretch="Uniform" VerticalAlignment="Top"><jog:ActualPositionView HorizontalAlignment="Left" VerticalAlignment="Top">
+ <jog:ActualPositionView.Style><Style TargetType="jog:ActualPositionView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding Screen}" Value="UI02-POSITION-R04"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></jog:ActualPositionView.Style></jog:ActualPositionView></Viewbox>
+<programs:NavigatorView DataContext="{Binding Programs}" VerticalAlignment="Top">
+ <programs:NavigatorView.Style><Style TargetType="programs:NavigatorView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI03-NAVIGATOR-R05"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></programs:NavigatorView.Style></programs:NavigatorView>
+<programs:ProgramEditorView DataContext="{Binding Programs}" VerticalAlignment="Top">
+ <programs:ProgramEditorView.Style><Style TargetType="programs:ProgramEditorView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI03-EDITOR-SELECTED-R06"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI03-EDITOR-OPEN-R06"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></programs:ProgramEditorView.Style></programs:ProgramEditorView>
+<programs:ExecutionView DataContext="{Binding Programs}" VerticalAlignment="Top">
+ <programs:ExecutionView.Style><Style TargetType="programs:ExecutionView"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI04-INTERPRETER-R07"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI04-EXECUTION-FLOW-R07"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI04-BLOCK-MONITOR-R07"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+  <DataTrigger Binding="{Binding DataContext.Screen,RelativeSource={RelativeSource AncestorType=Window}}" Value="UI04-RUNMODE-R07"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></programs:ExecutionView.Style></programs:ExecutionView>
+<Grid Width="515" Height="400" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,70,0,0" Background="#DADBDD">
+ <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <DataTrigger Binding="{Binding Screen}" Value="UI04-RUNMODE-R07"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+ </Style.Triggers></Style></Grid.Style>
+ <Viewbox Stretch="Uniform" VerticalAlignment="Top"><jog:JogGeneralView/></Viewbox></Grid>
+<Button Content="Close" Style="{StaticResource HmiSoftkey}" Width="90" Height="40" Margin="4,0,6,5"
+ HorizontalAlignment="Right" VerticalAlignment="Bottom" Command="{Binding CloseWorkspaceCommand}"
+ Visibility="{Binding HasShellClose,Converter={StaticResource BoolVisible}}"
+ AutomationProperties.Name="Close active options or position"/>
+    </Grid>
+    </Grid>
+    <shell:MainMenuView Grid.Row="1" Margin="41,54,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+     Visibility="{Binding Menu.IsOpen,Converter={StaticResource BoolVisible}}"/>
+    <Grid x:Name="StatusOverlay" Grid.Row="1"><Grid.Style><Style TargetType="Grid">
+     <Setter Property="Visibility" Value="Visible"/><Style.Triggers>
+      <DataTrigger Binding="{Binding Popup}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+     </Style.Triggers></Style></Grid.Style>
+     <Button Background="#22536772" BorderThickness="0" Command="{Binding ClosePopupCommand}"
+      AutomationProperties.Name="Close popup outside">
+      <Button.Template><ControlTemplate TargetType="Button">
+       <Border Background="{TemplateBinding Background}"/></ControlTemplate></Button.Template></Button>
+     <shell:StatusPopoversView HorizontalAlignment="Left" VerticalAlignment="Top" Margin="34,14,0,0"/></Grid>
+   </Grid>
+  </Viewbox>
+  <DockPanel Grid.Row="1" LastChildFill="True" Background="#D0D9DC" Margin="0,6,0,0">
+   <Button DockPanel.Dock="Left" Content="SIM tools…" Click="ShowSimTools" Padding="14,6" Margin="4"
+    AutomationProperties.Name="Open SIM development tools"/>
+   <Button DockPanel.Dock="Right" Content="Stop SIM program" Command="{Binding Programs.StopCommand}"
+    Foreground="#A22C23" Padding="14,6" Margin="4" AutomationProperties.Name="Stop SIM program"/>
+   <TextBlock Text="{Binding SafetyBannerText}" FontSize="11" VerticalAlignment="Center"
+    Margin="8" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+ </Grid>
+</Window>

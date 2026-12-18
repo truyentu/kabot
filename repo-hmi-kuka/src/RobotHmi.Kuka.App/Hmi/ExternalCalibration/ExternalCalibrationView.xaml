@@ -1,0 +1,476 @@
+<UserControl x:Class="RobotController.UI.Hmi.ExternalCalibration.ExternalCalibrationView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.ExternalCalibration"
+ Background="#DCE5E7" FontFamily="Tahoma" FontSize="10.5"
+ AutomationProperties.Name="External and Fixed Tool Calibration CORE_SIM workspace">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+   <Style TargetType="TextBox"><Setter Property="Padding" Value="3,1"/><Setter Property="MinHeight" Value="20"/><Setter Property="FontSize" Value="9.8"/></Style>
+
+   <Style x:Key="ExtOrangeAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#F77F22"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#C45D0E"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="ExtDangerAction" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#FAE1DC"/>
+    <Setter Property="Foreground" Value="#8C1D15"/>
+    <Setter Property="BorderBrush" Value="#A3463D"/>
+    <Style.Triggers>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Background" Value="#D4DCDF"/>
+      <Setter Property="Foreground" Value="#7A8A90"/>
+      <Setter Property="BorderBrush" Value="#A7B5BA"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
+
+   <Style x:Key="FixedTabOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.FixedAndWorkpiece}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="ExtKinTabOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.ExternalKinematics}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="LinearTabOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.LinearUnit}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="DirectionTabOnly" TargetType="StackPanel">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.DirectionAndPolicy}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+
+   <Style x:Key="MeasuredFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding IsMeasuredSubMode}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="NumericFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding IsNumericSubMode}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+   <Style x:Key="DirectionFooterStyle" TargetType="UniformGrid">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.DirectionAndPolicy}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="32"/>
+   <RowDefinition Height="22"/>
+   <RowDefinition Height="29"/>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="30"/>
+   <RowDefinition Height="46"/>
+  </Grid.RowDefinitions>
+
+  <!-- Row 0: Orange Title + Close -->
+  <Border Background="{StaticResource HmiTitle}">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="10.0" Margin="8,2" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+    <Button Grid.Column="1" Content="Close" Style="{StaticResource HmiSoftkey}" Margin="2,3"
+     Command="{Binding DataContext.CloseWorkspaceCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+     AutomationProperties.Name="Close External Calibration"/>
+   </Grid>
+  </Border>
+
+  <!-- Row 1: Single-line Provenance Banner -->
+  <Border Grid.Row="1" Background="#FFF0C4" BorderBrush="#B8A464" BorderThickness="0,0,0,1" Padding="6,2">
+   <TextBlock Text="{Binding ProvenanceBanner}" FontSize="7.8" FontWeight="Bold" Foreground="#233D44" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+  </Border>
+
+  <!-- Row 2: 4 Top Tabs -->
+  <UniformGrid Grid.Row="2" Columns="4" Margin="2,2">
+   <Button Content="Fixed &amp; WP" Tag="FixedAndWorkpiece" Click="SelectVariant" FontSize="9.5" AutomationProperties.Name="Tab Fixed and Workpiece">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.FixedAndWorkpiece}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Ext. Kin &amp; Tool" Tag="ExternalKinematics" Click="SelectVariant" FontSize="9.5" AutomationProperties.Name="Tab External Kinematics">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.ExternalKinematics}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Linear Unit" Tag="LinearUnit" Click="SelectVariant" FontSize="9.5" AutomationProperties.Name="Tab Linear Unit">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.LinearUnit}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+   <Button Content="Dir &amp; Policy" Tag="DirectionAndPolicy" Click="SelectVariant" FontSize="9.5" AutomationProperties.Name="Tab Tool Direction and Policy">
+    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:ExternalCalibVariant.DirectionAndPolicy}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+   </Button>
+  </UniformGrid>
+
+  <!-- Row 3: Scrollable Body -->
+  <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6,3,6,4" AutomationProperties.Name="External Calibration scroll">
+   <StackPanel>
+
+    <!-- Sticky UNKNOWN Recovery Strip -->
+    <Border Visibility="{Binding NeedsReadback,Converter={StaticResource Visible}}" Background="#FADAD6" BorderBrush="#C92A2A" BorderThickness="1.5" Padding="6,4" Margin="0,0,0,5">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button Content="Readback" Style="{StaticResource ExtOrangeAction}" Width="74" Height="24" Margin="0,0,4,0" Command="{Binding ReadbackCommand}" AutomationProperties.Name="Sticky Unknown Readback"/>
+       <Button Content="Discard" Style="{StaticResource ExtDangerAction}" Width="68" Height="24" Margin="0" Command="{Binding DiscardCommand}" AutomationProperties.Name="Sticky Unknown Discard"/>
+      </StackPanel>
+      <StackPanel Margin="0,0,6,0">
+       <TextBlock Text="STICKY UNKNOWN · Context Drift / Unconfirmed Outcome (0 Replay)" FontWeight="Bold" FontSize="9.0" Foreground="#7A1810"/>
+       <TextBlock Text="Confirmed state preserved. Press Readback before Discard unlocks." FontSize="8.4" Foreground="#6E1710"/>
+      </StackPanel>
+     </DockPanel>
+    </Border>
+
+    <!-- Tab 1 Sub-Mode Strip -->
+    <StackPanel Style="{StaticResource FixedTabOnly}" Margin="0,0,0,4">
+     <UniformGrid Columns="4">
+      <Button Content="Fixed 5D/6D" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="fixed-tcp" AutomationProperties.Name="Submode Fixed TCP">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedFixedSubMode}" Value="{x:Static local:FixedSubMode.FixedTcp}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="Fixed Numeric" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="fixed-numeric" AutomationProperties.Name="Submode Fixed Numeric">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedFixedSubMode}" Value="{x:Static local:FixedSubMode.FixedNumeric}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="WP Direct 3Pt" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="workpiece-direct" AutomationProperties.Name="Submode Workpiece Direct">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedFixedSubMode}" Value="{x:Static local:FixedSubMode.WorkpieceDirect}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="WP Indirect 4Pt" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="workpiece-indirect" AutomationProperties.Name="Submode Workpiece Indirect">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedFixedSubMode}" Value="{x:Static local:FixedSubMode.WorkpieceIndirect}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+     </UniformGrid>
+    </StackPanel>
+
+    <!-- Tab 2 Sub-Mode Strip -->
+    <StackPanel Style="{StaticResource ExtKinTabOnly}" Margin="0,0,0,4">
+     <UniformGrid Columns="4">
+      <Button Content="4-Pin ROOT" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="ext-root" AutomationProperties.Name="Submode External Root 4Pin">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedExternalSubMode}" Value="{x:Static local:ExternalSubMode.Root4Pin}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="Offset 3-Pt" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="ext-offset" AutomationProperties.Name="Submode External Offset 3Pt">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedExternalSubMode}" Value="{x:Static local:ExternalSubMode.Offset3Pt}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="Ext. Tool 5D/6D" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="ext-tool" AutomationProperties.Name="Submode External Tool">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedExternalSubMode}" Value="{x:Static local:ExternalSubMode.ExternalTool}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Button Content="Ext. Tool Num" Height="23" FontSize="8.6" Command="{Binding SelectSubModeCommand}" CommandParameter="ext-tool-numeric" AutomationProperties.Name="Submode External Tool Numeric">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedExternalSubMode}" Value="{x:Static local:ExternalSubMode.ExternalToolNumeric}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+     </UniformGrid>
+    </StackPanel>
+
+    <!-- Tab 3 Sub-Mode Strip -->
+    <StackPanel Style="{StaticResource LinearTabOnly}" Margin="0,0,0,4">
+     <UniformGrid Columns="2">
+      <Button Height="23" Command="{Binding SelectSubModeCommand}" CommandParameter="linear-unit" AutomationProperties.Name="Submode Linear 3Touch">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedLinearSubMode}" Value="{x:Static local:LinearSubMode.Rail3Touch}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+       <TextBlock Text="3-Touch ($ETx_TFLA3)" FontSize="8.8" FontWeight="Bold"/>
+      </Button>
+      <Button Height="23" Command="{Binding SelectSubModeCommand}" CommandParameter="linear-numeric" AutomationProperties.Name="Submode Linear Numeric">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}"><Setter Property="Margin" Value="1"/><Style.Triggers><DataTrigger Binding="{Binding SelectedLinearSubMode}" Value="{x:Static local:LinearSubMode.RailNumeric}"><Setter Property="Background" Value="#C4EDF2"/><Setter Property="BorderBrush" Value="#F77F22"/><Setter Property="BorderThickness" Value="1,1,1,3"/></DataTrigger></Style.Triggers></Style></Button.Style>
+       <TextBlock Text="Numeric ($ERSYSROOT)" FontSize="8.8" FontWeight="Bold"/>
+      </Button>
+     </UniformGrid>
+    </StackPanel>
+
+    <!-- Confirmed Context & Parent Frame Summary Card (Tabs 1..3) -->
+    <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="5,4" Margin="0,0,0,4">
+     <StackPanel>
+      <DockPanel Margin="0,0,0,3">
+       <Border DockPanel.Dock="Right" Padding="5,1" Background="#FFE7D1" BorderBrush="#D96B00" BorderThickness="1">
+        <TextBlock Text="{Binding ActiveParentFrameBadge}" FontSize="8.2" FontWeight="Bold" Foreground="#7A3900"/>
+       </Border>
+       <TextBlock Text="Target Slot, Mechanism &amp; Confirmed Parent-Frame State" FontWeight="Bold" FontSize="9.3" Foreground="#102D35"/>
+      </DockPanel>
+
+      <!-- Tab 1 selectors -->
+      <StackPanel Style="{StaticResource FixedTabOnly}">
+       <Grid Margin="0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="70"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Fixed Tool" FontWeight="Bold" FontSize="8.8"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding FixedToolSlots}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedFixedToolId}" IsEnabled="{Binding CanEditInputs}" FontSize="8.6" AutomationProperties.Name="Fixed tool slot selector"/>
+        <TextBlock Grid.Column="3" Text="Workpiece" FontWeight="Bold" FontSize="8.8"/>
+        <ComboBox Grid.Column="4" ItemsSource="{Binding WorkpieceSlots}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedWorkpieceId}" IsEnabled="{Binding CanEditInputs}" FontSize="8.6" AutomationProperties.Name="Carried workpiece slot selector"/>
+       </Grid>
+      </StackPanel>
+
+      <!-- Tab 2 selectors -->
+      <StackPanel Style="{StaticResource ExtKinTabOnly}">
+       <Grid Margin="0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="68"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+        <TextBlock Text="Rotary Unit" FontWeight="Bold" FontSize="8.8"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding RotaryUnitOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedRotaryUnitId}" IsEnabled="{Binding CanEditInputs}" FontSize="8.6" AutomationProperties.Name="Rotary unit selector"/>
+        <TextBlock Grid.Column="3" Text="Handoff" FontWeight="Bold" FontSize="8.8"/>
+        <Button Grid.Column="4" Content="Station R09" Style="{StaticResource HmiSoftkey}" Height="22" Margin="0" FontSize="8.5" Command="{Binding OpenStationR09Command}" AutomationProperties.Name="Open Station R09"/>
+       </Grid>
+       <Grid Margin="0,2,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="Ext. Tool" FontWeight="Bold" FontSize="8.8"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding ExternalToolSlots}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedExtToolId}" IsEnabled="{Binding CanEditInputs}" FontSize="8.6" AutomationProperties.Name="External tool slot selector"/>
+       </Grid>
+      </StackPanel>
+
+      <!-- Tab 3 selectors -->
+      <StackPanel Style="{StaticResource LinearTabOnly}">
+       <Grid Margin="0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions>
+        <TextBlock Text="Rail Sign" FontWeight="Bold" FontSize="8.8"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding RailSignOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedRailSignCode}" IsEnabled="{Binding CanEditInputs}" FontSize="8.6" AutomationProperties.Name="Linear rail sign selector"/>
+        <Button Grid.Column="3" Content="Limits (E05C)" Style="{StaticResource HmiSoftkey}" Height="22" Margin="0" FontSize="8.5" Command="{Binding OpenLimitsE05CCommand}" AutomationProperties.Name="Open Commissioning Limits"/>
+       </Grid>
+       <TextBlock Text="Unit: track_custom_1 (0..5000 mm) · Base 0 point rewrite: LOCKED (R06/R09) · Drift-check jog: UNAVAILABLE" FontSize="8.1" Foreground="#523E0C" Margin="0,2,0,0"/>
+      </StackPanel>
+
+      <Border Background="White" BorderBrush="#B8C7CB" BorderThickness="1" Padding="4,2" Margin="0,3,0,0">
+       <TextBlock Text="{Binding CurrentConfirmedRecordSummary}" FontSize="8.3" FontWeight="Bold" Foreground="#173A44"/>
+      </Border>
+     </StackPanel>
+    </Border>
+
+    <!-- $ETx_TPINFL Reference Pin Card (4-Pin ROOT only) -->
+    <Border Visibility="{Binding ShowPinEditorCard,Converter={StaticResource Visible}}" Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="5,4" Margin="0,0,0,4">
+     <StackPanel>
+      <DockPanel Margin="0,0,0,3">
+       <Button DockPanel.Dock="Right" Content="Save Pin" Style="{StaticResource ExtOrangeAction}" Width="72" Height="22" Margin="0" FontSize="8.6" Command="{Binding SavePinCommand}" AutomationProperties.Name="Save Reference Pin"/>
+       <TextBlock Text="Reference Pin Offset $ETx_TPINFL in EXTERNAL_FLANGE (Expert · Radial >= 5 mm)" FontWeight="Bold" FontSize="9.0" Foreground="#1C4652"/>
+      </DockPanel>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="X:" FontWeight="Bold" FontSize="8.7"/>
+       <TextBox Grid.Column="1" Text="{Binding PinXInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Pin X mm"/>
+       <TextBlock Grid.Column="3" Text="Y:" FontWeight="Bold" FontSize="8.7"/>
+       <TextBox Grid.Column="4" Text="{Binding PinYInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Pin Y mm"/>
+       <TextBlock Grid.Column="6" Text="Z:" FontWeight="Bold" FontSize="8.7"/>
+       <TextBox Grid.Column="7" Text="{Binding PinZInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Pin Z mm"/>
+      </Grid>
+     </StackPanel>
+    </Border>
+
+    <!-- 4-Point CAD Reference Coordinates Card (Workpiece Indirect only) -->
+    <Border Visibility="{Binding ShowCadEditorCard,Converter={StaticResource Visible}}" Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="5,4" Margin="0,0,0,4">
+     <StackPanel>
+      <TextBlock Text="CAD Workpiece Reference Coordinates P1..P4 [mm] (Kabsch/SVD Proper SE(3))" FontWeight="Bold" FontSize="9.0" Foreground="#1C4652" Margin="0,0,0,2"/>
+      <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="P1" FontWeight="Bold" FontSize="8.5"/><TextBox Grid.Column="1" Text="{Binding Cad1X,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="3" Text="{Binding Cad1Y,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="5" Text="{Binding Cad1Z,UpdateSourceTrigger=PropertyChanged}"/>
+      </Grid>
+      <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="P2" FontWeight="Bold" FontSize="8.5"/><TextBox Grid.Column="1" Text="{Binding Cad2X,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="3" Text="{Binding Cad2Y,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="5" Text="{Binding Cad2Z,UpdateSourceTrigger=PropertyChanged}"/>
+      </Grid>
+      <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="P3" FontWeight="Bold" FontSize="8.5"/><TextBox Grid.Column="1" Text="{Binding Cad3X,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="3" Text="{Binding Cad3Y,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="5" Text="{Binding Cad3Z,UpdateSourceTrigger=PropertyChanged}"/>
+      </Grid>
+      <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="P4" FontWeight="Bold" FontSize="8.5"/><TextBox Grid.Column="1" Text="{Binding Cad4X,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="3" Text="{Binding Cad4Y,UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="5" Text="{Binding Cad4Z,UpdateSourceTrigger=PropertyChanged}"/>
+      </Grid>
+     </StackPanel>
+    </Border>
+
+    <!-- Measured Multi-Capture Session Card -->
+    <Border Visibility="{Binding IsMeasuredSubMode,Converter={StaticResource Visible}}" Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="5,4" Margin="0,0,0,4">
+     <StackPanel>
+      <Grid Margin="0,0,0,3">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="68"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="62"/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
+       <TextBlock Text="Wrist Ref" FontWeight="Bold" FontSize="8.6"/>
+       <ComboBox Grid.Column="1" ItemsSource="{Binding WristToolOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedRefToolId}" FontSize="8.5" AutomationProperties.Name="Reference wrist tool selector"/>
+       <TextBlock Grid.Column="3" Text="SIM Fixture" FontWeight="Bold" FontSize="8.6"/>
+       <ComboBox Grid.Column="4" ItemsSource="{Binding SimScenarioOptions}" SelectedValuePath="Code" DisplayMemberPath="Label" SelectedValue="{Binding SelectedSimScenario}" FontSize="8.5" AutomationProperties.Name="SIM sample scenario selector"/>
+      </Grid>
+
+      <DockPanel Visibility="{Binding ShowOrientationModeToggle,Converter={StaticResource Visible}}" Margin="0,0,0,3">
+       <CheckBox DockPanel.Dock="Right" IsChecked="{Binding AlignmentAckChecked}" VerticalAlignment="Center" AutomationProperties.Name="Acknowledge P2 flange alignment">
+        <TextBlock Text="Ack P2 (+X || -Z_FL, +Y || +Y_FL)" FontSize="8.3" FontWeight="Bold"/>
+       </CheckBox>
+       <CheckBox IsChecked="{Binding Use6dOrientation}" VerticalAlignment="Center" AutomationProperties.Name="Use 6D orientation mode">
+        <TextBlock Text="6D Orientation (unchecked = 5D working axis)" FontSize="8.4" FontWeight="Bold"/>
+       </CheckBox>
+      </DockPanel>
+
+      <!-- Ordered Capture Steps -->
+      <Border Background="#264C56" Padding="4,2">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="146"/></Grid.ColumnDefinitions>
+        <TextBlock Text="#" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+        <TextBlock Grid.Column="1" Text="Ordered Calibration Step" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+        <TextBlock Grid.Column="2" Text="State" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+        <TextBlock Grid.Column="3" Text="Coherent Sample (XYZ / E)" Foreground="White" FontWeight="Bold" FontSize="8.3"/>
+       </Grid>
+      </Border>
+      <ItemsControl ItemsSource="{Binding SessionStepRows}">
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <Border BorderBrush="#C8D4D8" BorderThickness="1,0,1,1" Padding="4,2" Background="White">
+          <Grid>
+           <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="146"/></Grid.ColumnDefinitions>
+           <TextBlock Text="{Binding Index}" FontWeight="Bold" FontSize="8.5"/>
+           <TextBlock Grid.Column="1" Text="{Binding StepTitle}" FontSize="8.4" Margin="0,0,4,0"/>
+           <TextBlock Grid.Column="2" Text="{Binding StatusBadge}" FontSize="8.1" FontWeight="Bold" Foreground="#1C4652"/>
+           <TextBlock Grid.Column="3" Text="{Binding SummaryText}" FontSize="8.1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          </Grid>
+         </Border>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <DockPanel Margin="0,3,0,0">
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="SIM Sample" Style="{StaticResource HmiSoftkey}" Width="74" Height="22" Margin="0,0,3,0" FontSize="8.4" Command="{Binding LoadSimSampleCommand}" AutomationProperties.Name="Load SIM calibration sample"/>
+        <Button Content="Retake" Style="{StaticResource HmiSoftkey}" Width="54" Height="22" Margin="0,0,3,0" FontSize="8.4" Command="{Binding RetakePointCommand}" AutomationProperties.Name="Retake last point"/>
+        <Button Content="Abort" Style="{StaticResource HmiSoftkey}" Width="48" Height="22" Margin="0" FontSize="8.4" Command="{Binding CancelSessionCommand}" AutomationProperties.Name="Abort calibration session"/>
+       </StackPanel>
+       <TextBlock Text="{Binding CurrentLiveSampleSummary}" FontSize="8.1" Foreground="#233D44" Margin="0,0,4,0"/>
+      </DockPanel>
+
+      <!-- Solved Result & M10-G14 Gate Card -->
+      <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="5,4" Margin="0,4,0,0">
+       <StackPanel>
+        <DockPanel Margin="0,0,0,2">
+         <Border DockPanel.Dock="Right" Padding="5,1" BorderThickness="1">
+          <Border.Style>
+           <Style TargetType="Border">
+            <Setter Property="Background" Value="#D8F0DC"/><Setter Property="BorderBrush" Value="#74B380"/>
+            <Style.Triggers><DataTrigger Binding="{Binding HasSolvedBadPolicy}" Value="True"><Setter Property="Background" Value="#FADAD6"/><Setter Property="BorderBrush" Value="#C92A2A"/></DataTrigger></Style.Triggers>
+           </Style>
+          </Border.Style>
+          <TextBlock Text="{Binding SolvedResultBadgeText}" FontSize="8.1" FontWeight="Bold" Foreground="#102D35" AutomationProperties.Name="Solved policy quality badge"/>
+         </Border>
+         <TextBlock Text="Solved SE(3) Frame &amp; M10-G14 Quality Gate" FontWeight="Bold" FontSize="8.9" Foreground="#1C4652"/>
+        </DockPanel>
+        <TextBlock Text="{Binding SolvedResultDetailsText}" FontSize="8.3" FontWeight="Bold" Foreground="#173A44"/>
+        <Grid Margin="0,3,0,0">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Save Name" FontWeight="Bold" FontSize="8.6"/>
+         <TextBox Grid.Column="1" Text="{Binding MeasuredNameInput,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Measured save name"/>
+        </Grid>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+    </Border>
+
+    <!-- Numeric 6-DOF Editor Card -->
+    <Border Visibility="{Binding IsNumericSubMode,Converter={StaticResource Visible}}" Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6,5" Margin="0,0,0,4">
+     <StackPanel>
+      <TextBlock Text="Explicit Parent-Disambiguated Numeric 6-DOF Entry (KUKA ZYX: X Y Z [mm], A B C [deg])" FontWeight="Bold" FontSize="9.2" Foreground="#102D35" Margin="0,0,0,4"/>
+      <Grid Margin="0,2">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="78"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="Record Name" FontWeight="Bold" FontSize="8.8"/>
+       <TextBox Grid.Column="1" Text="{Binding NumNameInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric record name"/>
+      </Grid>
+      <Grid Margin="0,2">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="X:" FontWeight="Bold"/><TextBox Grid.Column="1" Text="{Binding NumXInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric X mm"/>
+       <TextBlock Grid.Column="3" Text="Y:" FontWeight="Bold"/><TextBox Grid.Column="4" Text="{Binding NumYInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric Y mm"/>
+       <TextBlock Grid.Column="6" Text="Z:" FontWeight="Bold"/><TextBox Grid.Column="7" Text="{Binding NumZInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric Z mm"/>
+      </Grid>
+      <Grid Margin="0,2">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <TextBlock Text="A:" FontWeight="Bold"/><TextBox Grid.Column="1" Text="{Binding NumAInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric A deg"/>
+       <TextBlock Grid.Column="3" Text="B:" FontWeight="Bold"/><TextBox Grid.Column="4" Text="{Binding NumBInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric B deg"/>
+       <TextBlock Grid.Column="6" Text="C:" FontWeight="Bold"/><TextBox Grid.Column="7" Text="{Binding NumCInput,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditInputs}" AutomationProperties.Name="Numeric C deg"/>
+      </Grid>
+      <TextBlock Text="Disambiguation: Fixed Tool writes WORLD; External Tool writes EXTERNAL_FLANGE (bound to ROOT rev); Linear Unit writes ERSYSROOT." FontSize="8.1" Foreground="#4A6066" Margin="0,4,0,0"/>
+     </StackPanel>
+    </Border>
+
+    <!-- Tab 4: Tool Direction (#X) & Active M10-G14 Policy -->
+    <StackPanel Style="{StaticResource DirectionTabOnly}">
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6,5" Margin="0,0,0,5">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Padding="5,1" Background="#FADAD6" BorderBrush="#C97870" BorderThickness="1">
+         <TextBlock Text="IMMUTABLE #X · SPLINE ONLY" FontSize="8.2" FontWeight="Bold" Foreground="#7A1810"/>
+        </Border>
+        <TextBlock Text="Global Working Direction ($TOOL_DIRECTION — KSS 8.3 §5.10.1, M07-G02)" FontWeight="Bold" FontSize="9.5" Foreground="#102D35"/>
+       </DockPanel>
+       <Border Background="#264C56" Padding="4,2">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="178"/><ColumnDefinition Width="154"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="Motion / Configuration Scope" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="1" Text="Effective Direction" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+         <TextBlock Grid.Column="2" Text="SIM Honesty" Foreground="White" FontWeight="Bold" FontSize="8.4"/>
+        </Grid>
+       </Border>
+       <ItemsControl ItemsSource="{Binding ToolDirectionRows}">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <Border BorderBrush="#C8D4D8" BorderThickness="1,0,1,1" Padding="4,3" Background="White">
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="178"/><ColumnDefinition Width="154"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding MotionCategory}" FontWeight="Bold" FontSize="8.5"/>
+            <TextBlock Grid.Column="1" Text="{Binding ActiveDirection}" FontSize="8.5"/>
+            <TextBlock Grid.Column="2" Text="{Binding SimStatus}" FontSize="8.2" FontWeight="Bold" Foreground="#8C1D15"/>
+           </Grid>
+          </Border>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </StackPanel>
+     </Border>
+
+     <Border Background="#F2F5F6" BorderBrush="#8C9EA3" BorderThickness="1" Padding="6,5">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,3">
+        <Button DockPanel.Dock="Right" Content="Tolerances" Style="{StaticResource ExtOrangeAction}" Width="84" Height="23" Margin="0" FontSize="8.6" Command="{Binding OpenTolerancesE05D1Command}" AutomationProperties.Name="Open E05D1 Tolerances"/>
+        <TextBlock Text="Active M10-G14 Calibration Policy &amp; Runtime Honesty" FontWeight="Bold" FontSize="9.3" Foreground="#102D35"/>
+       </DockPanel>
+       <TextBlock Text="{Binding PolicyThresholdsSummary}" FontSize="8.5" FontWeight="Bold" Foreground="#173A44"/>
+       <TextBlock Text="• #IPO_MODE = #TCP runtime Jog / path interpolation: UNAVAILABLE in SIM (protected motion/IK/Executor)." FontSize="8.3" Margin="0,3,0,0"/>
+       <TextBlock Text="• Station Apply separation (M07-G10/G14): 4-Pin ROOT &amp; Nonzero-E Offset write HmiStation.saved only; Apply explicitly on UI06-STATION-R09." FontSize="8.3" Margin="0,2,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+   </StackPanel>
+  </ScrollViewer>
+
+  <!-- Row 4: Notice Strip -->
+  <Border Grid.Row="4" Background="#E7EFF1" BorderBrush="#9BB0B6" BorderThickness="0,1,0,1" Padding="6,2">
+   <TextBlock Text="{Binding Notice}" FontSize="8.4" FontWeight="Bold" Foreground="#18353D" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.Name="External Calibration notice"/>
+  </Border>
+
+  <!-- Row 5: Bottom Softkey Bar -->
+  <Border Grid.Row="5" x:Name="ExternalCalibFooter" Background="#BCCAD0" Padding="3,3">
+   <Grid>
+    <UniformGrid Columns="5" Style="{StaticResource MeasuredFooterStyle}">
+     <Button Content="Begin" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding BeginSessionCommand}" AutomationProperties.Name="Begin measured calibration"/>
+     <Button Content="Capture Pt" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding CapturePointCommand}" AutomationProperties.Name="Capture calibration point"/>
+     <Button Content="Solve" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding SolveSessionCommand}" AutomationProperties.Name="Solve calibration"/>
+     <Button Content="Save" Style="{StaticResource ExtOrangeAction}" Margin="1" FontSize="9.2" Command="{Binding CommitMeasuredCommand}" AutomationProperties.Name="Save measured calibration"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding BackCommand}" AutomationProperties.Name="Back from calibration"/>
+    </UniformGrid>
+    <UniformGrid Columns="4" Style="{StaticResource NumericFooterStyle}">
+     <Button Content="Save Numeric" Style="{StaticResource ExtOrangeAction}" Margin="1" FontSize="9.2" Command="{Binding SaveNumericCommand}" AutomationProperties.Name="Save numeric calibration"/>
+     <Button Content="Cancel Draft" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding CancelDraftCommand}" AutomationProperties.Name="Cancel numeric draft"/>
+     <Button Content="Station R09" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding OpenStationR09Command}" AutomationProperties.Name="Handoff Station R09"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding BackCommand}" AutomationProperties.Name="Back from numeric"/>
+    </UniformGrid>
+    <UniformGrid Columns="3" Style="{StaticResource DirectionFooterStyle}">
+     <Button Content="Tolerances" Style="{StaticResource ExtOrangeAction}" Margin="1" FontSize="9.2" Command="{Binding OpenTolerancesE05D1Command}" AutomationProperties.Name="Footer Open Tolerances"/>
+     <Button Content="Station R09" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding OpenStationR09Command}" AutomationProperties.Name="Footer Open Station"/>
+     <Button Content="Back" Style="{StaticResource HmiSoftkey}" Margin="1" FontSize="9.2" Command="{Binding BackCommand}" AutomationProperties.Name="Footer Back"/>
+    </UniformGrid>
+   </Grid>
+  </Border>
+
+  <!-- Unsaved Draft Leave / Cancel Modal Overlay -->
+  <Grid Grid.RowSpan="6" Visibility="{Binding LeavePrompt,Converter={StaticResource Visible}}" Background="#7716252A">
+   <Border Width="370" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#F6F9FA" BorderBrush="#F77F22" BorderThickness="2" Padding="12">
+    <StackPanel>
+     <TextBlock Text="Unsaved External / Fixed Calibration Draft" FontWeight="Bold" FontSize="11" Foreground="#102D35"/>
+     <TextBlock Text="Discard local unsaved calibration changes, or Keep Draft to continue editing?" Margin="0,6,0,10" FontSize="9.5"/>
+     <UniformGrid Columns="2">
+      <Button Content="Keep Draft" Style="{StaticResource ExtOrangeAction}" Height="30" Margin="0,0,4,0" Command="{Binding KeepCommand}" AutomationProperties.Name="Keep calibration draft"/>
+      <Button Content="Discard" Style="{StaticResource ExtDangerAction}" Height="30" Margin="4,0,0,0" Command="{Binding DiscardCommand}" AutomationProperties.Name="Discard calibration draft"/>
+     </UniformGrid>
+    </StackPanel>
+   </Border>
+  </Grid>
+ </Grid>
+</UserControl>

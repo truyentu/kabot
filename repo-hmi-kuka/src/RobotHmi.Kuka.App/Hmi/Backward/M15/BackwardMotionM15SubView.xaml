@@ -1,0 +1,124 @@
+<UserControl x:Class="RobotController.UI.Hmi.Backward.BackwardMotionM15SubView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.Backward"
+ FontFamily="Tahoma" FontSize="9.0">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <Style x:Key="BoundaryTraceCard" TargetType="Border">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:BackwardMotionVariant.Boundary}">
+      <Setter Property="Visibility" Value="Visible"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+   <Style x:Key="SysVarsOnly" TargetType="Border">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding SelectedVariant}" Value="{x:Static local:BackwardMotionVariant.SysVarsBco}">
+      <Setter Property="Visibility" Value="Visible"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <StackPanel>
+  <!-- Live Motion-Only Ring Buffer Card (shown inside Tab 3 Boundary/Trace) -->
+  <Border Style="{StaticResource BoundaryTraceCard}" Background="White" BorderBrush="#96A8AD"
+   BorderThickness="1" Padding="6,4" Margin="0,0,0,5">
+   <StackPanel>
+    <DockPanel Margin="0,0,0,3">
+     <Border DockPanel.Dock="Right" Background="#DCFCE7" Padding="4,1">
+      <TextBlock Text="NO $OUT / VAR RESTORE" FontSize="7.4" FontWeight="Bold" Foreground="#166534"/>
+     </Border>
+     <TextBlock Text="{Binding TraceHeaderSummary}" FontWeight="Bold" FontSize="8.5" Foreground="#102D35" TextWrapping="Wrap"/>
+    </DockPanel>
+
+    <ItemsControl ItemsSource="{Binding RuntimeTraceRows}">
+     <ItemsControl.ItemTemplate>
+      <DataTemplate>
+       <Border BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="3,2">
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="32"/>
+          <ColumnDefinition Width="42"/>
+          <ColumnDefinition Width="54"/>
+          <ColumnDefinition Width="*"/>
+         </Grid.ColumnDefinitions>
+         <TextBlock Text="{Binding Slot,StringFormat=#\{0\}}" FontWeight="Bold" FontSize="7.9"/>
+         <TextBlock Grid.Column="1" Text="{Binding SourceLine,StringFormat=Ln \{0\}}" FontSize="7.9"/>
+         <TextBlock Grid.Column="2" Text="{Binding MotionKind}" FontFamily="Consolas" FontWeight="Bold" FontSize="8.0"/>
+         <TextBlock Grid.Column="3" Text="{Binding Label}" FontSize="7.9" TextWrapping="Wrap"/>
+        </Grid>
+       </Border>
+      </DataTemplate>
+     </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Border Background="#FFFBEB" BorderBrush="#D97706" BorderThickness="1" Padding="4,2.5" Margin="0,4,0,3">
+     <TextBlock Text="{Binding PersistedOutNotice}" FontSize="7.7" Foreground="#78350F" TextWrapping="Wrap"/>
+    </Border>
+
+    <UniformGrid Rows="1" Columns="2">
+     <Button Content="Sim DELETE_BUF()" Style="{StaticResource HmiSoftkey}" FontSize="8.0" Height="23" Margin="0,0,3,0"
+      Command="{Binding SimulateClearBufferCommand}" CommandParameter="DELETE_BACKWARD_BUFFER()"/>
+     <Button Content="Sim Reset Clear" Style="{StaticResource HmiSoftkey}" FontSize="8.0" Height="23" Margin="3,0,0,0"
+      Command="{Binding SimulateClearBufferCommand}" CommandParameter="RESET"/>
+    </UniformGrid>
+   </StackPanel>
+  </Border>
+
+  <!-- TAB 4: 7 V8.3.6+ Backward Sysvars & Approx/Weave BCO Rules -->
+  <Border Style="{StaticResource SysVarsOnly}" Background="#F2F5F6" BorderBrush="#8C9EA3"
+   BorderThickness="1" Padding="6,5">
+   <StackPanel>
+    <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="5,4" Margin="0,0,0,5">
+     <StackPanel>
+      <DockPanel Margin="0,0,0,3">
+       <Border DockPanel.Dock="Right" Background="#DCFCE7" Padding="4,1">
+        <TextBlock Text="KSS + VSS V8.3.6+" FontSize="7.5" FontWeight="Bold" Foreground="#166534"/>
+       </Border>
+       <TextBlock Text="7 V8.3.6+ Backward System Variables (§8.12.3 PDF 275)" FontWeight="Bold" FontSize="8.8"/>
+      </DockPanel>
+      <ItemsControl ItemsSource="{Binding SysVarRows}">
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <Border BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="2,2">
+          <Grid>
+           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="126"/>
+            <ColumnDefinition Width="*"/>
+           </Grid.ColumnDefinitions>
+           <TextBlock Text="{Binding Name}" FontFamily="Consolas" FontWeight="Bold" FontSize="8.2"/>
+           <TextBlock Grid.Column="1" Text="{Binding ValueContract}" FontSize="8.1" TextWrapping="Wrap"/>
+          </Grid>
+         </Border>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </StackPanel>
+    </Border>
+
+    <Border Background="White" BorderBrush="#96A8AD" BorderThickness="1" Padding="5,4">
+     <StackPanel>
+      <TextBlock Text="Approx / Weave BCO &amp; BWD → FWD Rules (§8.12.2.2–4 · Figs. 8-14..17)"
+       FontWeight="Bold" FontSize="8.7" Margin="0,0,0,3"/>
+      <TextBlock FontSize="8.0" TextWrapping="Wrap" Margin="0,1"
+       Text="• Exact stops only: No approximation or weaving during backward motion (CD = OFF per §6.14)."/>
+      <TextBlock FontSize="8.0" TextWrapping="Wrap" Margin="0,1"
+       Text="• Fig. 8-16 / 8-17 Off-path BCO: Inside blend arc or weave path, 1st Start backwards runs BCO to path; 2nd press steps back."/>
+      <TextBlock FontSize="8.0" TextWrapping="Wrap" Margin="0,1"
+       Text="• §8.12.2.4 Forward Switch: Forbidden if first conventional motion is PTP_REL/LIN_REL; restores prior #GO/#MSTEP/#ISTEP."/>
+      <TextBlock FontSize="8.0" TextWrapping="Wrap" Margin="0,1"
+       Text="• Subprograms/ISR: ISR motions not recorded; completed subprograms cannot be re-entered backwards."/>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+  </Border>
+ </StackPanel>
+</UserControl>

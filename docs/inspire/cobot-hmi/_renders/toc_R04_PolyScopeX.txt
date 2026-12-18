@@ -1,0 +1,175 @@
+=== R04_PolyScopeX (pages=404, toc_entries=174) ===
+[p.10] L1: 1. Introduction
+  [p.10] L2: 1.1. About This Document
+  [p.10] L2: 1.2. How to Use This Handbook
+  [p.10] L2: 1.3. Related Documentation
+  [p.11] L2: 1.4. Compatibility and Version Requirements
+[p.12] L1: 2. Safety Information
+[p.13] L1: 3. Boot Robot Using UR Disk Utility
+  [p.15] L2: 3.1. Install Robot
+  [p.18] L2: 3.2. Clone Robot
+  [p.19] L2: 3.3. Restore Robot
+  [p.20] L2: 3.4. Erase Robot
+[p.22] L1: 4. First Boot
+  [p.22] L2: 4.1. Powering On the Robot
+  [p.23] L2: 4.2. Inserting the Serial Number
+  [p.23] L2: 4.3. Verifying the Installation
+  [p.27] L2: 4.4. Starting the Robot Arm
+  [p.28] L2: 4.5. Testing Mount and Payload using Freedrive
+  [p.29] L2: 4.6. Powering Down the Robot
+  [p.29] L2: 4.7. Robot Registration and License File
+[p.32] L1: 5. PolyScope X Components
+  [p.34] L2: 5.1. Header
+    [p.37] L3: 5.1.1. Functions Inside the Hamburger Icon
+  [p.39] L2: 5.2. Main Navigation
+  [p.42] L2: 5.3. Sidebar
+    [p.42] L3: 5.3.1. Sidebar in the Application Tab
+  [p.45] L2: 5.4. Footer
+[p.47] L1: 6. Network Connection
+  [p.47] L2: 6.1. Network
+  [p.49] L2: 6.2. Network Interface Management
+[p.53] L1: 7. Operating the System
+  [p.53] L2: 7.1. PolyScope X User Interface
+    [p.53] L3: 7.1.1. Icons
+    [p.58] L3: 7.1.2. Touch Screen
+    [p.58] L3: 7.1.3. System Manager
+    [p.60] L3: 7.1.4. 3D Viewer
+    [p.61] L3: 7.1.5. Mouse Cursor Support
+    [p.62] L3: 7.1.6. Validation Indicators
+  [p.63] L2: 7.2. Operational Mode
+    [p.65] L3: 7.2.1. Manual Operational Mode
+    [p.67] L3: 7.2.2. Manual High Speed
+    [p.69] L3: 7.2.3. Automatic Operational Mode
+    [p.70] L3: 7.2.4. Remote Control
+  [p.72] L2: 7.3. Starting and Stopping the Robot
+    [p.72] L3: 7.3.1. Operator Screen
+    [p.72] L3: 7.3.2. Operator Screen Application
+    [p.74] L3: 7.3.3. Freedrive
+    [p.77] L3: 7.3.4. Constrained Freedrive
+    [p.79] L3: 7.3.5. Backdrive
+  [p.82] L2: 7.4. Programming Workflows
+    [p.82] L3: 7.4.1. Create Program
+    [p.83] L3: 7.4.2. Modify Program
+    [p.86] L3: 7.4.3. Load Program without Safety Password
+    [p.87] L3: 7.4.4. Smart Skills
+    [p.102] L3: 7.4.5. Smart Skills Application
+    [p.106] L3: 7.4.6. Teach Mode
+    [p.109] L3: 7.4.7. Move Menu
+    [p.122] L3: 7.4.8. Export Program
+    [p.125] L3: 7.4.9. Shared Applications in System Manager
+    [p.132] L3: 7.4.10. Logic Program
+    [p.139] L3: 7.4.11. Export and Import of Modules
+    [p.143] L3: 7.4.12. Export to Scripts
+    [p.147] L3: 7.4.13. Move to First Position
+    [p.149] L3: 7.4.14. Startup Program
+    [p.150] L3: 7.4.15. Program Organization
+  [p.151] L2: 7.5. Common Operating Tasks
+    [p.152] L3: 7.5.1. Pick and Place
+    [p.155] L3: 7.5.2. Motion Profiles
+    [p.156] L3: 7.5.3. Global Variables
+[p.157] L1: 8. Programming Reference
+  [p.157] L2: 8.1. Program Structure
+  [p.158] L2: 8.2. Program Menu
+  [p.160] L2: 8.3. Modules and Functions
+    [p.160] L3: 8.3.1. Gripper Module
+    [p.167] L3: 8.3.2. Movement Module
+  [p.171] L2: 8.4. Command Nodes
+    [p.174] L3: 8.4.1. Comment
+  [p.175] L2: 8.5. Move Command Nodes
+    [p.175] L3: 8.5.1. Circular Arc Move
+    [p.186] L3: 8.5.2. Direction
+    [p.193] L3: 8.5.3. Frame
+    [p.196] L3: 8.5.4. Joint Move
+    [p.202] L3: 8.5.5. Linear Move
+    [p.208] L3: 8.5.6. Process Move
+  [p.212] L2: 8.6. Logic Command Nodes
+    [p.212] L3: 8.6.1. Assignment
+    [p.215] L3: 8.6.2. Case
+    [p.216] L3: 8.6.3. Else
+    [p.218] L3: 8.6.4. Else If
+    [p.220] L3: 8.6.5. Function
+    [p.222] L3: 8.6.6. Halt
+    [p.223] L3: 8.6.7. If
+    [p.223] L3: 8.6.8. Loop
+    [p.225] L3: 8.6.9. Script
+    [p.229] L3: 8.6.10. Set
+    [p.231] L3: 8.6.11. Switch
+    [p.233] L3: 8.6.12. Wait
+  [p.235] L2: 8.7. Structure Command Nodes
+    [p.235] L3: 8.7.1. Call
+    [p.238] L3: 8.7.2. Folder
+    [p.239] L3: 8.7.3. Grid Iterator
+    [p.241] L3: 8.7.4. Operator Input
+    [p.243] L3: 8.7.5. Thread
+    [p.244] L3: 8.7.6. Timer
+    [p.245] L3: 8.7.7. Control Actions
+  [p.247] L2: 8.8. Tool Command Nodes
+    [p.248] L3: 8.8.1. Force Mode
+    [p.252] L3: 8.8.2. Payload
+    [p.254] L3: 8.8.3. TCP
+  [p.257] L2: 8.9. Value-Variable-Expression Tabs
+    [p.259] L3: 8.9.1. Expression Editor
+    [p.262] L3: 8.9.2. Expression Editor Signals
+  [p.262] L2: 8.10. Frames
+  [p.266] L2: 8.11. Grids Application
+  [p.269] L2: 8.12. OptiMove
+[p.271] L1: 9. First Program
+[p.278] L1: 10. Configuration
+  [p.278] L2: 10.1. Configuration Settings
+    [p.279] L3: 10.1.1. General Settings
+    [p.283] L3: 10.1.2. Password Management
+    [p.286] L3: 10.1.3. UR Connect
+    [p.291] L3: 10.1.4. Security
+      [p.295] L4: Ethernet/IP Adapter
+      [p.298] L4: PROFINET Device
+    [p.307] L3: 10.1.5. Unlock Safety Settings
+  [p.308] L2: 10.2. Configure a 3PE TP in PolyScope X
+  [p.308] L2: 10.3. Application Tab
+  [p.310] L2: 10.4. Communication
+    [p.311] L3: 10.4.1. Control Box I/O
+    [p.313] L3: 10.4.2. Tool I/O
+    [p.314] L3: 10.4.3. Analog Input
+    [p.316] L3: 10.4.4. Analog Output
+  [p.317] L2: 10.5. End Effectors Application
+    [p.318] L3: 10.5.1. TCP Position
+    [p.320] L3: 10.5.2. TCP Orientation
+    [p.322] L3: 10.5.3. Payload and Center of Gravity
+    [p.324] L3: 10.5.4. Payload Inertia
+  [p.326] L2: 10.6. Motion Profiles
+  [p.329] L2: 10.7. Application Variables
+    [p.331] L3: 10.7.1. Variable Types
+    [p.332] L3: 10.7.2. Delete Variables
+    [p.333] L3: 10.7.3. Use Variables in Programs
+    [p.334] L3: 10.7.4. Showing Variables
+    [p.335] L3: 10.7.5. Saving Variables
+    [p.336] L3: 10.7.6. Global Variables in Logic Program
+  [p.337] L2: 10.8. Safety Application
+    [p.338] L3: 10.8.1. Safety Menu Settings
+    [p.338] L3: 10.8.2. Robot Limits
+    [p.342] L3: 10.8.3. Joint Limits
+    [p.344] L3: 10.8.4. Safety I/O
+    [p.351] L3: 10.8.5. Safe Home
+    [p.356] L3: 10.8.6. Tool Position Restriction
+    [p.359] L3: 10.8.7. Planes
+    [p.363] L3: 10.8.8. I/O Planes
+    [p.367] L3: 10.8.9. Tool Direction
+    [p.370] L3: 10.8.10. Hardware
+    [p.372] L3: 10.8.11. Manual Mode
+    [p.374] L3: 10.8.12. Payload Range
+[p.376] L1: 11. Integration Guidelines
+  [p.376] L2: 11.1. Installation
+    [p.377] L3: 11.1.1. Ethernet
+    [p.378] L3: 11.1.2. Input and Output
+    [p.386] L3: 11.1.3. PROFIsafe
+  [p.392] L2: 11.2. API Documentation
+    [p.392] L3: 11.2.1. Robot-API
+  [p.393] L2: 11.3. Custom Scripting and Automation
+    [p.393] L3: 11.3.1. Script Files
+    [p.394] L3: 11.3.2. URScript Control API in Logic Program
+    [p.395] L3: 11.3.3. URCaps
+[p.396] L1: 12. Troubleshooting
+  [p.396] L2: 12.1. System Info
+    [p.399] L3: 12.1.1. Logic Program Error Messages
+  [p.401] L2: 12.2. Safety Checksum
+[p.402] L1: 13. Maintenance
+  [p.402] L2: 13.1. Update

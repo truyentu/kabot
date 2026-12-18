@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "source_id": "R04",
+  "pdf_name": "UR_PolyScopeX_Software_Handbook_en.pdf",
+  "pdf_sha256": "035b83f71c389313e1d3a46ba013f1cbbccf6b67ed8f737ea66a9495e3e77ad9",
+  "physical_pages": 404,
+  "dpi": 130,
+  "visually_reviewed": false,
+  "pages": [
+    {
+      "pdf_page": 33,
+      "printed_label": null,
+      "image": "pdf-033.png",
+      "sha256": "f651f9f05bc548c8630b49be223f040bcd050d8da519913ec0fd374659c55995",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 34,
+      "printed_label": null,
+      "image": "pdf-034.png",
+      "sha256": "b9dd259dd2c0a68fc134f1ac4bb04a29522f336a32be403ebb4a3341b12dee02",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 37,
+      "printed_label": null,
+      "image": "pdf-037.png",
+      "sha256": "9ffd1099e85f88ea8b583b655ab7bb64d5e5960baab83924c5e02d396c970b3d",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 39,
+      "printed_label": null,
+      "image": "pdf-039.png",
+      "sha256": "4dfa38a099c73b4a69223e1d80b855571a85d1b8579c1050bf4ade28f2d44431",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 41,
+      "printed_label": null,
+      "image": "pdf-041.png",
+      "sha256": "046ff4a6d7dde412e8ea9853fa53bb5dae39fa822293a9649498868fbe867d57",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 42,
+      "printed_label": null,
+      "image": "pdf-042.png",
+      "sha256": "5e11b42a86e13a95c52bcca6894fc71a32f134b1fdc228722d242917f3d633d3",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 45,
+      "printed_label": null,
+      "image": "pdf-045.png",
+      "sha256": "6d2ffb604a2e50351b68df8d9738eefc6a367d4603e1430fad66e12d763a8ce6",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 58,
+      "printed_label": null,
+      "image": "pdf-058.png",
+      "sha256": "5c20970cfe1b4842b9fad780b968c8b5ad5a122ca7d7e5211d64b7bb4380c655",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 60,
+      "printed_label": null,
+      "image": "pdf-060.png",
+      "sha256": "63db29e99ec36baa7981f8f458ea80e216b7ee7350d608f77f10755efbaaba9a",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 61,
+      "printed_label": null,
+      "image": "pdf-061.png",
+      "sha256": "808345ad745d3e5d8e07d2f8224470e6034abbdd97f1cc2af80453023c1745d0",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 62,
+      "printed_label": null,
+      "image": "pdf-062.png",
+      "sha256": "2d45b5e8f249cb1c543b754e89c7ee1622b0c63a793e8bb3fae25eaf4749817b",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 65,
+      "printed_label": null,
+      "image": "pdf-065.png",
+      "sha256": "2007c0984d7f5725db6edaf51456dff73e2039163361aed7c50bde66fe353acd",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 67,
+      "printed_label": null,
+      "image": "pdf-067.png",
+      "sha256": "6153c6b3cad258bb8cebb82156cbf7759670e6cb84295a954acb314c0b89e75a",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 69,
+      "printed_label": null,
+      "image": "pdf-069.png",
+      "sha256": "8024f35b0566d8af3ccfb1aadb7a197004d12ee16591ebb8350e2733e9a07212",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 72,
+      "printed_label": null,
+      "image": "pdf-072.png",
+      "sha256": "1df69bce04c97fc4083779132b69e6a1c918943950b16bec6acd526c4311ce4b",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 73,
+      "printed_label": null,
+      "image": "pdf-073.png",
+      "sha256": "c2bf7ca8253894158636cd0d277a2002398b55845fef555e15c966b350d6c6bb",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 83,
+      "printed_label": null,
+      "image": "pdf-083.png",
+      "sha256": "4d616d6e8d3d3ba2771952780f02a8ecf451d2b798cee7ea7a7e1c8bd49d1c7b",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 109,
+      "printed_label": null,
+      "image": "pdf-109.png",
+      "sha256": "dc35887325f59d7ee0088833da9d129b9a6934260a33e2df57dcb3731f80c07d",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 112,
+      "printed_label": null,
+      "image": "pdf-112.png",
+      "sha256": "ef0f098bb1ff33532975f87e60708f92eccf26e4ae9a8daa0c1681482f12ac13",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 116,
+      "printed_label": null,
+      "image": "pdf-116.png",
+      "sha256": "d40d0bb600d2ce821807d869b63f1d694f7752e1ac25e0f427d9627258bd96b7",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 119,
+      "printed_label": null,
+      "image": "pdf-119.png",
+      "sha256": "515f49f636d1ada4fa46b93989b0230a3d3ee55ff1b3d8deac26eef2922c46c4",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 125,
+      "printed_label": null,
+      "image": "pdf-125.png",
+      "sha256": "43e2e0c3a135066da94ecf31a2c1b0cb5c97a512cbe182186111f15052c19a04",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 147,
+      "printed_label": null,
+      "image": "pdf-147.png",
+      "sha256": "13fe66a72562aeac64cebf8b36c18d484c4eb57f7c6a5fb53e43c90b19ec3b1d",
+      "width": 1075,
+      "height": 1521
+    },
+    {
+      "pdf_page": 158,
+      "printed_label": null,
+      "image": "pdf-158.png",
+      "sha256": "bc342243e52d4fd92082d82ef9f4de19d76f3f914a7e6fdfb2b2501003cedda3",
+      "width": 1075,
+      "height": 1521
+    }
+  ]
+}

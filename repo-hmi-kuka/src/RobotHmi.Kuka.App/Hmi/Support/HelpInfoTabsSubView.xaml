@@ -1,0 +1,144 @@
+<UserControl x:Class="RobotController.UI.Hmi.Support.HelpInfoTabsSubView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+  </ResourceDictionary>
+ </UserControl.Resources>
+ <Grid>
+  <!-- Tab 1: Info & System -->
+  <DataGrid ItemsSource="{Binding InfoRows}" AutoGenerateColumns="False" IsReadOnly="True"
+   HeadersVisibility="Column" RowHeaderWidth="0" FontSize="10" Background="White"
+   GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#CBD5E1"
+   CanUserAddRows="False" CanUserSortColumns="False"
+   Visibility="{Binding IsInfoTab, Converter={StaticResource Visible}}">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Field (KSS 8.3 §4.17.14)" Binding="{Binding Field}" Width="168">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
+    <DataGridTextColumn Header="Observed Value" Binding="{Binding Value}" Width="*">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
+    <DataGridTextColumn Header="Source / Provenance" Binding="{Binding Source}" Width="126">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
+   </DataGrid.Columns>
+  </DataGrid>
+  <!-- Tab 2: Robot & Station -->
+  <DataGrid ItemsSource="{Binding RobotRows}" AutoGenerateColumns="False" IsReadOnly="True"
+   HeadersVisibility="Column" RowHeaderWidth="0" FontSize="10" Background="White"
+   GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#CBD5E1"
+   CanUserAddRows="False" CanUserSortColumns="False"
+   Visibility="{Binding IsRobotTab, Converter={StaticResource Visible}}">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Support Checklist (§15.1)" Binding="{Binding Field}" Width="178">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
+    <DataGridTextColumn Header="Observed Value" Binding="{Binding Value}" Width="*">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
+    <DataGridTextColumn Header="Validity / Boundary" Binding="{Binding Source}" Width="122">
+     <DataGridTextColumn.ElementStyle>
+      <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+     </DataGridTextColumn.ElementStyle>
+    </DataGridTextColumn>
+   </DataGrid.Columns>
+  </DataGrid>
+  <!-- Tab 3: Cycle Timing (BUG#10 + RT Honesty Banner) -->
+  <StackPanel Visibility="{Binding IsCycleTab, Converter={StaticResource Visible}}">
+   <Border Background="#FEF3C7" BorderBrush="#D97706" BorderThickness="1" Padding="8,6" Margin="0,0,0,8">
+    <TextBlock Text="{Binding RtHonestyBannerText}" FontSize="10" Foreground="#78350F"
+     TextWrapping="Wrap" AutomationProperties.Name="RT honesty banner"/>
+   </Border>
+   <DockPanel Margin="0,0,0,6">
+    <Button DockPanel.Dock="Right" Content="Reset Counters (Expert)" Height="26" Padding="8,0"
+     FontSize="10" Style="{StaticResource HmiButton}"
+     Command="{Binding ResetCycleCountersCommand}"
+     AutomationProperties.Name="Reset Counters"/>
+    <TextBlock Text="{Binding TargetPeriodSummary}" FontSize="10" FontWeight="Bold"
+     Foreground="#1E293B" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,6,0"/>
+   </DockPanel>
+   <DataGrid ItemsSource="{Binding CycleRows}" AutoGenerateColumns="False" IsReadOnly="True"
+    HeadersVisibility="Column" RowHeaderWidth="0" FontSize="9" Background="White"
+    GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#CBD5E1"
+    CanUserAddRows="False" CanUserSortColumns="False">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Domain" Binding="{Binding Domain}" Width="86"/>
+     <DataGridTextColumn Header="Tot/Win" Binding="{Binding TotalWin}" Width="56"/>
+     <DataGridTextColumn Header="Min" Binding="{Binding MinUs}" Width="40"/>
+     <DataGridTextColumn Header="Med" Binding="{Binding MedianUs}" Width="42"/>
+     <DataGridTextColumn Header="p95" Binding="{Binding P95Us}" Width="42"/>
+     <DataGridTextColumn Header="p99" Binding="{Binding P99Us}" Width="42"/>
+     <DataGridTextColumn Header="Max" Binding="{Binding MaxUs}" Width="44"/>
+     <DataGridTextColumn Header="Jit p99" Binding="{Binding JitterP99}" Width="48"/>
+     <DataGridTextColumn Header="Work" Binding="{Binding MaxWork}" Width="44"/>
+     <DataGridTextColumn Header="Ovr" Binding="{Binding Overruns}" Width="*"/>
+    </DataGrid.Columns>
+   </DataGrid>
+  </StackPanel>
+  <!-- Tab 4: Support Bundle (§13.5 / §15.1) -->
+  <StackPanel Visibility="{Binding IsBundleTab, Converter={StaticResource Visible}}">
+   <Border Background="#F8FAFC" BorderBrush="#94A3B8" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+    <StackPanel>
+     <TextBlock Text="Export Support Bundle (§13.5 / §15.1)" FontWeight="Bold" FontSize="11"/>
+     <TextBlock Text="Bundle label ([A-Za-z0-9_-], 1..48 chars, path-traversal hardened):"
+      FontSize="10" Foreground="#334155" Margin="0,4,0,4"/>
+     <DockPanel>
+      <Button DockPanel.Dock="Right" Content="Export Bundle" Width="106" Height="28" FontSize="11"
+       Style="{StaticResource HmiButton}" Margin="6,0,0,0"
+       Command="{Binding ExportBundleCommand}" AutomationProperties.Name="Export Bundle Inline"/>
+      <TextBox Height="28" FontSize="11" VerticalContentAlignment="Center"
+       Text="{Binding BundleLabel, UpdateSourceTrigger=PropertyChanged}"
+       AutomationProperties.Name="Bundle label"/>
+     </DockPanel>
+     <TextBlock Text="{Binding BundleLabelError}" Foreground="#DC2626" FontSize="10" Margin="0,4,0,0"
+      Visibility="{Binding HasBundleError, Converter={StaticResource Visible}}"
+      AutomationProperties.Name="Bundle label error"/>
+     <TextBlock Text="{Binding BundleTargetPreview}" Foreground="#15803D" FontSize="9" Margin="0,4,0,0"
+      Visibility="{Binding HasBundleValid, Converter={StaticResource Visible}}"/>
+    </StackPanel>
+   </Border>
+   <Border Background="#F8FAFC" BorderBrush="#94A3B8" BorderThickness="1" Padding="10,8"
+    Visibility="{Binding HasBundleReceipt, Converter={StaticResource Visible}}">
+    <StackPanel>
+     <DockPanel Margin="0,0,0,4">
+      <Border DockPanel.Dock="Right" Background="#DCFCE7" BorderBrush="#16A34A" BorderThickness="1"
+       Padding="5,1" CornerRadius="2">
+       <TextBlock Text="SHA-256 VERIFIED" Foreground="#166534" FontSize="9" FontWeight="Bold"/>
+      </Border>
+      <TextBlock Text="Latest Bundle Manifest Receipt" FontWeight="Bold" FontSize="11"/>
+     </DockPanel>
+     <TextBlock FontSize="10" Foreground="#0F172A">
+      <Run Text="ID: " FontWeight="Bold"/><Run Text="{Binding LatestBundleReceipt.BundleId, Mode=OneWay}"/>
+     </TextBlock>
+     <TextBlock FontSize="9" Foreground="#334155" TextWrapping="Wrap" Margin="0,2,0,4">
+      <Run Text="Manifest: " FontWeight="Bold"/><Run Text="{Binding LatestBundleReceipt.ManifestPath, Mode=OneWay}"/>
+     </TextBlock>
+     <DataGrid ItemsSource="{Binding LatestBundleReceipt.Files}" AutoGenerateColumns="False"
+      IsReadOnly="True" HeadersVisibility="Column" RowHeaderWidth="0" FontSize="9"
+      CanUserAddRows="False" CanUserSortColumns="False" MaxHeight="160">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="File" Binding="{Binding Path}" Width="*"/>
+       <DataGridTextColumn Header="Bytes" Binding="{Binding SizeBytes}" Width="56"/>
+       <DataGridTextColumn Header="SHA-256" Binding="{Binding ShortSha}" Width="112"/>
+      </DataGrid.Columns>
+     </DataGrid>
+    </StackPanel>
+   </Border>
+  </StackPanel>
+ </Grid>
+</UserControl>

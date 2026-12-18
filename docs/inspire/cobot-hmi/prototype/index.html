@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cobot HMI — Interactive Review Prototype (UR PolyScope X + UP-01..UP-12)</title>
+<style>
+  :root {
+    --bg-app: #f3f5f8;
+    --bg-card: #ffffff;
+    --bg-rail: #eceff3;
+    --border: #d5dce4;
+    --border-strong: #b4c0ce;
+    --text: #152232;
+    --text-muted: #5a6a7d;
+    --primary: #0072ce;
+    --primary-soft: #e0f0fc;
+    --footer-bg: #0b2239;
+    --footer-btn: #173452;
+    --ok: #15803d;
+    --ok-soft: #dcfce7;
+    --warn: #d97706;
+    --warn-soft: #fef3c7;
+    --safety-yellow: #fbe580;
+    --safety-yellow-border: #ca8a04;
+    --err: #b91c1c;
+    --err-dark: #9e2a2b;
+    --err-soft: #fee2e2;
+    --accent-weld: #ea580c;
+    --accent-vision: #0891b2;
+    --accent-tend: #7c3aed;
+    --font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; padding: 0; background: #1e293b; font-family: var(--font); color: var(--text); overflow-x: auto; }
+
+  /* External Review Envelope Bar (Outside Native Controller Viewport) */
+  .review-envelope {
+    background: #0f172a; color: #e2e8f0; padding: 8px 14px; border-bottom: 2px solid #38bdf8;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px;
+    position: sticky; top: 0; z-index: 1000;
+  }
+  .review-tag { background: #0284c7; color: #fff; font-weight: 700; padding: 3px 8px; border-radius: 4px; letter-spacing: .3px; }
+  .review-group { display: flex; align-items: center; gap: 5px; background: #1e293b; padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; }
+  .review-group label { color: #94a3b8; font-weight: 600; font-size: 11px; }
+  .review-group select, .review-group button {
+    background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px;
+    padding: 3px 7px; font-size: 11px; cursor: pointer; font-family: var(--font);
+  }
+  .review-group button:hover { background: #334155; }
+  .review-group button.active { background: #0284c7; border-color: #38bdf8; font-weight: 700; }
+  .review-group button.danger { background: #7f1d1d; border-color: #ef4444; }
+
+  /* Viewport Stage */
+  .stage-wrap { display: flex; justify-content: center; padding: 14px; min-height: calc(100vh - 54px); align-items: flex-start; }
+  .hmi-viewport {
+    width: 1280px; height: 800px; background: var(--bg-app); border-radius: 6px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55); border: 2px solid #475569;
+    display: flex; flex-direction: column; overflow: hidden; position: relative; flex-shrink: 0;
+  }
+  .hmi-viewport.vp-1920 { width: 1920px; height: 1080px; }
+
+  /* Zone 0: F058 Fail-Closed Safety Banner (UP-01) */
+  .f058-bar {
+    height: 44px; flex-shrink: 0; padding: 0 12px; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700;
+    transition: background .12s;
+  }
+  .f058-bar.safe { background: var(--ok); }
+  .f058-bar.fault { background: var(--err); }
+  .f058-bar.offline { background: var(--err-dark); }
+  .f058-left { display: flex; align-items: center; gap: 10px; }
+  .f058-dot { width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  .f058-right { display: flex; align-items: center; gap: 8px; }
+  .badge-pill {
+    padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; font-family: var(--mono);
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.35);
+  }
+  .badge-pill.hw { background: #fef08a; color: #713f12; border-color: #facc15; }
+  .btn-ack {
+    background: #fff; color: var(--err); border: none; border-radius: 6px; padding: 0 12px;
+    font-size: 12px; font-weight: 800; cursor: pointer; min-height: 44px; min-width: 96px;
+  }
+  .btn-ack:hover { background: #fef2f2; }
+
+  /* Zone 1: PolyScope X White Header */
+  .psx-header {
+    height: 48px; flex-shrink: 0; background: #fff; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+  }
+  .hdr-btn {
+    height: 44px; min-width: 48px; border: none; background: transparent; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; color: var(--text);
+    padding: 0 12px; font-family: var(--font);
+  }
+  .hdr-btn:hover { background: #eef2f6; }
+  .hdr-prog { flex-direction: row; border: 1px solid transparent; padding: 0 16px; }
+  .hdr-prog:hover { border-color: var(--border); background: #f8fafc; }
+  .hdr-prog-meta { text-align: left; line-height: 1.15; }
+  .hdr-prog-lbl { font-size: 10px; color: var(--text-muted); display: block; }
+  .hdr-prog-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .checksum-box {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center;
+    padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: #f8fafc;
+  }
+
+  /* Middle Body: Left Nav + Main + Multitask Panel + Right Sidebar Rail */
+  .psx-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+  /* Zone 2: Left Main Navigation Hub */
+  .left-nav {
+    width: 74px; flex-shrink: 0; background: var(--bg-rail); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; padding: 8px 4px; gap: 6px;
+  }
+  .nav-btn {
+    width: 64px; height: 64px; border: none; border-radius: 8px; background: transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; color: var(--text); position: relative; font-size: 11px; font-weight: 600;
+    border-left: 3px solid transparent;
+  }
+  .nav-btn:hover:not(:disabled) { background: #dfe5ec; }
+  .nav-btn.active { background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary); }
+  .nav-btn:disabled { opacity: .38; cursor: not-allowed; }
+  .nav-badge {
+    position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px;
+    background: #eab308; color: #1f2937; font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  }
+  .nav-badge.red { background: var(--err); color: #fff; }
+  .nav-lock { position: absolute; bottom: 3px; right: 5px; font-size: 10px; }
+
+  /* Center Main Workspace */
+  .main-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; background: var(--bg-app); }
+
+  /* Zone 3: Right Multitask Sidebar Drawer + Rail */
+  .multitask-drawer {
+    width: 390px; flex-shrink: 0; background: #fff; border-left: 1px solid var(--border-strong);
+    display: none; flex-direction: column; overflow: hidden; box-shadow: -4px 0 18px rgba(15,23,42,.08);
+  }
+  .multitask-drawer.open { display: flex; }
+  .hmi-viewport.vp-1920 .multitask-drawer { width: 520px; }
+  .drawer-hdr {
+    min-height: 50px; flex-shrink: 0; padding: 3px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; background: #f8fafc;
+  }
+  .btn-close { min-width: 44px; min-height: 44px; padding: 0; font-size: 15px; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .right-rail {
+    width: 74px; flex-shrink: 0; background: var(--bg-rail); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; padding: 8px 4px; gap: 6px;
+  }
+
+  /* Zone 4: Dark Navy Footer */
+  .psx-footer {
+    height: 60px; flex-shrink: 0; background: var(--footer-bg); color: #fff; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .robot-state-btn {
+    height: 48px; min-width: 170px; border-radius: 24px; border: 1px solid #2b4d70; background: var(--footer-btn);
+    color: #fff; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; cursor: pointer;
+  }
+  .robot-state-btn:hover { background: #1e4266; }
+  .state-ring {
+    width: 34px; height: 34px; border-radius: 50%; border: 3px solid #22c55e; display: flex;
+    align-items: center; justify-content: center; font-weight: 800; font-size: 12px; background: rgba(34,197,94,.15);
+  }
+  .state-ring.fault { border-color: #ef4444; background: rgba(239,68,68,.2); }
+  .state-ring.offline { border-color: #94a3b8; background: rgba(148,163,184,.18); }
+  .footer-center { display: flex; align-items: center; gap: 10px; }
+  .exec-btn {
+    width: 48px; height: 48px; border-radius: 50%; border: 1px solid #335c85; background: var(--footer-btn);
+    color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .exec-btn:hover:not(:disabled) { background: #22507d; }
+  .exec-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .exec-btn.play { background: #0284c7; border-color: #38bdf8; }
+  .exec-btn.stop { background: #b91c1c; border-color: #f87171; margin-left: 14px; }
+  .exec-chip {
+    padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; font-family: var(--mono);
+    background: #173452; border: 1px solid #355c82; color: #cbd5e1;
+  }
+  .exec-chip.ok { border-color: #22c55e; color: #86efac; }
+  .exec-chip.warn { border-color: #f59e0b; color: #fde68a; }
+  .exec-chip.dry { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+  .footer-right { display: flex; align-items: center; gap: 10px; }
+  .cap-pill {
+    padding: 5px 10px; border-radius: 18px; background: #142f4b; border: 1px solid #2f557b;
+    font-size: 11px; color: #bae6fd; line-height: 1.15; text-align: center;
+  }
+  .speed-box { display: flex; align-items: center; gap: 6px; }
+  .spd-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid #3b638a; background: var(--footer-btn);
+    color: #fff; font-size: 20px; font-weight: 700; cursor: pointer;
+  }
+  .spd-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .spd-val { min-width: 60px; text-align: center; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+  .spd-val:hover { background: #1c3d5e; }
+
+  /* Reusable Touch UI Primitives */
+  .btn {
+    min-height: 44px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--border-strong);
+    background: #fff; color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font);
+  }
+  .btn:hover:not(:disabled) { background: #eef3f8; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: #005ca6; }
+  .btn-primary:hover:not(:disabled) { background: #005ca6; }
+  .btn-danger { background: var(--err); color: #fff; border-color: #991b1b; }
+  .btn-warn { background: var(--warn); color: #fff; border-color: #b45309; }
+  .btn-ok { background: var(--ok); color: #fff; border-color: #166534; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .sub-hdr {
+    min-height: 52px; background: #fff; border-bottom: 1px solid var(--border); padding: 4px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .sub-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tab-bar { display: flex; border-bottom: 1px solid var(--border); background: #f8fafc; }
+  .tab-btn {
+    flex: 1; height: 44px; border: none; background: transparent; cursor: pointer; font-weight: 600; font-size: 12px;
+    border-bottom: 3px solid transparent; color: var(--text-muted);
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #fff; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .pill-ok { background: var(--ok-soft); color: var(--ok); }
+  .pill-err { background: var(--err-soft); color: var(--err); }
+  .pill-warn { background: var(--warn-soft); color: #92400e; }
+  .pill-blue { background: var(--primary-soft); color: var(--primary); }
+  .pill-purple { background: #f3e8ff; color: #6d28d9; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* Application Tile Launcher (M2-01) */
+  .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 16px; overflow-y: auto; }
+  .app-tile {
+    height: 114px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; text-align: center; position: relative; transition: border-color .12s, box-shadow .12s;
+  }
+  .app-tile:hover:not(.locked) { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,114,206,.12); }
+  .app-tile.locked { opacity: .55; background: #f1f5f9; }
+  .app-tile-icon { font-size: 26px; }
+  .app-tile-title { font-weight: 700; font-size: 13px; color: var(--text); }
+  .app-tile-sub { font-size: 11px; color: var(--text-muted); line-height: 1.2; }
+  .app-tile-badge { position: absolute; top: 6px; right: 6px; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 4px; }
+
+  /* 3D Viewport (M4-01..03) */
+  .vp3d-wrap { flex: 1; position: relative; background: radial-gradient(circle at 50% 48%, #ffffff 0%, #e6ebf1 72%, #d8e0e8 100%); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .vp3d-hud-left, .vp3d-hud-right {
+    position: absolute; top: 10px; bottom: 68px; width: 175px; pointer-events: auto;
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto; z-index: 5;
+  }
+  .vp3d-hud-left { left: 10px; }
+  .vp3d-hud-right { right: 10px; width: 190px; }
+  .hud-card { background: rgba(255,255,255,.88); backdrop-filter: blur(4px); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11px; }
+  .hud-card h4 { margin: 0 0 4px 0; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; }
+  .hud-row { display: flex; justify-content: space-between; line-height: 1.5; font-family: var(--mono); }
+  .cx { color: #dc2626; font-weight: 700; } .cy { color: #16a34a; font-weight: 700; } .cz { color: #2563eb; font-weight: 700; }
+  .vp3d-toolbar { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; z-index: 6; background: rgba(255,255,255,.90); padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border); backdrop-filter: blur(4px); }
+  .vp3d-toolbar .btn { white-space: nowrap; padding: 0 10px; }
+  .vp3d-offline-cover {
+    position: absolute; inset: 0; background: rgba(15,23,42,.72); color: #fff; z-index: 10;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+  }
+  .vp3d-offline-cover.show { display: flex; }
+
+  /* Program Editor (M3) */
+  .prog-layout { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  .prog-tree-col { flex: 1.15; display: flex; flex-direction: column; min-width: 0; background: #fff; border-right: 1px solid var(--border); }
+  .prog-tree-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .sf-row {
+    min-height: 50px; border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 6px 10px; display: flex; align-items: center; gap: 10px; cursor: pointer; position: relative;
+  }
+  .sf-row:hover { border-color: #93c5fd; background: #f8fbff; }
+  .sf-row.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+  .sf-row.executing { border-color: var(--ok); background: var(--ok-soft); }
+  .sf-row.invalid { border-left: 5px solid #eab308; }
+  .sf-row.suppressed { opacity: .48; border-style: dashed; }
+  .sf-row.seam-inside { box-shadow: inset 4px 0 0 var(--accent-weld); }
+  .sf-lineno { width: 22px; font-size: 11px; color: var(--text-muted); font-family: var(--mono); text-align: right; flex-shrink: 0; }
+  .sf-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .sf-main { flex: 1; min-width: 0; }
+  .sf-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .sf-params { font-size: 11px; color: var(--text-muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-strip {
+    width: 56px; flex-shrink: 0; background: #f8fafc; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; padding: 8px 4px; gap: 5px; overflow-y: auto;
+  }
+  .strip-btn {
+    width: 46px; height: 44px; border: 1px solid var(--border); border-radius: 7px; background: #fff;
+    cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center;
+  }
+  .strip-btn:hover:not(:disabled) { background: #e2e8f0; }
+  .strip-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .strip-btn.del { margin-top: 18px; border-color: #fca5a5; color: var(--err); background: #fff5f5; }
+  .prog-insp-col { flex: .80; display: flex; flex-direction: column; min-width: 235px; background: var(--bg-app); overflow-y: auto; padding: 10px; gap: 10px; }
+
+  /* Move & Deadman (M5) */
+  .deadman-bar {
+    height: 68px; flex-shrink: 0; border-top: 2px solid var(--border); padding: 8px 12px; background: #f8fafc;
+  }
+  .deadman-btn {
+    width: 100%; height: 52px; border-radius: 8px; border: 2px solid #b45309; background: #d97706;
+    color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; letter-spacing: .4px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .deadman-btn.held { background: #16a34a; border-color: #14532d; box-shadow: 0 0 0 3px rgba(22,163,74,.28); }
+  .deadman-btn:disabled { background: #94a3b8; border-color: #64748b; cursor: not-allowed; }
+  .jog-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  .jog-circle {
+    width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--border-strong); background: #f8fafc;
+    font-size: 20px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .jog-circle:active:not(:disabled) { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .jog-circle:disabled { opacity: .35; cursor: not-allowed; }
+  .ps5-arrows { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; justify-content: center; padding: 6px 0; }
+  .arrow-btn {
+    width: 56px; height: 56px; border-radius: 10px; border: 1px solid #0284c7; background: #e0f2fe;
+    color: #0369a1; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .arrow-btn:active:not(:disabled) { background: #0284c7; color: #fff; }
+  .arrow-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .limit-track { height: 6px; background: #e2e8f0; border-radius: 3px; position: relative; margin-top: 3px; overflow: hidden; }
+  .limit-fill { position: absolute; top: 0; bottom: 0; background: var(--primary); border-radius: 3px; }
+
+  /* I/O Cards (M6) */
+  .io-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .io-card {
+    height: 52px; border: 1px solid var(--border); border-radius: 7px; background: #f8fafc; padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .io-card.hi { background: var(--ok-soft); border-color: #22c55e; }
+  .io-card.safety { background: var(--safety-yellow); border-color: var(--safety-yellow-border); cursor: default; }
+  .io-card.safety.tripped { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+  .io-card.sps { border-color: #f59e0b; background: #fffbeb; cursor: not-allowed; }
+
+  /* Operator Screen ADR-010 (M8-01) */
+  .gates-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .gate-cell {
+    padding: 8px 4px; border-radius: 7px; text-align: center; border: 1px solid var(--border);
+    background: #f1f5f9; font-size: 11px; font-weight: 800;
+  }
+  .gate-cell.pass { background: var(--ok-soft); border-color: #16a34a; color: #166534; }
+  .gate-cell.fail { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(15,23,42,.52); z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 10px; border: 1px solid var(--border-strong);
+    box-shadow: 0 20px 45px rgba(0,0,0,.35); max-width: 92%; max-height: 92%;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .keypad-grid { display: grid; grid-template-columns: repeat(3, 68px); gap: 8px; }
+  .kp-btn {
+    height: 54px; border-radius: 8px; border: 1px solid var(--border-strong); background: #f8fafc;
+    font-size: 18px; font-weight: 700; cursor: pointer;
+  }
+  .kp-btn:hover { background: #e2e8f0; }
+
+  /* Toast */
+  .toast {
+    position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: 300;
+    background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); display: none; max-width: 720px; border-left: 4px solid #38bdf8;
+  }
+  .toast.err { border-left-color: #ef4444; background: #450a0a; }
+  .toast.ok { border-left-color: #22c55e; background: #052e16; }
+  .toast.show { display: block; }
+
+  /* Logbook geometric icons & 6x3 filter chips */
+  .geo-ico { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; flex-shrink: 0; }
+  .geo-info { background: #2563eb; border-radius: 2px; }
+  .geo-warn { background: #eab308; color: #1f2937; border-radius: 50%; }
+  .geo-err { background: #dc2626; clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%); }
+  .origin-chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .origin-chip {
+    min-height: 44px; border: 1px solid var(--border-strong); border-radius: 6px; background: #fff;
+    color: var(--text-muted); font-size: 10px; font-weight: 700; cursor: pointer; padding: 4px 6px;
+    font-family: var(--mono);
+  }
+  .origin-chip.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+  .offline-muted { background: #f1f5f9 !important; color: var(--text-muted) !important; border-color: var(--border) !important; opacity: .75; }
+  .offline-lock-banner {
+    background: var(--err-soft); border: 1px solid var(--err); color: var(--err); border-radius: 7px;
+    padding: 7px 10px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- EXTERNAL REVIEW ENVELOPE (OUTSIDE NATIVE HMI VIEWPORT) -->
+<div class="review-envelope">
+  <span class="review-tag">INSPIRE REVIEW PROTOTYPE · SYNTHETIC SIM</span>
+  <div class="review-group">
+    <label>Viewport:</label>
+    <button id="vp1280" class="active" onclick="setViewport('1280')">1280×800</button>
+    <button id="vp1920" onclick="setViewport('1920')">1920×1080</button>
+  </div>
+  <div class="review-group">
+    <label>F058 / Mode:</label>
+    <button onclick="simState('T1_READY')" id="sim-T1_READY" class="active">T1 Ready</button>
+    <button onclick="simState('AUTO_READY')" id="sim-AUTO_READY">AUTO (ADR-010)</button>
+    <button onclick="simState('EXT_READY')" id="sim-EXT_READY">AUT_EXT</button>
+    <button onclick="simState('ESTOP')" id="sim-ESTOP" class="danger">E-STOP</button>
+    <button onclick="simState('STALE')" id="sim-STALE" class="danger">STALE &gt;250ms</button>
+    <button onclick="simState('DISCONNECTED')" id="sim-DISCONNECTED" class="danger">DISCONNECTED</button>
+  </div>
+  <div class="review-group">
+    <label>Morphology (ADR-009):</label>
+    <select id="morphSelect" onchange="setMorphology(this.value)">
+      <option value="6R">6R Welding Arm (6×REV deg)</option>
+      <option value="7R">7R Cobot (7×REV deg)</option>
+      <option value="SCARA4">4-DOF SCARA RRRP (3×deg + 1×mm)</option>
+      <option value="GANTRY5">5-DOF Gantry PPPRR (3×mm + 2×deg)</option>
+      <option value="CELL9">9-DOF Cell: 6R + Track(mm) + 2-Ax Pos(deg)</option>
+    </select>
+  </div>
+  <div class="review-group">
+    <label>Role (ADR-010):</label>
+    <select id="roleSelect" onchange="setRole(this.value)">
+      <option value="Operator">Operator (OP)</option>
+      <option value="Expert" selected>Expert (EXP)</option>
+      <option value="SafetyAdmin">SafetyAdmin (ADM)</option>
+    </select>
+  </div>
+  <div class="review-group">
+    <label>Backend:</label>
+    <button id="btnSimBadge" class="active" onclick="setBackend('SIM')">[SIM]</button>
+    <button id="btnHwBadge" onclick="setBackend('HW')">[HW — CiA-402]</button>
+  </div>
+  <div class="review-group">
+    <button onclick="triggerBeadLatch()" title="Simulate ADR-010 G6 Bead Reject Latch">Trigger Bead Latch</button>
+    <button onclick="simulateFocusLoss()" title="Simulate Alt+Tab / Window Deactivated">Sim Blur (Focus Loss)</button>
+  </div>
+</div>
+
+<!-- NATIVE CONTROLLER VIEWPORT -->
+<div class="stage-wrap">
+  <div id="hmiViewport" class="hmi-viewport">
+
+    <!-- ZONE 0: F058 FAIL-CLOSED SAFETY BANNER (UP-01) -->
+    <div id="f058Bar" class="f058-bar safe">
+      <div class="f058-left">
+        <span class="f058-dot"></span>
+        <span id="f058Text">SAFE READY (MANUAL_T1) — SafetyShield: ACCEPT</span>
+      </div>
+      <div class="f058-right">
+        <button id="btnAckFault" class="btn-ack" style="display:none" onclick="ackFault()">ACK FAULT</button>
+        <span id="modeChip" class="badge-pill">MODE: MANUAL_T1</span>
+        <span id="roleChip" class="badge-pill">ROLE: EXPERT</span>
+        <span id="backendChip" class="badge-pill">[SIM]</span>
+      </div>
+    </div>
+
+    <!-- ZONE 1: POLYSCOPE X HEADER (M1-02) -->
+    <header class="psx-header">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="hdr-btn" title="Hamburger Menu (M2-06)" onclick="openModal('hamburgerModal')" style="font-size:20px;">☰</button>
+        <span id="activeMorphBadge" class="pill pill-blue mono">6R · 6 DOF</span>
+      </div>
+      <button class="hdr-btn hdr-prog" onclick="openModal('sysMgrModal')" title="Open System Manager (M2-02 / M2-03)">
+        <span style="font-size:18px;">📁</span>
+        <span class="hdr-prog-meta">
+          <span class="hdr-prog-lbl">Program name (skill-flow/1.0)</span>
+          <span id="hdrProgName" class="hdr-prog-name">bracket_weld_01</span>
+        </span>
+      </button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="rtBadgeHdr" class="pill pill-warn mono" style="font-size:10px;">RT: SIM-WIN [PENDING_LINUX_HW]</span>
+        <button class="hdr-btn" onclick="openModal('safetyOverviewModal')" title="Safety Overview & Checksum (M7-01)">
+          <div id="checksumBox" class="checksum-box">7d c6<br>b3 49</div>
+        </button>
+      </div>
+    </header>
+
+    <!-- MIDDLE 3-COLUMN WORKSPACE -->
+    <div class="psx-body">
+
+      <!-- ZONE 2: LEFT MAIN NAVIGATION HUB (M1-03) -->
+      <nav class="left-nav">
+        <button id="nav-app" class="nav-btn" onclick="setMainTab('app')">
+          <span style="font-size:20px;">⊞</span><span>Application</span>
+          <span id="lock-app" class="nav-lock" style="display:none;">🔒</span>
+        </button>
+        <button id="nav-prog" class="nav-btn active" onclick="setMainTab('prog')">
+          <span style="font-size:20px;">▤</span><span>Program</span>
+          <span id="progErrBadge" class="nav-badge" style="display:none;">0</span>
+          <span id="lock-prog" class="nav-lock" style="display:none;">🔒</span>
+        </button>
+        <button id="nav-3d" class="nav-btn" onclick="setMainTab('3d')">
+          <span style="font-size:20px;">⬡</span><span>3D</span>
+        </button>
+        <button id="nav-op" class="nav-btn" onclick="setMainTab('op')">
+          <span style="font-size:20px;">👤</span><span>Operator</span>
+        </button>
+      </nav>
+
+      <!-- MAIN WORKSPACE HOST -->
+      <main id="mainStage" class="main-stage"></main>
+
+      <!-- ZONE 3A: EXPANDABLE MULTITASK DRAWER (M1-04 / M5) -->
+      <aside id="multitaskDrawer" class="multitask-drawer open"></aside>
+
+      <!-- ZONE 3B: RIGHT MULTITASK SIDEBAR RAIL (M1-04) -->
+      <nav class="right-rail">
+        <button id="sb-mode" class="nav-btn" onclick="toggleSidebar('mode')">
+          <span style="font-size:19px;">✋</span><span>Mode</span>
+        </button>
+        <button id="sb-move" class="nav-btn active" onclick="toggleSidebar('move')">
+          <span style="font-size:19px;">✥</span><span>Move</span>
+          <span id="lock-move" class="nav-lock" style="display:none;">🔒</span>
+        </button>
+        <button id="sb-struct" class="nav-btn" onclick="toggleSidebar('struct')">
+          <span style="font-size:19px;">☰</span><span>Structure</span>
+        </button>
+        <button id="sb-log" class="nav-btn" onclick="toggleSidebar('log')">
+          <span style="font-size:19px;">📋</span><span>Logbook</span>
+          <span id="logErrBadge" class="nav-badge red">2</span>
+        </button>
+        <button id="sb-diag" class="nav-btn" onclick="toggleSidebar('diag')">
+          <span style="font-size:19px;">⚙</span><span>Diag</span>
+        </button>
+      </nav>
+
+    </div>
+
+    <!-- ZONE 4: DARK NAVY FOOTER (M1-05..07) -->
+    <footer class="psx-footer">
+      <button class="robot-state-btn" onclick="openModal('robotStateModal')" title="Power / Homing / CiA-402 (M1-05)">
+        <div id="stateRing" class="state-ring">OK</div>
+        <div style="text-align:left;line-height:1.15;">
+          <div style="font-size:10px;color:#93c5fd;">Robot State</div>
+          <div id="footerStateTxt" style="font-size:13px;font-weight:700;">Active · Homed</div>
+        </div>
+      </button>
+
+      <div class="footer-center">
+        <button id="btnPlay" class="exec-btn play" onclick="execAction('PLAY')" title="Play / Resume (START_JOB)">▶</button>
+        <button id="btnPause" class="exec-btn" onclick="execAction('PAUSE')" title="Pause (PAUSE_JOB)">⏸</button>
+        <button id="btnStep" class="exec-btn" onclick="execAction('STEP')" title="Single-Step #MSTEP/#ISTEP (UP-05)">⏭</button>
+        <button id="btnStop" class="exec-btn stop" onclick="execAction('STOP')" title="STOP_JOB + WELD_ARC_STOP (Always Active)">■</button>
+        <span id="stepModeChip" class="exec-chip" style="cursor:pointer;" onclick="cycleStepMode()" title="Click to toggle #GO / #MSTEP / #ISTEP">STEP: #GO</span>
+        <span id="bcoChip" class="exec-chip ok">BCO: OK</span>
+        <span id="dryRunChip" class="exec-chip dry" style="display:none;">DRY-RUN</span>
+      </div>
+
+      <div class="footer-right">
+        <div id="t1CapPill" class="cap-pill">
+          <div style="font-size:9px;opacity:.8;">T1 Cap (LOCKED T2)</div>
+          <div class="mono" style="font-weight:700;">≤ 250 mm/s</div>
+        </div>
+        <div class="speed-box">
+          <button id="btnSpdMinus" class="spd-btn" onclick="adjustSpeed(-5)">−</button>
+          <div class="spd-val" onclick="openSpeedKeypad()" title="Tap for Touch Numeric Keypad (UP-11)">
+            <div style="font-size:10px;color:#93c5fd;">Speed</div>
+            <div id="speedTxt" class="mono" style="font-size:14px;font-weight:800;">50 %</div>
+          </div>
+          <button id="btnSpdPlus" class="spd-btn" onclick="adjustSpeed(5)">+</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- MODALS INSIDE NATIVE VIEWPORT -->
+    <div id="sysMgrModal" class="modal-backdrop"></div>
+    <div id="toolboxModal" class="modal-backdrop"></div>
+    <div id="keypadModal" class="modal-backdrop"></div>
+    <div id="safetyOverviewModal" class="modal-backdrop"></div>
+    <div id="robotStateModal" class="modal-backdrop"></div>
+    <div id="hamburgerModal" class="modal-backdrop"></div>
+    <div id="beadRecoveryModal" class="modal-backdrop"></div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+  </div>
+</div>
+
+<script>
+// ======================== SYNTHETIC STATE MODEL ========================
+const MORPHOLOGIES = {
+  '6R': { name: '6R Welding Arm', armDof: 6, extDof: 0, axes: [
+    {lbl:'J1', kind:'REV', val:-15.4, min:-170, max:170},
+    {lbl:'J2', kind:'REV', val:-68.2, min:-120, max:90},
+    {lbl:'J3', kind:'REV', val:94.5, min:-150, max:150},
+    {lbl:'J4', kind:'REV', val:-116.3, min:-180, max:180},
+    {lbl:'J5', kind:'REV', val:-90.0, min:-135, max:135},
+    {lbl:'J6', kind:'REV', val:12.0, min:-360, max:360},
+  ]},
+  '7R': { name: '7R Cobot Redundant', armDof: 7, extDof: 0, axes: [
+    {lbl:'J1', kind:'REV', val:-12.0, min:-170, max:170},
+    {lbl:'J2', kind:'REV', val:-42.5, min:-120, max:120},
+    {lbl:'J3', kind:'REV', val:18.0, min:-170, max:170},
+    {lbl:'J4', kind:'REV', val:85.2, min:-140, max:140},
+    {lbl:'J5', kind:'REV', val:-24.0, min:-170, max:170},
+    {lbl:'J6', kind:'REV', val:64.8, min:-120, max:120},
+    {lbl:'J7', kind:'REV', val:0.0, min:-360, max:360},
+  ]},
+  'SCARA4': { name: '4-DOF SCARA (RRRP)', armDof: 4, extDof: 0, axes: [
+    {lbl:'J1', kind:'REV', val:28.5, min:-135, max:135},
+    {lbl:'J2', kind:'REV', val:-54.0, min:-145, max:145},
+    {lbl:'J3', kind:'REV', val:15.0, min:-360, max:360},
+    {lbl:'J4', kind:'LIN', val:145.0, min:0, max:300},
+  ]},
+  'GANTRY5': { name: '5-DOF Gantry (PPPRR)', armDof: 5, extDof: 0, axes: [
+    {lbl:'J1', kind:'LIN', val:1250.0, min:0, max:3000},
+    {lbl:'J2', kind:'LIN', val:620.0, min:0, max:1500},
+    {lbl:'J3', kind:'LIN', val:410.0, min:0, max:900},
+    {lbl:'J4', kind:'REV', val:0.0, min:-180, max:180},
+    {lbl:'J5', kind:'REV', val:-45.0, min:-110, max:110},
+  ]},
+  'CELL9': { name: '9-DOF: 6R + Track(mm) + 2-Ax Pos', armDof: 6, extDof: 3, axes: [
+    {lbl:'J1', kind:'REV', val:-18.0, min:-170, max:170},
+    {lbl:'J2', kind:'REV', val:-62.0, min:-120, max:90},
+    {lbl:'J3', kind:'REV', val:88.0, min:-150, max:150},
+    {lbl:'J4', kind:'REV', val:-112.0, min:-180, max:180},
+    {lbl:'J5', kind:'REV', val:-90.0, min:-135, max:135},
+    {lbl:'J6', kind:'REV', val:8.5, min:-360, max:360},
+    {lbl:'E1', kind:'LIN', val:840.0, min:0, max:2500},
+    {lbl:'E2', kind:'REV', val:35.0, min:-90, max:90},
+    {lbl:'E3', kind:'REV', val:120.0, min:-360, max:360},
+  ]}
+};
+
+const state = {
+  conn: 'FRESH', // FRESH | STALE | DISCONNECTED
+  estop: false,
+  userSafClosed: true,
+  mode: 'MANUAL_T1', // MANUAL_T1 | AUTO | AUT_EXT
+  role: 'Expert', // Operator | Expert | SafetyAdmin
+  backend: 'SIM', // SIM | HW
+  mainTab: 'prog', // app | prog | 3d | op
+  subApp: null, // null | io | safety | weld | tending | vision | tcp | frames | logbook | model | profiles | backup
+  sidebar: 'move', // null | mode | move | struct | log | diag
+  moveSubTab: 'move', // move | joints | tcp | pos
+  moveStyle: 'stepper', // stepper | arrows
+  moveOrient: 'translate', // translate | rotate
+  moveIncrement: 'Cont',
+  mechUnit: 'ALL',
+  deadmanHeld: false,
+  deadmanLockHelper: false,
+  keepaliveTimer: null,
+  keepaliveCount: 0,
+  jogStopCount: 0,
+  speedPct: 50,
+  stepMode: '#GO',
+  bcoComplete: true,
+  dryRun: false,
+  running: false,
+  execTimer: null,
+  activeNodeId: null,
+  selectedNodeId: 'sf_weld_1',
+  bwdWarnAcked: false,
+  bwdMilestones: 24,
+  safetyUnlocked: false,
+  zoneRevision: 4,
+  safetyZones: [
+    { id: 1, name: 'Fixture_Guard_OBB', mode: 'INSIDE_STOP', cx: 420, cy: -180, cz: 220, hx: 160, hy: 120, hz: 140 },
+    { id: 2, name: 'Operator_Front_Wall', mode: 'INSIDE_STOP', cx: 0, cy: 680, cz: 450, hx: 900, hy: 80, hz: 600 },
+  ],
+  morphKey: '6R',
+  axes: JSON.parse(JSON.stringify(MORPHOLOGIES['6R'].axes)),
+  tcpPose: { x: 485.2, y: -112.4, z: 324.8, rx: 179.4, ry: 0.8, rz: -42.1 },
+  tcpDelta: { dx: 0.0, dy: 0.0, dz: 0.0 },
+  activeFrame: 'workpiece_01',
+  activeTcp: 'mig_torch_22deg',
+  payload: { mass: 4.2, cx: 0, cy: 12, cz: 92, jx: 0.045, jy: 0.048, jz: 0.022, verified: true, velScale: 1.0 },
+  previewGhost: false,
+  showObbs: true,
+  showSeams: true,
+  showEnvelope: true,
+  weldArcOn: false,
+  weldRecipes: [
+    { slot: 1, id: 'mig_steel_root', wire: 6200, v: 19.5, a: 165, spd: 10.0, weave: 'TRIANGULAR' },
+    { slot: 2, id: 'mig_steel_cap', wire: 7400, v: 21.8, a: 195, spd: 8.5, weave: 'SINUSOIDAL' },
+    { slot: 3, id: 'mig_thin_2mm', wire: 4800, v: 17.2, a: 120, spd: 14.0, weave: 'NONE' },
+  ],
+  selectedRecipeSlot: 1,
+  diMask: Array.from({length: 64}, (_, i) => [0,2,3,6,9,17,24,33,48,61].includes(i) ? 1 : 0),
+  doMask: Array.from({length: 64}, (_, i) => [1,4,19,31,44].includes(i) ? 1 : 0),
+  spsOwnedOut: Array.from({length: 64}, (_, i) => [3,7,15,31,47].includes(i) ? 1 : 0),
+  ioFilter: 'ALL',
+  ioSearch: '',
+  programs: [
+    { id: 'bracket_weld_01', name: 'Bracket MIG Weld 01', rev: 7, sha: 'a94f3c81d20e', active: true, archived: false },
+    { id: 'tend_cnc_cell_e7', name: 'CNC Machine Tending E7', rev: 3, sha: '71bc09ee41fa', active: false, archived: false },
+    { id: 'pipe_groove_mp', name: 'Pipe Multi-Pass Groove', rev: 5, sha: '02f5ef6dcc7c', active: false, archived: true },
+  ],
+  techPacks: [
+    { id: 'pack.cobot.welding', name: 'Cobot Welding Assistant', ver: '0.1.0', role: 'Operator', caps: ['ipc/1.1','welding'], ok: true },
+    { id: 'pack.cobot.machine_tending', name: 'Machine Tending (E7)', ver: '0.1.0', role: 'Operator', caps: ['ipc/1.1','machine_tending'], ok: true },
+    { id: 'pack.cobot.vision6d', name: 'Vision 6D Part Locator', ver: '0.1.0', role: 'Operator', caps: ['ipc/1.1','vision_6d'], ok: true },
+  ],
+  tree: [
+    { id: 'sf_home', kind: 'MoveJ', label: 'MoveJ Home Safe', speed: 120, vel: 0.30, cdis: 0, target: 'J[0,-65,90,-115,-90,0]', depth: 0, suppressed: false },
+    { id: 'sf_loc', kind: 'LocatePart6D', label: 'Locate Part 6D', op: 'LOCATE_6D', targetId: 'bracket_1', frame: 'workpiece_01', depth: 0, suppressed: false },
+    { id: 'sf_appr', kind: 'MoveL', label: 'Approach Seam', speed: 150, vel: 0.25, cdis: 5, target: 'XYZ(450,-120,380)', depth: 0, suppressed: false },
+    { id: 'sf_arc_on', kind: 'ArcStart', label: 'Arc Start', recipe: 'mig_steel_root', depth: 0, suppressed: false },
+    { id: 'sf_wv', kind: 'WeaveSet', label: 'Weave Pattern', pattern: 'TRIANGULAR', amp: 1.5, wl: 8.0, depth: 0, suppressed: false },
+    { id: 'sf_weld_1', kind: 'MoveL', label: 'Weld Seam 01', speed: 10, vel: 0.15, cdis: 0, target: 'XYZ(570,-120,320)', depth: 0, suppressed: false },
+    { id: 'sf_arc_off', kind: 'ArcEnd', label: 'Arc End', depth: 0, suppressed: false },
+    { id: 'sf_wait', kind: 'WaitSec', label: 'Post-Weld Cool', waitSec: 0.8, depth: 0, suppressed: false },
+    { id: 'sf_grip', kind: 'GripperAction', label: 'Unclamp Fixture DO#2', pin: 2, val: false, depth: 0, suppressed: false },
+  ],
+  undoStack: [],
+  redoStack: [],
+  clipboardNode: null,
+  autonomy: {
+    templateId: 'tpl_bracket_weld_v2',
+    status: 'APPROVED_FROZEN',
+    sha: '02f5ef6dcc7c419b8a10f92e441c',
+    contextDrift: false,
+    beadRejectLatched: false,
+    beadRejectReason: '',
+    passes: 142,
+    totalCycles: 144,
+    gates: ['PASS','PASS','PASS','PASS','PASS','PASS','PASS','PASS'],
+    delta: { dx: 4.2, dy: -2.8, dz: 1.5, dr: 0.6, dp: -0.4, dw: 1.2 },
+    env: { dx: 25.0, dy: 25.0, dz: 15.0, dr: 5.0, dp: 5.0, dw: 8.0 },
+  },
+  logs: [
+    { seq: 112, ts: '14:24:11.920', msgType: 'STATUS', userClass: 'USER', module: 'BOUNDED_AUTONOMY', code: 'G1_G8_PASS', msg: 'ApprovedSkillTemplate SHA 02f5ef6d passed 8-gate audit (31.4us)', protected: true, nodeId: 'sf_loc' },
+    { seq: 111, ts: '14:23:01.188', msgType: 'ERROR_MSG', userClass: 'USER', module: 'SAFETY', code: 'SHIELD_ZONE_NEAR', msg: 'SafetyShield monitored proximity <15mm to Fixture_Guard_OBB (INSIDE_STOP)', protected: true, nodeId: 'sf_appr' },
+    { seq: 110, ts: '14:22:19.005', msgType: 'NOTIFICATION', userClass: 'EXPERT', module: 'BEAD_QA', code: 'TRIM_CLAMP', msg: 'Online travel speed trim clamped to +20% (ADR-004)', protected: false, nodeId: 'sf_weld_1' },
+    { seq: 109, ts: '14:22:12.504', msgType: 'WAIT', userClass: 'USER', module: 'SUBMIT', code: 'SPS_WAIT_DI', msg: 'SPS.SUB background submit active; DO#4, DO#8 ownership locked', protected: false, nodeId: null },
+    { seq: 108, ts: '14:22:08.412', msgType: 'ACKNOWLEDGEMENT', userClass: 'EXPERT', module: 'EXEC', code: 'BCO_OK', msg: 'Program bracket_weld_01 BCO verified in MANUAL_T1', protected: false, nodeId: 'sf_home' },
+    { seq: 107, ts: '14:21:55.102', msgType: 'DIALOG', userClass: 'INTERNAL', module: 'SYSTEM', code: 'IPC_HELLO_V11', msg: 'Connected ipc/1.1 [SIM] · Session epoch synchronized', protected: false, nodeId: null },
+  ],
+  logFilterType: { STATUS: true, NOTIFICATION: true, ACKNOWLEDGEMENT: true, WAIT: true, DIALOG: true, ERROR_MSG: true },
+  logFilterClass: { USER: true, EXPERT: true, INTERNAL: true },
+};
+// Matches repo-controller-app/include/robotcontroller/planning/CellLogbookSubmitAndDrive.hpp:11-30
+// bit = 1u << (typeIdx * 3u + classIdx), full 18-bit mask = 0x3FFFF
+const LOG_TYPES = ['STATUS', 'NOTIFICATION', 'ACKNOWLEDGEMENT', 'WAIT', 'DIALOG', 'ERROR_MSG'];
+const LOG_TYPE_SHORT = { STATUS: 'STATUS', NOTIFICATION: 'NOTIFY', ACKNOWLEDGEMENT: 'ACK', WAIT: 'WAIT', DIALOG: 'DIALOG', ERROR_MSG: 'ERROR' };
+const LOG_CLASSES = ['USER', 'EXPERT', 'INTERNAL'];
+
+function logTypeVisual(msgType) {
+  if (msgType === 'ERROR_MSG') return { cls: 'geo-err', sym: '!' };
+  if (msgType === 'NOTIFICATION' || msgType === 'WAIT' || msgType === 'DIALOG') return { cls: 'geo-warn', sym: '!' };
+  return { cls: 'geo-info', sym: 'i' };
+}
+function computeLogMaskHex() {
+  let mask = 0;
+  LOG_TYPES.forEach((tp, ti) => {
+    LOG_CLASSES.forEach((cl, ci) => {
+      if (state.logFilterType[tp] && state.logFilterClass[cl]) {
+        mask |= (1 << (ti * 3 + ci));
+      }
+    });
+  });
+  return '0x' + mask.toString(16).toUpperCase().padStart(5, '0');
+}
+function resetLogFilter() {
+  LOG_TYPES.forEach(t => state.logFilterType[t] = true);
+  LOG_CLASSES.forEach(c => state.logFilterClass[c] = true);
+  renderAll();
+}
+
+// ======================== CORE HELPERS ========================
+function showToast(msg, kind = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (kind === 'err' ? 'err' : kind === 'ok' ? 'ok' : '');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function addLog(msgType, userClass, moduleName, code, msg, isProtected = false, nodeId = null) {
+  const now = new Date();
+  const ts = now.toTimeString().slice(0,8) + '.' + String(now.getMilliseconds()).padStart(3,'0');
+  const prot = isProtected || msgType === 'ERROR_MSG';
+  state.logs.unshift({ seq: (state.logs[0]?.seq || 100) + 1, ts, msgType, userClass, module: moduleName, code, msg, protected: prot, nodeId });
+}
+function isSafeReady() {
+  return state.conn === 'FRESH' && !state.estop && state.userSafClosed && !state.autonomy.beadRejectLatched;
+}
+function isMotionLocked() {
+  return !isSafeReady();
+}
+function roleLevel(r) { return r === 'SafetyAdmin' ? 2 : r === 'Expert' ? 1 : 0; }
+function canEditProgram() { return state.mode === 'MANUAL_T1' && roleLevel(state.role) >= 1 && !state.running; }
+function validateTree() {
+  const errs = {};
+  let inSeam = false;
+  const activeNodes = state.tree.filter(n => !n.suppressed);
+  if (activeNodes.length === 0) errs._root = 'EMPTY_ACTIVE_NODES: All nodes suppressed or empty';
+  for (const n of activeNodes) {
+    if (n.kind === 'ArcStart') {
+      if (inSeam) errs[n.id] = 'ARC_STATE_ERR: Nested ArcStart';
+      inSeam = true;
+    } else if (n.kind === 'ArcEnd') {
+      if (!inSeam) errs[n.id] = 'ARC_STATE_ERR: Unmatched ArcEnd';
+      inSeam = false;
+    } else if ((n.kind === 'MoveJ' || n.kind === 'MoveL') && (!Number.isFinite(n.speed) || n.speed <= 0)) {
+      errs[n.id] = 'BAD_MOTION_PARAM: speed_mm_s must be > 0';
+    } else if (n.kind === 'WhileBounded' && (!n.maxIter || n.maxIter < 1 || n.maxIter > 1000000)) {
+      errs[n.id] = 'UNBOUNDED_WHILE: max_loop_iterations in [1..1,000,000]';
+    }
+  }
+  if (inSeam) {
+    const lastArc = [...state.tree].reverse().find(n => n.kind === 'ArcStart' && !n.suppressed);
+    if (lastArc) errs[lastArc.id] = 'UNCLOSED_SEAM: Missing ArcEnd';
+  }
+  return errs;
+}
+
+// ======================== ENVELOPE CONTROLS ========================
+function setViewport(vp) {
+  const el = document.getElementById('hmiViewport');
+  el.classList.toggle('vp-1920', vp === '1920');
+  document.getElementById('vp1280').classList.toggle('active', vp === '1280');
+  document.getElementById('vp1920').classList.toggle('active', vp === '1920');
+  showToast(`Switched target HMI viewport to ${vp === '1280' ? '1280×800' : '1920×1080'}`, 'info');
+}
+function simState(kind) {
+  ['T1_READY','AUTO_READY','EXT_READY','ESTOP','STALE','DISCONNECTED'].forEach(k => {
+    const b = document.getElementById('sim-' + k);
+    if (b) b.classList.toggle('active', k === kind);
+  });
+  releaseDeadman('state_transition');
+  stopProgramExec(true);
+  if (kind === 'T1_READY') { state.conn = 'FRESH'; state.estop = false; state.userSafClosed = true; state.mode = 'MANUAL_T1'; }
+  if (kind === 'AUTO_READY') { state.conn = 'FRESH'; state.estop = false; state.userSafClosed = true; state.mode = 'AUTO'; state.mainTab = 'op'; if (state.sidebar === 'move' || state.sidebar === 'struct') state.sidebar = null; }
+  if (kind === 'EXT_READY') { state.conn = 'FRESH'; state.estop = false; state.userSafClosed = true; state.mode = 'AUT_EXT'; state.mainTab = 'op'; if (state.sidebar === 'move' || state.sidebar === 'struct') state.sidebar = null; }
+  if (kind === 'ESTOP') { state.conn = 'FRESH'; state.estop = true; addLog('ERROR_MSG','USER','SAFETY','ESTOP_ACTIVE','Hardware E-Stop tripped — Motion Locked',true); }
+  if (kind === 'STALE') { state.conn = 'STALE'; state.safetyUnlocked = false; addLog('ERROR_MSG','USER','SAFETY','F058_STALE','Telemetry exceeded 250 ms — 3D cleared & Motion Locked',true); }
+  if (kind === 'DISCONNECTED') { state.conn = 'DISCONNECTED'; state.safetyUnlocked = false; state.backend = 'SIM'; addLog('ERROR_MSG','USER','SAFETY','F058_DISCONNECT','Daemon disconnected — fail-closed lockout (<250 ms)',true); }
+  renderAll();
+}
+function setMorphology(k) {
+  state.morphKey = k;
+  state.axes = JSON.parse(JSON.stringify(MORPHOLOGIES[k].axes));
+  state.mechUnit = 'ALL';
+  addLog('STATUS','EXPERT','SYSTEM','SELECT_ROBOT_MODEL',`Activated morphology ${MORPHOLOGIES[k].name} (${state.axes.length} DOF)`);
+  renderAll();
+}
+function setRole(r) {
+  state.role = r;
+  document.getElementById('roleSelect').value = r;
+  if (roleLevel(r) < 2) state.safetyUnlocked = false;
+  if (roleLevel(r) === 0 && (state.mainTab === 'prog' || state.mainTab === 'app')) {
+    state.mainTab = 'op';
+    showToast('Role lowered to Operator (ADR-010): Program & Safety editing locked.', 'info');
+  }
+  renderAll();
+}
+function setBackend(b) {
+  state.backend = b;
+  document.getElementById('btnSimBadge').classList.toggle('active', b === 'SIM');
+  document.getElementById('btnHwBadge').classList.toggle('active', b === 'HW');
+  renderAll();
+}
+function triggerBeadLatch() {
+  state.autonomy.beadRejectLatched = true;
+  state.autonomy.beadRejectReason = 'ISO5817_UNDERCUT_EXCEEDED (G6)';
+  state.autonomy.gates[5] = 'FAIL';
+  addLog('ERROR_MSG','USER','BEAD_QA','BEAD_REJECT_LATCHED','Autonomy G6 latched defect — 2-step T1 Expert recovery required',true,'sf_weld_1');
+  state.mainTab = 'op';
+  renderAll();
+  showToast('BEAD_REJECT_LATCHED triggered (ADR-010 G6). Switch to T1 + Expert to recover.', 'err');
+}
+function simulateFocusLoss() {
+  if (state.deadmanHeld || state.deadmanLockHelper) {
+    releaseDeadman('window_deactivated');
+    showToast('Window Deactivated (Blur): Touch Deadman released & JOG_STOP dispatched (< 50 ms)!', 'err');
+  } else {
+    showToast('Window Focus Lost: Motion Gate verified locked (0 active jog).', 'info');
+  }
+  renderAll();
+}
+window.addEventListener('blur', () => {
+  if (state.deadmanHeld || state.deadmanLockHelper) {
+    releaseDeadman('browser_blur');
+    renderAll();
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (state.deadmanHeld && !state.deadmanLockHelper) {
+    releaseDeadman('window_pointer_up');
+    syncDeadmanDom();
+  }
+});
+window.addEventListener('pointercancel', () => {
+  if (state.deadmanHeld && !state.deadmanLockHelper) {
+    releaseDeadman('window_pointer_cancel');
+    syncDeadmanDom();
+  }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeTopModal();
+});
+function closeTopModal() {
+  const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+  if (openModals.length) openModals[openModals.length - 1].classList.remove('open');
+}
+function openSpeedKeypad() {
+  if (state.conn !== 'FRESH') {
+    showToast('F058 LOCKED: Không thể mở Speed Override khi DISCONNECTED / STALE!', 'err');
+    return;
+  }
+  openKeypad('Speed Override', state.speedPct, 0, 100, '%', v => { state.speedPct = Math.round(v); renderAll(); });
+}
+function jumpToProgramNode(nodeId, sourceLabel = 'Sync') {
+  if (state.mode !== 'MANUAL_T1' || roleLevel(state.role) === 0) {
+    showToast('Khóa bởi ADR-010: Không thể nhảy vào Program Editor ở chế độ AUTO/AUT_EXT hoặc vai trò Operator!', 'err');
+    return;
+  }
+  state.selectedNodeId = nodeId;
+  state.mainTab = 'prog';
+  showToast(`${sourceLabel} -> Synced SkillFlow node ${nodeId} (UP-12)`, 'ok');
+  renderAll();
+}
+
+// ======================== NAVIGATION & EXECUTION ========================
+function setMainTab(tab) {
+  if ((tab === 'prog' || tab === 'app') && (state.mode !== 'MANUAL_T1' || roleLevel(state.role) === 0)) {
+    showToast('Khóa bởi ADR-010: Cần chế độ MANUAL_T1 và vai trò Expert/SafetyAdmin!', 'err');
+    return;
+  }
+  state.mainTab = tab;
+  if (tab !== 'app') state.subApp = null;
+  renderAll();
+}
+function openSubApp(appId, minRole = 'Operator', reqT1 = false) {
+  if (appId === 'operator') { setMainTab('op'); return; }
+  if (roleLevel(state.role) < roleLevel(minRole)) {
+    showToast(`Thiếu quyền: Ứng dụng yêu cầu vai trò ${minRole} (hiện tại: ${state.role})`, 'err');
+    return;
+  }
+  if (reqT1 && state.mode !== 'MANUAL_T1') {
+    showToast('Ứng dụng chỉ cho phép thao tác trong chế độ MANUAL_T1', 'err');
+    return;
+  }
+  state.mainTab = 'app';
+  state.subApp = appId;
+  renderAll();
+}
+function toggleSidebar(sb) {
+  if ((sb === 'move' || sb === 'struct') && state.mode !== 'MANUAL_T1') {
+    showToast('Move/Structure bị khóa trong chế độ AUTO / AUT_EXT.', 'err');
+    return;
+  }
+  if (state.sidebar === 'move' && sb !== 'move') releaseDeadman('sidebar_closed');
+  state.sidebar = (state.sidebar === sb) ? null : sb;
+  renderAll();
+}
+function ackFault() {
+  if (state.conn !== 'FRESH') return;
+  state.estop = false;
+  state.userSafClosed = true;
+  addLog('ACKNOWLEDGEMENT','USER','SAFETY','ACK_SAFETY_FAULT','Safety fault acknowledged via ACKNOWLEDGE_SAFETY_FAULT',true);
+  document.getElementById('sim-ESTOP').classList.remove('active');
+  document.getElementById('sim-T1_READY').classList.add('active');
+  showToast('Đã xác nhận giải lỗi an toàn (ACKNOWLEDGE_SAFETY_FAULT).', 'ok');
+  renderAll();
+}
+function adjustSpeed(delta) {
+  if (state.conn !== 'FRESH') return;
+  state.speedPct = Math.max(0, Math.min(100, state.speedPct + delta));
+  if (state.speedPct === 0 && state.running) {
+    stopProgramExec(false);
+    showToast('Speed Override = 0%: Tự động Pause an toàn (zero_speed_override).', 'err');
+  }
+  renderAll();
+}
+function cycleStepMode() {
+  if (state.mode !== 'MANUAL_T1') return;
+  const order = ['#GO', '#MSTEP', '#ISTEP'];
+  state.stepMode = order[(order.indexOf(state.stepMode) + 1) % order.length];
+  showToast(`STEP_MODE_SET -> ${state.stepMode}`, 'info');
+  renderAll();
+}
+function execAction(act) {
+  if (act === 'STOP') {
+    stopProgramExec(true);
+    state.weldArcOn = false;
+    addLog('STATUS','USER','EXEC','STOP_JOB','STOP_JOB + WELD_ARC_STOP dispatched (emergency path)');
+    showToast('STOP_JOB + WELD_ARC_STOP đã gửi tức thì.', 'err');
+    renderAll();
+    return;
+  }
+  if (isMotionLocked()) { showToast('MOTION LOCKED bởi F058 SafetyBannerGuard!', 'err'); return; }
+  const errs = validateTree();
+  if (Object.keys(errs).length > 0) { showToast('Không thể chạy: Cây SkillFlow còn lỗi validation!', 'err'); return; }
+  if (state.speedPct <= 0) { showToast('Speed Override đang là 0% — không thể khởi chạy.', 'err'); return; }
+  if (act === 'PAUSE') {
+    clearInterval(state.execTimer); state.running = false;
+    showToast('PAUSE_JOB: Chương trình tạm dừng.', 'info');
+    renderAll();
+    return;
+  }
+  if (act === 'PLAY' || act === 'STEP') {
+    const activeNodes = state.tree.filter(n => !n.suppressed);
+    if (!activeNodes.length) return;
+    let idx = activeNodes.findIndex(n => n.id === state.activeNodeId);
+    if (act === 'STEP') {
+      if (state.mode !== 'MANUAL_T1') { showToast('Single-Step chỉ dùng trong MANUAL_T1.', 'err'); return; }
+      idx = (idx + 1) % activeNodes.length;
+      state.activeNodeId = activeNodes[idx].id;
+      state.selectedNodeId = state.activeNodeId;
+      state.weldArcOn = (activeNodes[idx].kind === 'ArcStart' || activeNodes[idx].kind === 'MoveL' && idx > 3) && !state.dryRun;
+      showToast(`Single-Step (${state.stepMode}): Executing ${state.activeNodeId}`, 'ok');
+      renderAll();
+      return;
+    }
+    state.running = true;
+    idx = idx < 0 ? 0 : idx;
+    state.activeNodeId = activeNodes[idx].id;
+    renderAll();
+    clearInterval(state.execTimer);
+    state.execTimer = setInterval(() => {
+      if (!state.running || isMotionLocked()) { stopProgramExec(true); renderAll(); return; }
+      idx++;
+      if (idx >= activeNodes.length) {
+        stopProgramExec(true);
+        showToast('Chương trình SkillFlow hoàn tất chu kỳ.', 'ok');
+        renderAll();
+        return;
+      }
+      const nd = activeNodes[idx];
+      state.activeNodeId = nd.id;
+      if (nd.kind === 'ArcStart' && !state.dryRun) state.weldArcOn = true;
+      if (nd.kind === 'ArcEnd') state.weldArcOn = false;
+      state.axes[0].val = +(state.axes[0].val + (idx % 2 === 0 ? 3.5 : -2.5)).toFixed(2);
+      renderAll();
+    }, 900);
+  }
+}
+function stopProgramExec(resetCursor) {
+  clearInterval(state.execTimer);
+  state.running = false;
+  if (resetCursor) { state.activeNodeId = null; state.weldArcOn = false; }
+}
+
+// ======================== DEADMAN & JOG (M5) ========================
+function startKeepaliveTimer() {
+  clearInterval(state.keepaliveTimer);
+  state.keepaliveTimer = setInterval(() => {
+    if (!state.deadmanHeld || isMotionLocked() || state.mode !== 'MANUAL_T1') {
+      releaseDeadman('keepalive_gate_cut');
+      syncDeadmanDom();
+      return;
+    }
+    state.keepaliveCount++;
+    const btn = document.getElementById('deadmanHoldBtn');
+    if (btn) btn.textContent = `✓ DEADMAN HELD · 100ms HB (#${state.keepaliveCount})`;
+  }, 100);
+}
+function syncDeadmanDom() {
+  const btn = document.getElementById('deadmanHoldBtn');
+  if (!btn) return;
+  const locked = isMotionLocked() || state.mode !== 'MANUAL_T1';
+  btn.disabled = locked;
+  btn.classList.toggle('held', state.deadmanHeld && !locked);
+  btn.textContent = state.deadmanHeld
+    ? `✓ DEADMAN HELD · 100ms HB (#${state.keepaliveCount})`
+    : `HOLD DEADMAN (T1) · Stops: ${state.jogStopCount}`;
+  const jogDisabled = locked || !state.deadmanHeld;
+  document.querySelectorAll('#multitaskDrawer [data-jog-btn="1"]').forEach(b => { b.disabled = jogDisabled; });
+}
+function pressDeadman(ev) {
+  if (isMotionLocked() || state.mode !== 'MANUAL_T1') {
+    showToast('Không thể kích hoạt Touch Deadman ngoài MANUAL_T1 hoặc khi F058 bị khóa!', 'err');
+    return;
+  }
+  if (ev && ev.currentTarget && ev.pointerId !== undefined && ev.currentTarget.setPointerCapture) {
+    try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (_) {}
+  }
+  state.deadmanHeld = true;
+  state.keepaliveCount++;
+  startKeepaliveTimer();
+  syncDeadmanDom();
+}
+function checkDeadmanPointerBounds(ev) {
+  if (!state.deadmanHeld || state.deadmanLockHelper || !ev || !ev.currentTarget) return;
+  const r = ev.currentTarget.getBoundingClientRect();
+  if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
+    releaseDeadman('pointer_left_button');
+    syncDeadmanDom();
+  }
+}
+function releaseDeadman(reason) {
+  clearInterval(state.keepaliveTimer);
+  state.keepaliveTimer = null;
+  const wasHeld = state.deadmanHeld || state.deadmanLockHelper;
+  state.deadmanHeld = false;
+  state.deadmanLockHelper = false;
+  if (wasHeld) {
+    state.jogStopCount++;
+    addLog('STATUS','INTERNAL','EXEC','JOG_STOP',`JOG_STOP dispatched (<50ms) on ${reason}`);
+  }
+}
+function toggleDeadmanMouseHelper() {
+  if (isMotionLocked() || state.mode !== 'MANUAL_T1') return;
+  if (state.deadmanLockHelper) { releaseDeadman('manual_release'); }
+  else { state.deadmanLockHelper = true; state.deadmanHeld = true; state.keepaliveCount++; startKeepaliveTimer(); }
+  renderSidebar();
+}
+function doJogCartesian(axis, sign) {
+  if (isMotionLocked() || state.mode !== 'MANUAL_T1') { showToast('MOTION LOCKED — Yêu cầu MANUAL_T1 & SafeReady!', 'err'); return; }
+  if (!state.deadmanHeld) { showToast('ENABLE_REQUIRED: Phải giữ nút HOLD DEADMAN (T1) để Jog!', 'err'); return; }
+  const stepMap = { 'Cont': 5, 'Fine': 1, 'Med': 5, 'Coarse': 25 };
+  const d = (stepMap[state.moveIncrement] || 5) * sign;
+  state.tcpPose[axis] = +(state.tcpPose[axis] + d).toFixed(1);
+  state.axes[0].val = +(state.axes[0].val + sign * 1.2).toFixed(2);
+  state.keepaliveCount++;
+  renderAll();
+}
+function executeTcpDeltaMove() {
+  if (isMotionLocked() || state.mode !== 'MANUAL_T1') { showToast('MOTION LOCKED — Yêu cầu MANUAL_T1 & SafeReady!', 'err'); return; }
+  if (!state.deadmanHeld) { showToast('ENABLE_REQUIRED: Phải giữ HOLD DEADMAN (T1)!', 'err'); return; }
+  const { dx, dy, dz } = state.tcpDelta;
+  const norm = Math.hypot(dx, dy, dz);
+  if (!Number.isFinite(norm) || norm <= 0 || norm > 100.0) {
+    showToast('INVALID_PAYLOAD: ||(dX,dY,dZ)|| phải nằm trong (0 .. 100] mm (MaxCartesianStepMm)!', 'err');
+    return;
+  }
+  state.tcpPose.x = +(state.tcpPose.x + dx).toFixed(1);
+  state.tcpPose.y = +(state.tcpPose.y + dy).toFixed(1);
+  state.tcpPose.z = +(state.tcpPose.z + dz).toFixed(1);
+  state.tcpDelta = { dx: 0.0, dy: 0.0, dz: 0.0 };
+  state.keepaliveCount++;
+  showToast(`JOG_CARTESIAN(dx=${dx}, dy=${dy}, dz=${dz} mm) executed safely in T1!`, 'ok');
+  renderAll();
+}
+function doJogJoint(idx, sign) {
+  if (isMotionLocked() || state.mode !== 'MANUAL_T1') { showToast('MOTION LOCKED — Yêu cầu MANUAL_T1 & SafeReady!', 'err'); return; }
+  if (!state.deadmanHeld) { showToast('ENABLE_REQUIRED: Phải giữ nút HOLD DEADMAN (T1) để Jog!', 'err'); return; }
+  const ax = state.axes[idx];
+  if (!ax) return;
+  const step = ax.kind === 'LIN' ? 15.0 : 4.0;
+  const next = +(ax.val + sign * step).toFixed(2);
+  if (next < ax.min || next > ax.max) {
+    showToast(`RT_V_POSITION: Trục ${ax.lbl} chạm giới hạn [${ax.min} .. ${ax.max}] ${ax.kind==='LIN'?'mm':'deg'}!`, 'err');
+    return;
+  }
+  ax.val = next;
+  state.tcpPose.x = +(state.tcpPose.x + sign * (ax.kind==='LIN'? 15 : 2.1)).toFixed(1);
+  state.keepaliveCount++;
+  renderAll();
+}
+function doBstep() {
+  if (isMotionLocked() || state.mode !== 'MANUAL_T1') { showToast('MODE_FORBIDDEN: #BSTEP yêu cầu MANUAL_T1 & SafeReady', 'err'); return; }
+  if (!state.deadmanHeld) { showToast('ENABLE_OR_FOCUS_REQUIRED: Phải giữ HOLD DEADMAN (T1)!', 'err'); return; }
+  if (state.weldArcOn) { showToast('ARC_ACTIVE_FORBIDS_BSTEP: Hồ quang đang bật, cấm lùi!', 'err'); return; }
+  if (!state.bwdWarnAcked) { showToast('Bắt buộc bấm "Ack BWD Warn" trước khi chạy #BSTEP!', 'err'); return; }
+  if (state.bwdMilestones <= 0) { showToast('AT_TRACE_START: Đã tới đầu quỹ đạo lùi.', 'info'); return; }
+  state.bwdMilestones--;
+  state.bcoComplete = false;
+  const idx = Math.max(0, state.tree.findIndex(n => n.id === (state.activeNodeId || state.selectedNodeId)) - 1);
+  state.activeNodeId = state.tree[idx]?.id || null;
+  state.selectedNodeId = state.activeNodeId;
+  showToast(`STEP_BACKWARD_HOLD_LEASE (200 ms, 50 mm/s) -> ${state.activeNodeId} (BCO required for Forward)`, 'ok');
+  renderAll();
+}
+
+// ======================== SKILLFLOW TREE OPS (M3) ========================
+function pushUndo() {
+  state.undoStack.push(JSON.stringify(state.tree));
+  if (state.undoStack.length > 50) state.undoStack.shift();
+  state.redoStack = [];
+}
+function treeOp(op) {
+  if (!canEditProgram()) { showToast('Khóa sửa chương trình (yêu cầu MANUAL_T1 + Expert + Idle).', 'err'); return; }
+  const idx = state.tree.findIndex(n => n.id === state.selectedNodeId);
+  if (op === 'undo') {
+    if (!state.undoStack.length) return;
+    state.redoStack.push(JSON.stringify(state.tree));
+    state.tree = JSON.parse(state.undoStack.pop());
+    renderAll(); return;
+  }
+  if (op === 'redo') {
+    if (!state.redoStack.length) return;
+    state.undoStack.push(JSON.stringify(state.tree));
+    state.tree = JSON.parse(state.redoStack.pop());
+    renderAll(); return;
+  }
+  if (idx < 0 && op !== 'paste') return;
+  if (op === 'up' && idx > 0) { pushUndo(); [state.tree[idx-1], state.tree[idx]] = [state.tree[idx], state.tree[idx-1]]; }
+  if (op === 'down' && idx < state.tree.length - 1) { pushUndo(); [state.tree[idx+1], state.tree[idx]] = [state.tree[idx], state.tree[idx+1]]; }
+  if (op === 'suppress') { pushUndo(); state.tree[idx].suppressed = !state.tree[idx].suppressed; }
+  if (op === 'copy') { state.clipboardNode = JSON.parse(JSON.stringify(state.tree[idx])); showToast(`Copied ${state.tree[idx].id}`, 'info'); }
+  if (op === 'cut') { pushUndo(); state.clipboardNode = JSON.parse(JSON.stringify(state.tree[idx])); state.tree.splice(idx, 1); state.selectedNodeId = state.tree[Math.min(idx, state.tree.length-1)]?.id || null; }
+  if (op === 'paste' && state.clipboardNode) {
+    pushUndo();
+    const copy = JSON.parse(JSON.stringify(state.clipboardNode));
+    copy.id = (copy.id.slice(0,24) + '_c' + Math.floor(Math.random()*90+10));
+    state.tree.splice(idx + 1, 0, copy);
+    state.selectedNodeId = copy.id;
+  }
+  if (op === 'del') { pushUndo(); state.tree.splice(idx, 1); state.selectedNodeId = state.tree[Math.min(idx, state.tree.length-1)]?.id || null; }
+  renderAll();
+}
+function insertNodeKind(kind) {
+  if (!canEditProgram()) return;
+  pushUndo();
+  const nid = 'sf_' + kind.toLowerCase().slice(0,6) + '_' + Math.floor(Math.random()*90+10);
+  const templates = {
+    MoveJ: { id: nid, kind:'MoveJ', label:'MoveJ Point', speed:120, vel:0.25, cdis:0, target:'J[0,-50,80,-120,-90,0]', depth:0, suppressed:false },
+    MoveL: { id: nid, kind:'MoveL', label:'MoveL Point', speed:100, vel:0.25, cdis:2, target:`XYZ(${state.tcpPose.x},${state.tcpPose.y},${state.tcpPose.z})`, depth:0, suppressed:false },
+    MoveJRel: { id: nid, kind:'MoveJRel', label:'MoveJ Relative', speed:80, vel:0.20, cdis:0, target:'dJ[0,5,0,0,0,0]', depth:0, suppressed:false },
+    MoveLRel: { id: nid, kind:'MoveLRel', label:'MoveL Relative', speed:60, vel:0.20, cdis:1, target:'dXYZ(0,0,25)', depth:0, suppressed:false },
+    Circular: { id: nid, kind:'Circular', label:'Circular Arc', speed:60, vel:0.20, cdis:0, target:'XYZ+Aux', depth:0, suppressed:false },
+    SLIN: { id: nid, kind:'SLIN', label:'Spline SLIN', speed:50, vel:0.20, cdis:3, target:`XYZ(${state.tcpPose.x},${state.tcpPose.y},${state.tcpPose.z})`, depth:0, suppressed:false },
+    WaitSec: { id: nid, kind:'WaitSec', label:'Wait Time', waitSec:1.0, depth:0, suppressed:false },
+    WaitInput: { id: nid, kind:'WaitInput', label:'Wait DI', pin:3, val:true, timeout:5.0, depth:0, suppressed:false },
+    SetOut: { id: nid, kind:'SetOut', label:'Set DO', pin:2, val:true, depth:0, suppressed:false },
+    IfCondition: { id: nid, kind:'IfCondition', label:'If / Else DI', pin:1, val:true, depth:0, suppressed:false },
+    WhileBounded: { id: nid, kind:'WhileBounded', label:'While (Bounded)', pin:1, maxIter:10, depth:0, suppressed:false },
+    ArcStart: { id: nid, kind:'ArcStart', label:'Arc Start', recipe:'mig_steel_root', depth:0, suppressed:false },
+    ArcSwitch: { id: nid, kind:'ArcSwitch', label:'Arc Switch', recipe:'mig_steel_cap', depth:0, suppressed:false },
+    ArcEnd: { id: nid, kind:'ArcEnd', label:'Arc End', depth:0, suppressed:false },
+    WeaveSet: { id: nid, kind:'WeaveSet', label:'Weave Set', pattern:'SINUSOIDAL', amp:2.0, wl:10.0, depth:0, suppressed:false },
+    GripperAction: { id: nid, kind:'GripperAction', label:'Gripper DO', pin:2, val:true, depth:0, suppressed:false },
+    LocatePart6D: { id: nid, kind:'LocatePart6D', label:'Locate Part 6D', op:'LOCATE_6D', targetId:'bracket_1', frame:'workpiece_01', depth:0, suppressed:false },
+  };
+  const nd = templates[kind];
+  const idx = state.tree.findIndex(n => n.id === state.selectedNodeId);
+  state.tree.splice(idx >= 0 ? idx + 1 : state.tree.length, 0, nd);
+  state.selectedNodeId = nd.id;
+  closeModal('toolboxModal');
+  renderAll();
+}
+
+// ======================== TOUCH NUMERIC KEYPAD (UP-11 IME/DECIMAL/NaN GUARD) ========================
+let kpCtx = null;
+function openKeypad(title, currentVal, min, max, unit, onConfirm) {
+  kpCtx = { title, currentVal, min, max, unit, onConfirm, buf: String(currentVal) };
+  renderKeypad();
+  openModal('keypadModal');
+}
+function kpValidate(raw) {
+  const s = String(raw).trim();
+  if (!s) return { ok: false, msg: 'Trường rỗng — nhập số hợp lệ.' };
+  if (/,/.test(s)) return { ok: false, msg: 'IME/Locale Guard: Từ chối dấu phẩy "," — chỉ dùng dấu chấm "."!' };
+  if (/[^0-9.\-]/.test(s)) return { ok: false, msg: 'IME Guard: Từ chối ký tự chữ/Telex/ký hiệu không hợp lệ!' };
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return { ok: false, msg: 'Cú pháp số không hợp lệ (tránh nhiều dấu chấm/trừ).' };
+  const v = Number(s);
+  if (!Number.isFinite(v)) return { ok: false, msg: 'Giá trị không hữu hạn (NaN / Infinity bị chặn).' };
+  if (v < kpCtx.min || v > kpCtx.max) return { ok: false, msg: `Ngoài dải hợp lệ [${kpCtx.min} .. ${kpCtx.max}] ${kpCtx.unit}!` };
+  return { ok: true, val: v, msg: `Hợp lệ (${kpCtx.min} .. ${kpCtx.max} ${kpCtx.unit})` };
+}
+function renderKeypad() {
+  const v = kpValidate(kpCtx.buf);
+  const el = document.getElementById('keypadModal');
+  el.innerHTML = `
+    <div class="modal-box" style="width:360px;">
+      <div class="drawer-hdr">
+        <span>🔢 ${kpCtx.title} (${kpCtx.unit})</span>
+        <button class="btn btn-close" onclick="closeModal('keypadModal')">✕</button>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;">
+          <span>Current: <b class="mono">${kpCtx.currentVal} ${kpCtx.unit}</b></span>
+          <span>Range: <b class="mono">[${kpCtx.min} .. ${kpCtx.max}]</b></span>
+        </div>
+        <input id="kpInput" class="mono" type="text" inputmode="none" value="${kpCtx.buf.replace(/"/g,'&quot;')}"
+          oninput="kpCtx.buf=this.value; updateKpStatus();"
+          style="height:48px;font-size:20px;font-weight:800;padding:0 12px;border-radius:8px;border:2px solid ${v.ok?'var(--primary)':'var(--err)'};text-align:right;" />
+        <div id="kpStatus" style="font-size:11px;font-weight:700;min-height:18px;color:${v.ok?'var(--ok)':'var(--err)'};">${v.msg}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" style="min-height:44px;font-size:11px;padding:0 10px;" onclick="kpTestBad('12,5')">Test ","</button>
+          <button class="btn" style="min-height:44px;font-size:11px;padding:0 10px;" onclick="kpTestBad('12as')">Test IME</button>
+          <button class="btn" style="min-height:44px;font-size:11px;padding:0 10px;" onclick="kpTestBad('NaN')">Test NaN</button>
+        </div>
+        <div class="keypad-grid" style="margin:0 auto;">
+          ${['7','8','9','4','5','6','1','2','3','±','0','.'].map(k => `<button class="kp-btn" onclick="kpKey('${k}')">${k}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn" style="flex:1;" onclick="kpKey('BACK')">⌫</button>
+          <button class="btn" style="flex:1;" onclick="kpKey('CLR')">Clear</button>
+          <button id="kpConfirm" class="btn btn-primary" style="flex:1.6;" ${v.ok?'':'disabled'} onclick="kpSubmit()">✓ Confirm</button>
+        </div>
+      </div>
+    </div>`;
+}
+function kpTestBad(str) { kpCtx.buf = str; renderKeypad(); }
+function kpKey(k) {
+  if (k === 'CLR') kpCtx.buf = '';
+  else if (k === 'BACK') kpCtx.buf = kpCtx.buf.slice(0, -1);
+  else if (k === '±') kpCtx.buf = kpCtx.buf.startsWith('-') ? kpCtx.buf.slice(1) : ('-' + kpCtx.buf);
+  else kpCtx.buf += k;
+  renderKeypad();
+}
+function updateKpStatus() {
+  const v = kpValidate(kpCtx.buf);
+  document.getElementById('kpStatus').textContent = v.msg;
+  document.getElementById('kpStatus').style.color = v.ok ? 'var(--ok)' : 'var(--err)';
+  document.getElementById('kpInput').style.borderColor = v.ok ? 'var(--primary)' : 'var(--err)';
+  document.getElementById('kpConfirm').disabled = !v.ok;
+}
+function kpSubmit() {
+  const v = kpValidate(kpCtx.buf);
+  if (!v.ok) return;
+  const cb = kpCtx.onConfirm;
+  closeModal('keypadModal');
+  cb(v.val);
+}
+
+// ======================== RENDERING: MAIN VIEWS ========================
+function renderAll() {
+  renderChrome();
+  renderMainStage();
+  renderSidebar();
+  const isOpen = id => document.getElementById(id)?.classList.contains('open');
+  if (isOpen('beadRecoveryModal')) updateBeadBtn();
+  if (isOpen('safetyOverviewModal')) renderSafetyOverviewModal(document.getElementById('safetyOverviewModal'));
+  if (isOpen('sysMgrModal')) renderSysMgrModal(document.getElementById('sysMgrModal'));
+  if (isOpen('robotStateModal')) renderRobotStateModal(document.getElementById('robotStateModal'));
+  if (isOpen('hamburgerModal')) renderHamburgerModal(document.getElementById('hamburgerModal'));
+}
+function renderChrome() {
+  const bar = document.getElementById('f058Bar');
+  const txt = document.getElementById('f058Text');
+  const ack = document.getElementById('btnAckFault');
+  const ring = document.getElementById('stateRing');
+  const ft = document.getElementById('footerStateTxt');
+  const chk = document.getElementById('checksumBox');
+
+  if (state.conn === 'DISCONNECTED') {
+    bar.className = 'f058-bar offline'; txt.textContent = 'UNKNOWN / DISCONNECTED — MOTION LOCKED (F058 <= 250 ms)';
+    ack.style.display = 'none'; ring.className = 'state-ring offline'; ring.textContent = 'OFF'; ft.textContent = 'Disconnected';
+    chk.innerHTML = '----<br>----';
+  } else if (state.conn === 'STALE') {
+    bar.className = 'f058-bar offline'; txt.textContent = 'UNKNOWN / STALE TELEMETRY — MOTION LOCKED (F058 > 250 ms)';
+    ack.style.display = 'none'; ring.className = 'state-ring offline'; ring.textContent = 'STL'; ft.textContent = 'Stale Telemetry';
+    chk.innerHTML = '----<br>----';
+  } else if (state.estop) {
+    bar.className = 'f058-bar fault'; txt.textContent = 'FAULT / LOCKED (ESTOP_ACTIVE) — SafetyShield: REJECT';
+    ack.style.display = 'inline-block'; ring.className = 'state-ring fault'; ring.textContent = 'ERR'; ft.textContent = 'E-Stop Latched';
+    chk.innerHTML = '7d c6<br>b3 49';
+  } else if (state.autonomy.beadRejectLatched) {
+    bar.className = 'f058-bar fault'; txt.textContent = 'FAULT / LOCKED (BEAD_REJECT_LATCHED) — T1 Expert Recovery Required';
+    ack.style.display = 'none'; ring.className = 'state-ring fault'; ring.textContent = 'QA!'; ft.textContent = 'Bead Reject Latch';
+    chk.innerHTML = '7d c6<br>b3 49';
+  } else {
+    bar.className = 'f058-bar safe'; txt.textContent = `SAFE READY (${state.mode}) — SafetyShield: ACCEPT`;
+    ack.style.display = 'none'; ring.className = 'state-ring'; ring.textContent = state.running ? 'RUN' : 'OK';
+    ft.textContent = state.running ? 'Running Burst' : 'Active · Homed';
+    chk.innerHTML = `7d c${state.zoneRevision}<br>b3 49`;
+  }
+
+  const offline = state.conn !== 'FRESH';
+  document.getElementById('modeChip').textContent = offline ? 'MODE: UNKNOWN' : `MODE: ${state.mode}`;
+  document.getElementById('roleChip').textContent = `ROLE: ${state.role.toUpperCase()}`;
+  const bChip = document.getElementById('backendChip');
+  const rtBadge = document.getElementById('rtBadgeHdr');
+  if (offline) {
+    bChip.textContent = state.conn === 'STALE' ? '[STALE >250ms]' : '[DISCONNECTED]';
+    bChip.className = 'badge-pill';
+    rtBadge.textContent = 'RT: UNKNOWN'; rtBadge.className = 'pill pill-err mono';
+  } else if (state.backend === 'HW') {
+    bChip.textContent = '[HW — CiA-402]'; bChip.className = 'badge-pill hw';
+    rtBadge.textContent = 'RT: SIM-WIN [PENDING_LINUX_HW]'; rtBadge.className = 'pill pill-warn mono';
+  } else {
+    bChip.textContent = '[SIM]'; bChip.className = 'badge-pill';
+    rtBadge.textContent = 'RT: SIM-WIN [PENDING_LINUX_HW]'; rtBadge.className = 'pill pill-warn mono';
+  }
+
+  const m = MORPHOLOGIES[state.morphKey];
+  const morphEl = document.getElementById('activeMorphBadge');
+  if (offline) {
+    morphEl.textContent = 'UNKNOWN · — DOF';
+    morphEl.className = 'pill pill-err mono';
+  } else {
+    morphEl.textContent = `${state.morphKey} · ${state.axes.length} DOF`;
+    morphEl.className = 'pill pill-blue mono';
+  }
+  const activeProg = state.programs.find(p => p.active);
+  document.getElementById('hdrProgName').textContent = activeProg ? activeProg.id : '—';
+
+  // Left Nav locks & badges
+  const lockedForAutoOrOp = (state.mode !== 'MANUAL_T1' || roleLevel(state.role) === 0);
+  ['app','prog','3d','op'].forEach(t => {
+    const b = document.getElementById('nav-' + t);
+    b.classList.toggle('active', state.mainTab === t);
+  });
+  document.getElementById('nav-app').disabled = lockedForAutoOrOp;
+  document.getElementById('nav-prog').disabled = lockedForAutoOrOp;
+  document.getElementById('lock-app').style.display = lockedForAutoOrOp ? 'inline' : 'none';
+  document.getElementById('lock-prog').style.display = lockedForAutoOrOp ? 'inline' : 'none';
+  document.getElementById('sb-move').disabled = state.mode !== 'MANUAL_T1';
+  document.getElementById('sb-struct').disabled = state.mode !== 'MANUAL_T1';
+  document.getElementById('lock-move').style.display = state.mode !== 'MANUAL_T1' ? 'inline' : 'none';
+
+  const errCnt = Object.keys(validateTree()).length;
+  const eb = document.getElementById('progErrBadge');
+  eb.style.display = errCnt > 0 ? 'flex' : 'none';
+  eb.textContent = errCnt;
+  document.getElementById('logErrBadge').textContent = state.logs.filter(l => l.msgType === 'ERROR_MSG').length;
+
+  // Footer
+  const locked = isMotionLocked();
+  document.getElementById('btnPlay').disabled = locked;
+  document.getElementById('btnPause').disabled = !state.running;
+  document.getElementById('btnStep').disabled = locked || state.mode !== 'MANUAL_T1';
+  document.getElementById('btnSpdMinus').disabled = offline;
+  document.getElementById('btnSpdPlus').disabled = offline;
+  document.getElementById('speedTxt').textContent = offline ? '— %' : `${state.speedPct} %`;
+  document.getElementById('stepModeChip').textContent = offline ? 'STEP: —' : `STEP: ${state.stepMode}`;
+  const bco = document.getElementById('bcoChip');
+  if (offline) {
+    bco.textContent = 'BCO: —';
+    bco.className = 'exec-chip';
+  } else {
+    bco.textContent = state.bcoComplete ? 'BCO: OK' : 'BCO: REQ (T1)';
+    bco.className = 'exec-chip ' + (state.bcoComplete ? 'ok' : 'warn');
+  }
+  document.getElementById('dryRunChip').style.display = (state.conn === 'FRESH' && state.dryRun) ? 'inline-block' : 'none';
+  const t1Cap = document.getElementById('t1CapPill');
+  if (state.conn !== 'FRESH') {
+    t1Cap.innerHTML = '<div style="font-size:9px;opacity:.8;">Cap (F058 LOCKED)</div><div class="mono" style="font-weight:700;">UNKNOWN</div>';
+    t1Cap.style.opacity = '.55';
+  } else if (state.mode === 'MANUAL_T1') {
+    t1Cap.innerHTML = '<div style="font-size:9px;opacity:.8;">T1 Cap (LOCKED T2)</div><div class="mono" style="font-weight:700;">≤ 250 mm/s</div>';
+    t1Cap.style.opacity = '1';
+  } else {
+    t1Cap.innerHTML = `<div style="font-size:9px;opacity:.8;">${state.mode} (LOCKED T2)</div><div class="mono" style="font-weight:700;">100% Cap</div>`;
+    t1Cap.style.opacity = '.85';
+  }
+}
+
+function renderMainStage() {
+  const el = document.getElementById('mainStage');
+  if (state.mainTab === 'app') {
+    if (!state.subApp) el.innerHTML = renderAppLauncher();
+    else el.innerHTML = renderSubApp(state.subApp);
+  } else if (state.mainTab === 'prog') {
+    el.innerHTML = renderProgramEditor();
+  } else if (state.mainTab === '3d') {
+    el.innerHTML = render3DView(false);
+  } else if (state.mainTab === 'op') {
+    el.innerHTML = renderOperatorScreen();
+  }
+}
+
+function renderAppLauncher() {
+  const tiles = [
+    { id:'model', ico:'🦾', title:'Robot Model', sub:'3..11 DOF Morphology (ADR-009)', role:'Expert', t1:true },
+    { id:'frames', ico:'📐', title:'Frames', sub:'WorkObjects, Base & 4-Pin Root', role:'Expert', t1:true },
+    { id:'tcp', ico:'🎯', title:'End Effectors', sub:'TCP 4-Pt, Payload & Inertia', role:'Expert', t1:true },
+    { id:'profiles', ico:'⚡', title:'Motion Profiles', sub:'Joint / Linear / Process Presets', role:'Expert', t1:true },
+    { id:'io', ico:'🔌', title:'Communication', sub:'64-ch I/O, Safety I/O, SPS, AUT_EXT', role:'Operator', t1:false },
+    { id:'safety', ico:'⚠️', title:'Safety', sub:'Unlock/Apply, 3D OBB Zones & Limits', role:'SafetyAdmin', t1:true },
+    { id:'operator', ico:'👤', title:'Operator Screen', sub:'ADR-010 8-Gate Bounded Autonomy', role:'Operator', t1:false },
+    { id:'weld', ico:'🔥', title:'Weld Assistant', sub:'ITechPack · Catalog 1..99 & Weave', role:'Operator', t1:false, tp:true },
+    { id:'tending', ico:'📦', title:'Machine Tending (E7)', sub:'ITechPack · Pick & Place (Arc Off)', role:'Operator', t1:false, tp:true },
+    { id:'vision', ico:'👁️', title:'Vision 6D & Bead QA', sub:'ITechPack · ICP 6D & ISO 5817', role:'Operator', t1:false, tp:true },
+    { id:'logbook', ico:'📋', title:'System Info & Log', sub:'6×3 Logbook, RT & Support Bundle', role:'Operator', t1:false },
+    { id:'backup', ico:'💾', title:'Backup & Restore', sub:'Atomic Snapshot SHA-256', role:'SafetyAdmin', t1:true },
+  ];
+  return `
+    <div class="sub-hdr">
+      <div class="sub-title">⊞ Application Launcher <span class="pill pill-blue">${tiles.length} Apps · 0 Stubs (16 GAPs Deferred)</span></div>
+      <div style="font-size:12px;color:var(--text-muted);">Hit target ≥ 170×114 px · Role: <b>${state.role}</b></div>
+    </div>
+    <div class="app-grid">
+      ${tiles.map(t => {
+        const locked = roleLevel(state.role) < roleLevel(t.role) || (t.t1 && state.mode !== 'MANUAL_T1');
+        return `<div class="app-tile ${locked?'locked':''}" onclick="openSubApp('${t.id}','${t.role}',${t.t1})">
+          ${t.tp ? `<span class="app-tile-badge pill-purple">ITechPack</span>` : ''}
+          ${locked ? `<span class="app-tile-badge pill-warn" style="left:6px;right:auto;">🔒 ${t.role}</span>` : ''}
+          <div class="app-tile-icon">${t.ico}</div>
+          <div class="app-tile-title">${t.title}</div>
+          <div class="app-tile-sub">${t.sub}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderIoCardsHtml() {
+  const offline = state.conn !== 'FRESH';
+  const q = (state.ioSearch || '').trim().toLowerCase();
+  let cards = '';
+  for (let i = 0; i < 64; i++) {
+    const pin = i + 1;
+    const showDi = state.ioFilter === 'ALL' || state.ioFilter === 'DI' || (state.ioFilter === 'HI' && state.diMask[i]);
+    const showDo = state.ioFilter === 'ALL' || state.ioFilter === 'DO' || (state.ioFilter === 'HI' && state.doMask[i]) || (state.ioFilter === 'SPS' && state.spsOwnedOut[i]);
+    if (showDi && (!q || `di${pin}`.includes(q) || `di ${pin}`.includes(q))) {
+      const hi = !offline && !!state.diMask[i];
+      cards += `<div class="io-card ${hi?'hi':''}" style="cursor:default;"><span>DI ${pin}</span><span class="mono">${offline?'—':(hi?'HI':'LO')}</span></div>`;
+    }
+    if (showDo && (!q || `do${pin}`.includes(q) || `do ${pin}`.includes(q))) {
+      const hi = !offline && !!state.doMask[i];
+      const sps = !!state.spsOwnedOut[i];
+      cards += `<div class="io-card ${sps?'sps':(hi?'hi':'')}" onclick="toggleDo(${i})">
+        <span>DO ${pin} ${sps?'<span style="font-size:9px;color:#b45309;">SPS</span>':''}</span>
+        <span class="mono">${offline?'—':(hi?'HI':'LO')}</span></div>`;
+    }
+  }
+  return cards || `<div style="grid-column:1/-1;padding:14px;color:var(--text-muted);font-size:12px;">Không tìm thấy kênh DI/DO nào trong 1..64 khớp "${state.ioSearch}".</div>`;
+}
+function updateIoGridOnly() {
+  const host = document.getElementById('ioGridHost');
+  if (host) host.innerHTML = renderIoCardsHtml();
+}
+function toggleDryRun() {
+  if (state.conn !== 'FRESH') { showToast('F058 LOCKED: Không thể đổi Dry-Run khi mất kết nối!', 'err'); return; }
+  if (state.running) { showToast('cannot_toggle_dry_run_while_active_or_paused (M8-03)!', 'err'); return; }
+  if (state.mode !== 'MANUAL_T1' || roleLevel(state.role) < 1) {
+    showToast('Khóa quyền: Đổi Dry-Run yêu cầu MANUAL_T1 + Expert!', 'err'); return;
+  }
+  state.dryRun = !state.dryRun;
+  addLog('STATUS','EXPERT','WELD','WELD_SET_DRY_RUN',`WELD_SET_DRY_RUN -> ${state.dryRun}`);
+  showToast('WELD_SET_DRY_RUN -> ' + state.dryRun, 'info');
+  renderAll();
+}
+
+function renderSubApp(id) {
+  const hdr = (title, extra = '') => `
+    <div class="sub-hdr">
+      <div class="sub-title">
+        <button class="btn" style="min-height:44px;padding:0 12px;" onclick="state.subApp=null;renderAll();">← Application</button>
+        <span>${title}</span>
+      </div>
+      <div>${extra}</div>
+    </div>`;
+
+  if (id === 'io') {
+    const offline = state.conn !== 'FRESH';
+    const canWriteDo = !offline && state.mode === 'MANUAL_T1' && isSafeReady() && !state.running;
+    return hdr('🔌 Communication & Live I/O (M6 · UP-07)', `<span class="pill pill-blue">64-ch Digital + SPS.SUB + AUT_EXT (Analog/Modbus: DEFER GAP-04/05)</span>`) + `
+      <div style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Safety Configurable I/O & Cell Interlocks (READ-ONLY — M6-02)</div>
+          <div class="io-grid">
+            <div class="io-card safety ${state.estop?'tripped':''}"><span>E-Stop</span><span class="mono">${offline?'—':(state.estop?'TRIP':'OK')}</span></div>
+            <div class="io-card safety ${!state.userSafClosed?'tripped':''}"><span>$USER_SAF</span><span class="mono">${offline?'—':(state.userSafClosed?'CLOSED':'OPEN')}</span></div>
+            <div class="io-card safety"><span>Drive Fault</span><span class="mono">${offline?'—':'OK'}</span></div>
+            <div class="io-card safety"><span>CiA-402</span><span class="mono">${offline?'—':(state.backend==='HW'?'0x0037':'SIM')}</span></div>
+            <div class="io-card safety"><span>SPS.SUB</span><span class="mono">${offline?'—':'RUNNING'}</span></div>
+            <div class="io-card safety"><span>AUT_EXT</span><span class="mono">${offline?'—':(state.mode==='AUT_EXT'?'PRO_ACT':'IDLE')}</span></div>
+          </div>
+        </div>
+        <div class="card" style="flex:1;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+            ${['ALL','DI','DO','HI','SPS'].map(f => `<button class="btn ${state.ioFilter===f?'btn-primary':''}" style="min-height:44px;min-width:52px;" onclick="state.ioFilter='${f}';renderAll();">${f}</button>`).join('')}
+            <input id="ioSearchInput" type="text" placeholder="Search DI/DO (1..64)..." value="${state.ioSearch}" oninput="state.ioSearch=this.value;updateIoGridOnly();" style="height:44px;padding:0 12px;border:1px solid var(--border-strong);border-radius:6px;margin-left:auto;min-width:190px;font-size:13px;">
+            <span class="pill ${canWriteDo?'pill-ok':'pill-warn'}">${canWriteDo?'DO Toggle Enabled (T1)':'Read-Only'}</span>
+          </div>
+          <div id="ioGridHost" class="io-grid">${renderIoCardsHtml()}</div>
+        </div>
+      </div>`;
+  }
+
+  if (id === 'safety') {
+    const offline = state.conn !== 'FRESH';
+    const canUnlock = !offline && roleLevel(state.role) >= 2 && state.mode === 'MANUAL_T1';
+    return hdr('⚠️ Safety Application (M7-01..03 · UP-06)', `
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" ${!offline && state.safetyUnlocked?'':'disabled'} onclick="applySafetyZones()">✓ Apply Zones (2-Step)</button>
+        <button class="btn ${!offline && state.safetyUnlocked?'btn-warn':'btn-primary'}" ${canUnlock?'':'disabled'} onclick="toggleSafetyUnlock()">${!offline && state.safetyUnlocked?'🔓 Lock':'🔒 Unlock (SafetyAdmin)'}</button>
+      </div>`) + `
+      <div style="flex:1;display:flex;gap:12px;padding:12px;overflow:hidden;">
+        <div class="card" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+          ${offline ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Safety zones &amp; joint limits cleared</div>` : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b>3D Workspace Zones (${offline?'OBB: — / 8 · Rev —':`OBB: ${state.safetyZones.length}/8 · Rev ${state.zoneRevision}`})</b>
+            <button class="btn" style="min-height:44px;" ${!offline && state.safetyUnlocked && state.safetyZones.length<8?'':'disabled'} onclick="addObbZone()">+ Add OBB</button>
+          </div>
+          ${offline ? `<div class="card offline-muted mono" style="font-size:12px;">Workspace Zones: UNKNOWN (F058 Fail-Closed)</div>` : state.safetyZones.map((z,i) => `
+            <div style="border:1px solid var(--border);border-radius:7px;padding:8px;background:${state.safetyUnlocked?'#fff':'#f8fafc'};">
+              <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
+                <span>#${z.id} ${z.name}</span><span class="pill ${z.mode==='INSIDE_STOP'||z.mode==='OUTSIDE_STOP'?'pill-err':'pill-blue'}">${z.mode}</span>
+              </div>
+              <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Center: (${z.cx}, ${z.cy}, ${z.cz}) mm · HalfExt: (${z.hx}, ${z.hy}, ${z.hz}) mm</div>
+            </div>`).join('')}
+          <div style="border-top:1px solid var(--border);padding-top:8px;">
+            <b>Joint Limits (${offline?'UNKNOWN · F058':`${state.axes.length} DOF · Read-Only from SafetyConfig — M7-03`})</b>
+            <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+              ${offline ? `<div class="hud-row offline-muted" style="padding:4px 6px;border-radius:4px;"><span>Axes 1..N</span><span>UNKNOWN (—)</span></div>` : state.axes.map(a => `<div class="hud-row"><span>${a.lbl} (${a.kind})</span><span>[${a.min} .. ${a.max}] ${a.kind==='LIN'?'mm':'deg'}</span></div>`).join('')}
+            </div>
+            <div style="font-size:11px;color:var(--err);margin-top:8px;">* ZoneMode contract: <code>DISABLED / INSIDE_STOP / OUTSIDE_STOP / INSIDE_PERMITTED</code>. Force/Torque overrides forbidden (<code>OVERRIDE_SAFETY</code> blocked; GAP-06).</div>
+          </div>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden;">
+          ${render3DView(true)}
+        </div>
+      </div>`;
+  }
+
+  if (id === 'weld') {
+    const offline = state.conn !== 'FRESH';
+    const canToggleDry = !offline && state.mode === 'MANUAL_T1' && roleLevel(state.role) >= 1 && !state.running;
+    const canEditWeld = !offline && canEditProgram();
+    const rec = state.weldRecipes.find(r => r.slot === state.selectedRecipeSlot) || state.weldRecipes[0];
+    return hdr('🔥 Weld Assistant TechPack (M8-03 · UP-10)', `
+      <div style="display:flex;gap:8px;">
+        <button id="btnDryRunToggle" class="btn ${state.dryRun?'btn-ok':''}" ${canToggleDry?'':'disabled'} title="${state.running?'cannot_toggle_dry_run_while_active_or_paused':'WELD_SET_DRY_RUN (T1 + Expert + Idle)'}" onclick="toggleDryRun()">Dry-Run: ${state.dryRun?'ON':'OFF'}</button>
+        <button class="btn btn-danger" onclick="state.weldArcOn=false;showToast('WELD_ARC_STOP dispatched!','err');renderAll();">⚡ ARC STOP</button>
+      </div>`) + `
+      <div style="flex:1;display:flex;gap:12px;padding:12px;overflow:hidden;">
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:8px;overflow-y:auto;">
+          <b>Nabot 1..99 Weld Recipe & Weave Catalog</b>
+          ${state.weldRecipes.map(r => `
+            <div class="sf-row ${r.slot===rec.slot?'selected':''}" onclick="state.selectedRecipeSlot=${r.slot};renderAll();">
+              <span class="pill pill-blue mono">#${r.slot}</span>
+              <div class="sf-main">
+                <div class="sf-title">${r.id}</div>
+                <div class="sf-params">${r.a}A · ${r.v}V · ${r.wire} mm/min · ${r.spd} mm/s · Weave: ${r.weave}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:10px;">
+          <b>Live Process Monitor & Selected Recipe (#${rec.slot})</b>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="card" style="background:#f8fafc;">
+              <div style="font-size:11px;color:var(--text-muted);">Weld State</div>
+              <div class="mono" style="font-size:16px;font-weight:800;color:${offline?'var(--err)':(state.weldArcOn?'var(--accent-weld)':'var(--text)')};">${offline?'UNKNOWN (F058)':(state.weldArcOn?'ARC_ACTIVE':'IDLE')}</div>
+            </div>
+            <div class="card" style="background:#f8fafc;">
+              <div style="font-size:11px;color:var(--text-muted);">Measured Current / Voltage</div>
+              <div class="mono" style="font-size:16px;font-weight:800;">${offline?'— / —':(state.weldArcOn?`${rec.a} A / ${rec.v} V`:'0.0 A / 0.0 V')}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" ${canEditWeld?'':'disabled'} onclick="openKeypad('Current (A)',${rec.a},40,400,'A',v=>{state.weldRecipes.find(x=>x.slot===${rec.slot}).a=v;renderAll();})">Current: ${rec.a} A</button>
+            <button class="btn" ${canEditWeld?'':'disabled'} onclick="openKeypad('Voltage (V)',${rec.v},12,38,'V',v=>{state.weldRecipes.find(x=>x.slot===${rec.slot}).v=v;renderAll();})">Voltage: ${rec.v} V</button>
+            <button class="btn" ${canEditWeld?'':'disabled'} onclick="openKeypad('Travel Speed',${rec.spd},1,50,'mm/s',v=>{state.weldRecipes.find(x=>x.slot===${rec.slot}).spd=v;renderAll();})">Speed: ${rec.spd} mm/s</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:auto;">
+            <button class="btn btn-warn" ${offline?'disabled':''} onclick="state.weldArcOn=!state.weldArcOn;renderAll();">${state.weldArcOn?'Stop Sim Arc':'Sim Arc ON (Test E7 Lock)'}</button>
+            <button class="btn" ${canEditWeld?'':'disabled'} onclick="showToast('WELD_ACK_INTERRUPT + PREPARE_SEAM_OVERLAP_RESTART ready.','ok')">Overlap Restart</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (id === 'tending') {
+    const offline = state.conn !== 'FRESH';
+    const arcBlocked = offline || state.weldArcOn || isMotionLocked();
+    return hdr('📦 Machine Tending (E7) TechPack (M8-04 · UP-10)', `<span class="pill ${offline||state.weldArcOn?'pill-err':'pill-ok'}">${offline?'⛔ ARC STATE UNKNOWN (F058 LOCKED)':`🔒 ARC OFF ENFORCED (ArcOn=${state.weldArcOn})`}</span>`) + `
+      <div style="padding:14px;display:flex;flex-direction:column;gap:12px;">
+        ${offline ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Machine Tending blocked until fresh telemetry verifies ArcOn == false</div>` : ''}
+        <div class="card" style="border-left:5px solid ${offline||state.weldArcOn?'var(--err)':'var(--ok)'};">
+          <b>Safety Invariant Gate (Wave8CellOpsCoordinator.cpp:423-425)</b>
+          <p style="margin:6px 0 0;font-size:12px;color:var(--text-muted);">
+            <code>EXECUTE_TYPED_SKILL ("MACHINE_TEND_PICK_PLACE")</code> bắt buộc <code>IsArcOff(before) &amp;&amp; envelope.arc_enabled == false &amp;&amp; IsArcOff(after)</code>.
+            Nếu phát hiện hồ quang bật hoặc mất kết nối, hệ thống khóa nút chạy và gửi <code>WELD_ARC_STOP + STOP_JOB</code>.
+          </p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+          <div class="card ${offline?'offline-muted':''}"><b>1. Start Safe Pose</b><div class="mono" style="font-size:11px;margin-top:4px;">${offline?'— (UNKNOWN)':'J1..J'+state.axes.length+' Ready'}</div></div>
+          <div class="card ${offline?'offline-muted':''}"><b>2. Pick CNC Chuck</b><div class="mono" style="font-size:11px;margin-top:4px;">${offline?'— (UNKNOWN)':'Gripper DO#2 = HI'}</div></div>
+          <div class="card ${offline?'offline-muted':''}"><b>3. Place Outfeed Bin</b><div class="mono" style="font-size:11px;margin-top:4px;">${offline?'— (UNKNOWN)':'Gripper DO#2 = LO'}</div></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" ${arcBlocked?'disabled':''} onclick="showToast('TYPED_SKILL_EXECUTED (MACHINE_TEND_PICK_PLACE) — arc_enabled: false verified!','ok')">▶ Run Pick &amp; Place (Arc Off)</button>
+          <button class="btn btn-warn" ${offline?'disabled':''} onclick="state.weldArcOn=!state.weldArcOn;renderAll();">${state.weldArcOn?'Clear Sim Arc (Restore Safe)':'Simulate ArcOn=true (Test Fail-Closed)'}</button>
+        </div>
+      </div>`;
+  }
+
+  if (id === 'tcp') {
+    const offline = state.conn !== 'FRESH';
+    const canEditTcp = !offline && canEditProgram();
+    const p = state.payload;
+    const triOk = (p.jx + p.jy + 1e-12 >= p.jz) && (p.jy + p.jz + 1e-12 >= p.jx) && (p.jz + p.jx + 1e-12 >= p.jy) && !(p.mass===0 && (p.jx>0||p.jy>0||p.jz>0));
+    return hdr('🎯 End Effectors — TCP & Payload/Inertia (M4-04, M4-05)', `<span class="pill ${offline?'pill-err':(triOk?'pill-ok':'pill-err')}">${offline?'UNKNOWN (F058)':(triOk?'PAYLOAD GATE: OK (V ×1.00)':'INERTIA TRIANGLE INVALID!')}</span>`) + `
+      <div style="padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow-y:auto;">
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <b>Active TCP: ${offline?'UNKNOWN':state.activeTcp}</b>
+          <div class="hud-row"><span>X / Y / Z Offset (mm)</span><span>${offline?'—':'0.0 / 0.0 / 185.0 mm'}</span></div>
+          <div class="hud-row"><span>RX / RY / RZ (deg)</span><span>${offline?'—':'0.0° / 22.0° / 0.0°'}</span></div>
+          <button class="btn btn-primary" ${canEditTcp?'':'disabled'} onclick="showToast('START_TCP_CALIBRATION (4-Point Wizard) ready in MANUAL_T1','ok')">🪄 4-Point TCP Position Wizard</button>
+          <button class="btn" ${canEditTcp?'':'disabled'} onclick="showToast('CALIBRATE_TCP_ORIENTATION_ABC ready in MANUAL_T1','info')">🪄 ABC Orientation Wizard</button>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <b>Tool Payload &amp; Inertia Tensor (CONFIGURE_TOOL_PAYLOAD)</b>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" ${canEditTcp?'':'disabled'} onclick="openKeypad('Payload Mass',${p.mass},0,500,'kg',v=>{state.payload.mass=v;renderAll();})">Mass: ${offline?'—':p.mass+' kg'}</button>
+            <button class="btn" ${canEditTcp?'':'disabled'} onclick="openKeypad('Inertia Jx',${p.jx},0,500,'kg·m²',v=>{state.payload.jx=v;renderAll();})">Jx: ${offline?'—':p.jx}</button>
+            <button class="btn" ${canEditTcp?'':'disabled'} onclick="openKeypad('Inertia Jy',${p.jy},0,500,'kg·m²',v=>{state.payload.jy=v;renderAll();})">Jy: ${offline?'—':p.jy}</button>
+            <button class="btn" ${canEditTcp?'':'disabled'} onclick="openKeypad('Inertia Jz',${p.jz},0,500,'kg·m²',v=>{state.payload.jz=v;renderAll();})">Jz: ${offline?'—':p.jz}</button>
+          </div>
+          <div style="font-size:11px;color:${triOk?'var(--ok)':'var(--err)'};font-weight:700;">
+            ${triOk ? '✓ Bất đẳng thức tam giác quán tính hợp lệ (Jx+Jy ≥ Jz, ...)' : '✕ VI PHẠM BẤT ĐẲNG THỨC TAM GIÁC QUÁN TÍNH (Wave7 Formatter Reject)'}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (id === 'logbook') {
+    const offline = state.conn !== 'FRESH';
+    return hdr('📋 System Info, 6×3 Structured Logbook & Support Bundle (M7-04..06)', `
+      <button class="btn btn-primary" ${offline?'disabled':''} onclick="showToast('EXPORT_SUPPORT_BUNDLE -> bundle_20261204 (SHA-256 verified)','ok')">📦 Export Support Bundle</button>`) + `
+      <div style="flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:hidden;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="pill pill-ok">🛡️ D10 SAFETY LOGGING PROTECTED (0 Clear All)</span>
+          <span class="pill ${offline?'pill-err':'pill-warn'} mono">${offline?'RT: UNKNOWN (F058)':'RT: SIM-WIN [PENDING_LINUX_HW]'}</span>
+          <span class="pill pill-blue mono">Disk: ${offline?'—':'41.2% OK'}</span>
+        </div>
+        ${renderLogFilterControlsHtml('renderAll()')}
+        <div class="card" style="flex:1;overflow-y:auto;">${renderLogListHtml()}</div>
+      </div>`;
+  }
+
+  const offlineGeneric = state.conn !== 'FRESH';
+  return hdr(`⚙️ ${id.toUpperCase()} Workspace`, `<span class="pill ${offlineGeneric?'pill-err':'pill-blue'}">${offlineGeneric?'F058 LOCKED':'Contract-Backed View'}</span>`) + `
+    <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+      ${offlineGeneric ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Daemon RPC actions disabled while offline/stale</div>` : ''}
+      <div class="card">
+        <b>Interactive Spec View: ${id}</b>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:6px;">
+          Màn hình này ánh xạ trực tiếp tới hợp đồng <code>ipc/1.1</code> đã kiểm chứng trong <code>02_ZERO_OMISSION_DISPOSITION_MATRIX.md</code> và <code>03_FUNCTION_BEHAVIOR_SHEETS.md</code>.
+        </p>
+        ${id==='model' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${Object.keys(MORPHOLOGIES).map(k=>`<button class="btn ${!offlineGeneric && state.morphKey===k?'btn-primary':''}" ${offlineGeneric?'disabled':''} onclick="document.getElementById('morphSelect').value='${k}';setMorphology('${k}')">${MORPHOLOGIES[k].name}</button>`).join('')}</div>` : ''}
+        ${id==='vision' ? `<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-primary" ${offlineGeneric?'disabled':''} onclick="showToast('LOCATE_WORKPIECE_6D: RMS=0.04mm, Inlier=0.96, Inside Envelope','ok')">👁️ Locate Workpiece 6D</button><button class="btn" ${offlineGeneric?'disabled':''} onclick="showToast('INSPECT_POSTWELD_BEAD: PASS_QUALITY (ISO 5817-B)','ok')">🔍 Inspect Post-Weld Bead</button></div>` : ''}
+        ${id==='backup' ? `<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-primary" ${offlineGeneric?'disabled':''} onclick="showToast('CREATE_CONTROLLER_BACKUP -> backup_20261204 (SHA-256 ok)','ok')">💾 Create Atomic Backup</button><button class="btn btn-warn" ${offlineGeneric?'disabled':''} onclick="showToast('RESTORE_CONTROLLER_BACKUP requires 2-step SafetyAdmin confirm','info')">♻️ Restore Backup</button></div>` : ''}
+      </div>
+    </div>`;
+}
+
+function renderProgramEditor() {
+  const offline = state.conn !== 'FRESH';
+  const errs = validateTree();
+  const sel = state.tree.find(n => n.id === state.selectedNodeId);
+  const canEdit = canEditProgram();
+  let inSeam = false;
+  const rowsHtml = state.tree.map((n, i) => {
+    const insideNow = inSeam || n.kind === 'ArcStart' || n.kind === 'ArcEnd';
+    if (n.kind === 'ArcStart' && !n.suppressed) inSeam = true;
+    if (n.kind === 'ArcEnd' && !n.suppressed) inSeam = false;
+    const colMap = { MoveJ:'#16a34a', MoveL:'#0284c7', MoveJRel:'#16a34a', MoveLRel:'#0284c7', Circular:'#0284c7', SLIN:'#0284c7', ArcStart:'#ea580c', ArcSwitch:'#ea580c', ArcEnd:'#ea580c', WeaveSet:'#ea580c', LocatePart6D:'#0891b2', GripperAction:'#7c3aed', WaitSec:'#475569', WaitInput:'#475569', SetOut:'#475569', IfCondition:'#2563eb', WhileBounded:'#2563eb' };
+    const pTxt = ['MoveJ','MoveL','MoveJRel','MoveLRel','Circular','SLIN'].includes(n.kind) ? `${n.target} · S:${n.speed} mm/s · Blend:${n.cdis} mm`
+      : (n.kind==='ArcStart'||n.kind==='ArcSwitch') ? `recipe: ${n.recipe}`
+      : n.kind==='WeaveSet' ? `${n.pattern} · amp:${n.amp}mm · wl:${n.wl}mm`
+      : n.kind==='WaitSec' ? `${n.waitSec} s`
+      : n.kind==='LocatePart6D' ? `${n.op} · ${n.targetId} @ ${n.frame}`
+      : n.kind==='GripperAction'||n.kind==='SetOut' ? `DO#${n.pin} = ${n.val?'HI':'LO'}`
+      : n.kind==='IfCondition' ? `IF DI#${n.pin} == ${n.val?'HI':'LO'}`
+      : n.kind==='WhileBounded' ? `DI#${n.pin} · Max ${n.maxIter} iters` : '—';
+    const isExec = state.activeNodeId === n.id && !offline;
+    return `
+      <div class="sf-row ${state.selectedNodeId===n.id?'selected':''} ${isExec?'executing':''} ${errs[n.id]?'invalid':''} ${n.suppressed?'suppressed':''} ${insideNow?'seam-inside':''}"
+        onclick="state.selectedNodeId='${n.id}';renderAll();">
+        <span class="sf-lineno">${i+1}</span>
+        <span class="sf-icon" style="background:${colMap[n.kind]||'#64748b'};">${n.kind.slice(0,2)}</span>
+        <div class="sf-main">
+          <div class="sf-title">${n.label} <span class="mono" style="font-size:10px;color:var(--text-muted);">${n.id}</span> ${isExec?'<span class="pill pill-ok">▶ ACTIVE</span>':''} ${n.suppressed?'<span class="pill pill-warn">SUPPRESSED</span>':''}</div>
+          <div class="sf-params">${errs[n.id] ? `<span style="color:#b45309;font-weight:700;">⚠ ${errs[n.id]}</span>` : pTxt}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="sub-hdr">
+      <div class="sub-title">▤ Program Tree <span class="pill pill-blue mono">skill-flow/1.0</span></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-primary" style="min-height:44px;" ${offline||!canEdit?'disabled':''} onclick="compileAndBco()">✓ Compile &amp; BCO</button>
+        <button class="btn" style="min-height:44px;" ${offline||state.mode!=='MANUAL_T1'?'disabled':''} onclick="state.bwdWarnAcked=true;showToast('ACK_BACKWARD_WARNING confirmed!','ok');renderAll();">${state.bwdWarnAcked?'✓ BWD Acked':'Ack BWD Warn'}</button>
+        <button class="btn btn-warn" style="min-height:44px;" ${offline||isMotionLocked()||state.mode!=='MANUAL_T1'?'disabled':''} onclick="doBstep()">◀ #BSTEP (${offline?'—':state.bwdMilestones})</button>
+      </div>
+    </div>
+    <div class="prog-layout">
+      <div class="prog-tree-col">
+        <div class="prog-tree-list">
+          ${rowsHtml}
+          <button class="btn btn-primary" style="width:48px;height:48px;border-radius:24px;padding:0;font-size:22px;margin:4px 0 4px 28px;" ${canEdit?'':'disabled'} onclick="openToolbox()" title="Add SkillFlow Command (M3-04)">+</button>
+        </div>
+      </div>
+      <div class="edit-strip">
+        <button class="strip-btn" ${canEdit?'':'disabled'} onclick="treeOp('up')" title="Move Up">↑</button>
+        <button class="strip-btn" ${canEdit?'':'disabled'} onclick="treeOp('down')" title="Move Down">↓</button>
+        <button class="strip-btn" ${canEdit && state.undoStack.length?'':'disabled'} onclick="treeOp('undo')" title="Undo">↩</button>
+        <button class="strip-btn" ${canEdit && state.redoStack.length?'':'disabled'} onclick="treeOp('redo')" title="Redo">↪</button>
+        <button class="strip-btn" ${canEdit?'':'disabled'} onclick="treeOp('suppress')" title="Suppress/Enable">⊘</button>
+        <button class="strip-btn" ${canEdit?'':'disabled'} onclick="treeOp('copy')" title="Copy">❏</button>
+        <button class="strip-btn" ${canEdit && state.clipboardNode?'':'disabled'} onclick="treeOp('paste')" title="Paste">📋</button>
+        <button class="strip-btn" ${canEdit?'':'disabled'} onclick="treeOp('cut')" title="Cut">✂</button>
+        <button class="strip-btn del" ${canEdit?'':'disabled'} onclick="treeOp('del')" title="Delete (Protective Gap)">🗑</button>
+      </div>
+      <div class="prog-insp-col">
+        ${sel ? `
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>Inspector: ${sel.label}</b>
+              <span class="pill pill-blue mono">${sel.kind}</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--text-muted);">node_id: ${sel.id}</div>
+            ${sel.speed !== undefined ? `<button class="btn" ${canEdit?'':'disabled'} onclick="openKeypad('Speed (mm/s)',${sel.speed},1,1500,'mm/s',v=>{pushUndo();state.tree.find(x=>x.id==='${sel.id}').speed=v;renderAll();})">Speed: <b class="mono">${sel.speed} mm/s</b> ✎</button>` : ''}
+            ${sel.cdis !== undefined ? `<button class="btn" ${canEdit?'':'disabled'} onclick="openKeypad('Blend Radius c_dis',${sel.cdis},0,200,'mm',v=>{pushUndo();state.tree.find(x=>x.id==='${sel.id}').cdis=v;renderAll();})">Blend c_dis: <b class="mono">${sel.cdis} mm</b> ✎</button>` : ''}
+            ${sel.waitSec !== undefined ? `<button class="btn" ${canEdit?'':'disabled'} onclick="openKeypad('Wait Time',${sel.waitSec},0,3600,'s',v=>{pushUndo();state.tree.find(x=>x.id==='${sel.id}').waitSec=v;renderAll();})">Wait: <b class="mono">${sel.waitSec} s</b> ✎</button>` : ''}
+            ${sel.amp !== undefined ? `<button class="btn" ${canEdit?'':'disabled'} onclick="openKeypad('Weave Amplitude',${sel.amp},0,25,'mm',v=>{pushUndo();state.tree.find(x=>x.id==='${sel.id}').amp=v;renderAll();})">Amplitude: <b class="mono">${sel.amp} mm</b> ✎</button>` : ''}
+            ${sel.recipe !== undefined ? `<div style="font-size:12px;">Active Recipe: <b class="mono">${sel.recipe}</b></div>` : ''}
+            ${sel.kind==='MoveL'||sel.kind==='MoveJ' ? `<button class="btn btn-ok" onclick="captureCurrentPose('${sel.id}')" ${canEdit&&state.conn==='FRESH'?'':'disabled'}>📍 Capture Current Pose</button>` : ''}
+          </div>
+          <div class="card" style="padding:0;height:210px;overflow:hidden;display:flex;flex-direction:column;">
+            ${render3DView(true)}
+          </div>
+        ` : `<div class="card">Select a SkillFlow block to inspect parameters.</div>`}
+      </div>
+    </div>`;
+}
+function captureCurrentPose(nid) {
+  const n = state.tree.find(x => x.id === nid);
+  if (!n) return;
+  pushUndo();
+  n.target = n.kind === 'MoveL' ? `XYZ(${state.tcpPose.x},${state.tcpPose.y},${state.tcpPose.z})` : `J[${state.axes.map(a=>Math.round(a.val)).join(',')}]`;
+  showToast(`Captured live pose into ${nid}`, 'ok');
+  renderAll();
+}
+function compileAndBco() {
+  const errs = validateTree();
+  if (Object.keys(errs).length > 0) { showToast(`PREFLIGHT_FAILED: ${Object.values(errs)[0]}`, 'err'); return; }
+  const activeNodes = state.tree.filter(n => !n.suppressed);
+  const supCnt = state.tree.length - activeNodes.length;
+  state.bcoComplete = true;
+  addLog('STATUS','EXPERT','EXEC','COMPILE_BCO_OK',`Compiled ${activeNodes.length} active nodes (${supCnt} suppressed stripped before COMPILE_BURST_PROGRAM) -> burst-ir/1.0, 6-stage Preflight CLEAR`);
+  showToast(`COMPILE_BURST_PROGRAM (${activeNodes.length} active, ${supCnt} suppressed stripped) + BCO: CLEAR!`, 'ok');
+  renderAll();
+}
+
+function render3DView(compact) {
+  const offline = state.conn !== 'FRESH';
+  const j1 = (state.axes[0]?.val || 0) * Math.PI / 180;
+  const j2 = (state.axes[1]?.val || -60) * Math.PI / 180;
+  const j3 = (state.axes[2]?.val || 90) * Math.PI / 180;
+  const trackOffset = state.morphKey === 'CELL9' ? ((state.axes[6]?.val || 840) - 840) * 0.08 : (state.morphKey === 'GANTRY5' ? ((state.axes[0]?.val || 1250) - 1250) * 0.06 : 0);
+  const bx = 260 + trackOffset, by = 275;
+  const x1 = bx + Math.cos(j2) * 85, y1 = by + Math.sin(j2) * 85;
+  const x2 = x1 + Math.cos(j2 + j3 * 0.65) * 78, y2 = y1 + Math.sin(j2 + j3 * 0.65) * 78;
+  const seamHl = state.selectedNodeId === 'sf_weld_1' || state.activeNodeId === 'sf_weld_1';
+
+  return `
+    <div class="vp3d-wrap">
+      ${!compact ? `
+        <div class="vp3d-toolbar">
+          <button class="btn ${!offline && state.showObbs?'btn-primary':''}" style="min-height:44px;font-size:12px;" ${offline?'disabled':''} onclick="state.showObbs=!state.showObbs;renderAll();">OBB Zones</button>
+          <button class="btn ${!offline && state.showSeams?'btn-primary':''}" style="min-height:44px;font-size:12px;" ${offline?'disabled':''} onclick="state.showSeams=!state.showSeams;renderAll();">Weld Seams</button>
+          <button class="btn ${!offline && state.showEnvelope?'btn-primary':''}" style="min-height:44px;font-size:12px;" ${offline?'disabled':''} onclick="state.showEnvelope=!state.showEnvelope;renderAll();">ADR-010 Env</button>
+          <button class="btn ${!offline && state.previewGhost?'btn-warn':''}" style="min-height:44px;font-size:12px;" ${offline?'disabled':''} onclick="state.previewGhost=!state.previewGhost;renderAll();">Preview Ghost</button>
+        </div>
+        <div class="vp3d-hud-left">
+          <div class="hud-card" style="cursor:pointer;" onclick="openSubApp('tcp','Expert',true)">
+            <h4>Active TCP</h4>
+            <div style="font-weight:700;margin-bottom:3px;">${offline?'UNKNOWN':state.activeTcp}</div>
+            <div class="hud-row"><span>Z:</span><span>${offline?'—':'185.0 mm'}</span></div>
+            <div class="hud-row"><span>RY:</span><span>${offline?'—':'22.00 °'}</span></div>
+          </div>
+          <div class="hud-card" style="cursor:pointer;" onclick="openSubApp('tcp','Expert',true)">
+            <h4>Payload</h4>
+            <div style="font-weight:700;">${offline?'—':`${state.payload.mass.toFixed(2)} kg`}</div>
+            <div class="pill ${(!offline && state.payload.verified)?'pill-ok':'pill-err'}" style="margin-top:3px;">${offline?'UNKNOWN':'VERIFIED ×1.00'}</div>
+          </div>
+        </div>
+        <div class="vp3d-hud-right">
+          <div class="hud-card">
+            <h4>Active Frame: ${offline?'UNKNOWN':state.activeFrame}</h4>
+            <div class="hud-row"><span class="cx">X:</span><span>${offline?'—':state.tcpPose.x.toFixed(1)+' mm'}</span></div>
+            <div class="hud-row"><span class="cy">Y:</span><span>${offline?'—':state.tcpPose.y.toFixed(1)+' mm'}</span></div>
+            <div class="hud-row"><span class="cz">Z:</span><span>${offline?'—':state.tcpPose.z.toFixed(1)+' mm'}</span></div>
+            <div class="hud-row"><span>RX/RY/RZ:</span><span>${offline?'—':`${state.tcpPose.rx.toFixed(0)}/${state.tcpPose.ry.toFixed(0)}/${state.tcpPose.rz.toFixed(0)}°`}</span></div>
+          </div>
+          <div class="hud-card">
+            <h4>Axes (${offline?'UNKNOWN · F058':`${state.axes.length} / 11 · ADR-009`})</h4>
+            ${offline
+              ? Array.from({length: 6}, (_, i) => `<div class="hud-row" style="opacity:.55;"><span>Axis ${i+1}</span><span>—</span></div>`).join('')
+              : Array.from({length: Math.max(6, state.axes.length)}, (_, i) => {
+                  const a = state.axes[i];
+                  if (!a) return `<div class="hud-row" style="opacity:.45;"><span>${i<6?'J'+(i+1):'E'+(i-5)}</span><span>—</span></div>`;
+                  return `<div class="hud-row"><span>${a.lbl} <small style="color:${a.kind==='LIN'?'#7c3aed':'#0284c7'}">${a.kind==='LIN'?'mm':'°'}</small></span><span>${a.val.toFixed(2)+(a.kind==='LIN'?' mm':'°')}</span></div>`;
+                }).join('')}
+          </div>
+        </div>` : ''}
+
+      <svg viewBox="0 0 540 340" style="width:100%;height:100%;max-width:680px;">
+        <!-- Circular Floor Grid -->
+        <ellipse cx="270" cy="278" rx="205" ry="44" fill="#cbd5e1" fill-opacity="0.55" stroke="#64748b" stroke-width="1.5"/>
+        <ellipse cx="270" cy="278" rx="135" ry="28" fill="none" stroke="#94a3b8" stroke-dasharray="4 3"/>
+        <line x1="65" y1="278" x2="475" y2="278" stroke="#94a3b8" stroke-width="1"/>
+        <line x1="270" y1="234" x2="270" y2="322" stroke="#94a3b8" stroke-width="1"/>
+
+        ${!offline ? `
+          <!-- Linear Track Rail for 9-DOF / Gantry -->
+          ${(state.morphKey==='CELL9'||state.morphKey==='GANTRY5') ? `<rect x="130" y="268" width="280" height="16" rx="4" fill="#475569" stroke="#1e293b"/>` : ''}
+          <!-- Safety OBB Zone Overlay -->
+          ${state.showObbs ? `<g style="cursor:pointer;" onclick="openSubApp('safety','SafetyAdmin',true)">
+            <rect x="330" y="165" width="105" height="92" fill="rgba(239,68,68,0.16)" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 3"/>
+            ${!compact ? `<text x="336" y="180" font-size="10" fill="#b91c1c" font-weight="700">OBB #1 GUARD</text>` : ''}
+          </g>` : ''}
+          <!-- AllowedPoseEnvelope ADR-010 -->
+          ${state.showEnvelope ? `<rect x="348" y="195" width="76" height="46" fill="rgba(6,182,212,0.14)" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="3 2"/>` : ''}
+          <!-- Weld Seam Trail (Clickable Bidirectional Pick UP-12 · ADR-010 Guarded) -->
+          ${state.showSeams ? `<g id="weldSeamPick" style="cursor:pointer;" onclick="jumpToProgramNode('sf_weld_1','3D Pick')">
+            <line x1="358" y1="226" x2="416" y2="210" stroke="${state.weldArcOn?'#facc15':(seamHl?'#f59e0b':'#ea580c')}" stroke-width="${seamHl?6:4}" stroke-linecap="round"/>
+            <circle cx="358" cy="226" r="4" fill="#ea580c"/><circle cx="416" cy="210" r="4" fill="#ea580c"/>
+          </g>` : ''}
+          <!-- Ghost Preview Arm -->
+          ${state.previewGhost ? `<g opacity="0.42">
+            <line x1="${bx}" y1="${by}" x2="${x1+18}" y2="${y1-14}" stroke="#b45309" stroke-width="14" stroke-linecap="round"/>
+            <line x1="${x1+18}" y1="${y1-14}" x2="${x2+26}" y2="${y2-10}" stroke="#b45309" stroke-width="10" stroke-linecap="round"/>
+          </g>` : ''}
+          <!-- Live Robot Arm Links -->
+          <rect x="${bx-18}" y="${by-10}" width="36" height="22" rx="4" fill="#1e293b"/>
+          <line x1="${bx}" y1="${by}" x2="${x1}" y2="${y1}" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#475569" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="${bx}" cy="${by}" r="11" fill="#0284c7" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="${x1}" cy="${y1}" r="10" fill="#0284c7" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="${x2}" cy="${y2}" r="8" fill="#10b981" stroke="#0f172a" stroke-width="2"/>
+          <!-- TCP RGB Gizmo -->
+          <line x1="${x2}" y1="${y2}" x2="${x2+28}" y2="${y2}" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="${x2}" y1="${y2}" x2="${x2}" y2="${y2-28}" stroke="#2563eb" stroke-width="2.5"/>
+          <line x1="${x2}" y1="${y2}" x2="${x2-16}" y2="${y2+14}" stroke="#16a34a" stroke-width="2.5"/>
+          ${state.weldArcOn ? `<circle cx="${x2}" cy="${y2}" r="14" fill="rgba(250,204,21,0.55)" stroke="#f97316" stroke-width="2"/>` : ''}
+        ` : ''}
+      </svg>
+
+      <div class="vp3d-offline-cover ${offline?'show':''}">
+        <div style="font-size:28px;">⛔</div>
+        <div style="font-size:18px;font-weight:800;">3D VIEWPORT CLEARED (F058 FAIL-CLOSED)</div>
+        <div style="font-size:12px;color:#cbd5e1;">Connection is ${state.conn}. Robot meshes &amp; overlays removed to prevent stale visual illusion.</div>
+      </div>
+    </div>`;
+}
+
+function renderOperatorScreen() {
+  const a = state.autonomy;
+  const offline = state.conn !== 'FRESH';
+  const canRun = !offline && isSafeReady() && (state.mode === 'AUTO' || state.mode === 'AUT_EXT') && !a.contextDrift && !a.beadRejectLatched;
+  return `
+    <div class="sub-hdr">
+      <div class="sub-title">👤 Operator Screen — ADR-010 Two-Tier Bounded Autonomy (M8-01)</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" style="min-height:44px;font-size:12px;" onclick="state.autonomy.contextDrift=!state.autonomy.contextDrift;state.autonomy.gates[0]=state.autonomy.contextDrift?'FAIL':'PASS';renderAll();">Sim Context Drift (G1)</button>
+        <span class="pill pill-blue mono">Frozen in Studio · Read-Only</span>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;gap:12px;padding:12px;overflow:hidden;">
+      <div style="flex:1.15;display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+        ${a.beadRejectLatched ? `
+          <div class="card" style="background:var(--err-soft);border:2px solid var(--err);display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <b style="color:var(--err);">⛔ BEAD_REJECT_LATCHED — AUTONOMOUS CYCLES BLOCKED</b>
+              <div style="font-size:11px;color:#7f1d1d;">Reason: ${a.beadRejectReason} · Rework budget exhausted (&le; 1).</div>
+            </div>
+            <button class="btn btn-danger" onclick="openBeadRecovery()">Recover (T1 Expert)</button>
+          </div>` : ''}
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><b>ApprovedSkillTemplate:</b> <span class="mono">${offline?'—':a.templateId}</span></div>
+            <span class="pill ${offline||a.contextDrift?'pill-err':'pill-ok'}">${offline?'UNKNOWN (F058)':(a.contextDrift?'INVALIDATED_DRIFT (G1)':'APPROVED_FROZEN')}</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:4px;">SHA-256: ${offline?'—':a.sha} · Passes: ${offline?'—':`${a.passes} / ${a.totalCycles}`}</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:11px;">
+            <div class="card" style="padding:6px;background:#f8fafc;">TCP Pin: <b>${offline?'—':`${state.activeTcp} @r3`}</b></div>
+            <div class="card" style="padding:6px;background:#f8fafc;">Base Pin: <b>${offline?'—':`${state.activeFrame} @r2`}</b></div>
+            <div class="card" style="padding:6px;background:#f8fafc;">Zones Pin: <b>${offline?'—':`Rev ${state.zoneRevision} ${a.contextDrift?'≠ r3!':'✓'}`}</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-weight:700;font-size:12px;margin-bottom:8px;">Run-Time 8-Gate Bounded Autonomy Status (G1 .. G8)</div>
+          <div class="gates-strip">
+            ${a.gates.map((g,i) => `<div class="gate-cell ${offline?'':(g==='PASS'?'pass':'fail')}">G${i+1}<br><span style="font-size:9px;">${offline?'—':g}</span></div>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-weight:700;font-size:12px;margin-bottom:6px;">Measured Pose Delta vs AllowedPoseEnvelope (G2)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">
+            ${[['dX',a.delta.dx,a.env.dx,'mm'],['dY',a.delta.dy,a.env.dy,'mm'],['dZ',a.delta.dz,a.env.dz,'mm'],['dRoll',a.delta.dr,a.env.dr,'°'],['dPitch',a.delta.dp,a.env.dp,'°'],['dYaw',a.delta.dw,a.env.dw,'°']].map(([k,v,m,u]) => {
+              const pct = Math.min(100, Math.abs(v)/m*100);
+              return `<div><div class="hud-row"><span>${k}</span><span>${offline?'—':`${v>=0?'+':''}${v}${u} / ±${m}${u}`}</span></div><div class="limit-track"><div class="limit-fill" style="width:${offline?0:pct}%;background:${pct>90?'var(--err)':'var(--ok)'};"></div></div></div>`;
+            }).join('')}
+          </div>
+        </div>
+        <button class="btn btn-primary" style="height:58px;font-size:15px;" ${canRun?'':'disabled'} onclick="runAutonomousCycle()">
+          ▶ RUN APPROVED SKILL AUTONOMOUS (${state.mode === 'AUTO' || state.mode === 'AUT_EXT' ? state.mode : 'Switch to AUTO/AUT_EXT'})
+        </button>
+      </div>
+      <div class="card" style="flex:.85;padding:0;overflow:hidden;display:flex;flex-direction:column;">
+        ${render3DView(true)}
+      </div>
+    </div>`;
+}
+function runAutonomousCycle() {
+  state.autonomy.passes++; state.autonomy.totalCycles++;
+  state.autonomy.delta.dx = +((Math.random()*12 - 6)).toFixed(1);
+  state.autonomy.delta.dy = +((Math.random()*10 - 5)).toFixed(1);
+  addLog('STATUS','USER','BOUNDED_AUTONOMY','AUTONOMOUS_PASS',`RUN_APPROVED_SKILL_AUTONOMOUS PASS (G1..G8 OK, dX=${state.autonomy.delta.dx}mm, audit=29.8us)`,true);
+  showToast('Autonomous Cycle PASS: G1..G8 CLEAR, audit logged < 1 ms!', 'ok');
+  renderAll();
+}
+
+// ======================== RENDERING: MULTITASK SIDEBAR ========================
+function renderSidebar() {
+  ['mode','move','struct','log','diag'].forEach(k => {
+    const b = document.getElementById('sb-' + k);
+    if (b) b.classList.toggle('active', state.sidebar === k);
+  });
+  const dr = document.getElementById('multitaskDrawer');
+  if (!state.sidebar) { dr.classList.remove('open'); dr.innerHTML = ''; return; }
+  dr.classList.add('open');
+
+  if (state.sidebar === 'mode') {
+    const offline = state.conn !== 'FRESH';
+    dr.innerHTML = `
+      <div class="drawer-hdr"><span>✋ Mode &amp; Role Auth (M1-08 · UP-03)</span><button class="btn btn-close" onclick="toggleSidebar('mode')">✕</button></div>
+      <div class="drawer-body">
+        ${offline ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Mode &amp; Role RPCs disabled — Reconnect via ☰ Menu</div>` : ''}
+        <div class="card ${offline?'offline-muted':''}" style="display:flex;flex-direction:column;gap:8px;">
+          <b>Operating Mode</b>
+          <button class="btn ${!offline && state.mode==='MANUAL_T1'?'btn-primary':''}" ${offline?'disabled':''} onclick="simState('T1_READY')">Manual T1 (≤ 250 mm/s)</button>
+          <button class="btn" disabled title="B24-DEBT-01: SET_OPERATION_MODE('MANUAL_T2') returns UNSUPPORTED_MODE">Manual T2 — LOCKED (GAP-01)</button>
+          <button class="btn ${!offline && state.mode==='AUTO'?'btn-primary':''}" ${offline?'disabled':''} onclick="simState('AUTO_READY')">Automatic (AUTO — ADR-010)</button>
+          <button class="btn ${!offline && state.mode==='AUT_EXT'?'btn-primary':''}" ${offline?'disabled':''} onclick="simState('EXT_READY')">External PLC (AUT_EXT · CONFIGURE_AUT_EXT_CELL)</button>
+          <div style="font-size:11px;color:var(--text-muted);">* B24-DEBT-01: <code>SET_OPERATION_MODE</code> chỉ hỗ trợ <code>MANUAL_T1</code> / <code>AUTO</code>; <code>AUT_EXT</code> bật qua <code>CONFIGURE_AUT_EXT_CELL</code> trong <code>AUTO</code>.</div>
+        </div>
+        <div class="card ${offline?'offline-muted':''}" style="display:flex;flex-direction:column;gap:8px;">
+          <b>User Role (AUTH_SWITCH_USER_ROLE)</b>
+          ${['Operator','Expert','SafetyAdmin'].map(r => `<button class="btn ${!offline && state.role===r?'btn-primary':''}" ${offline?'disabled':''} onclick="setRole('${r}')">${r}</button>`).join('')}
+          <div style="font-size:11px;color:var(--text-muted);">* Passcode xác thực bởi daemon; cấm hardcode trong UI.</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (state.sidebar === 'move') {
+    const offline = state.conn !== 'FRESH';
+    const jogDisabled = isMotionLocked() || state.mode !== 'MANUAL_T1' || !state.deadmanHeld;
+    const offlineBanner = offline ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Telemetry cleared &amp; Jog disabled</div>` : '';
+    let tabContent = '';
+    if (state.moveSubTab === 'move') {
+      tabContent = `
+        ${offlineBanner}
+        <div style="display:flex;gap:6px;">
+          <div class="card ${offline?'offline-muted':''}" style="flex:1;padding:6px 8px;font-size:11px;">Frame: <b>${offline?'—':'Base (JOG_CARTESIAN)'}</b></div>
+          <div class="card ${offline?'offline-muted':''}" style="flex:1;padding:6px 8px;font-size:11px;">TCP: <b>${offline?'—':state.activeTcp}</b></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn ${!offline?'btn-primary':''}" style="flex:1;min-height:44px;" ${offline?'disabled':''} onclick="state.moveOrient='translate';renderSidebar();">Translate (XYZ)</button>
+          <button id="btnRotateJogLocked" class="btn" style="flex:1;min-height:44px;font-size:11px;" disabled title="DEFER GAP-16: JOG_CARTESIAN hiện chỉ nhận tịnh tiến Base-frame (dx_mm, dy_mm, dz_mm)">Rotate (GAP-16)</button>
+          <button class="btn" style="min-height:44px;min-width:74px;" ${offline?'disabled':''} onclick="state.moveStyle=state.moveStyle==='stepper'?'arrows':'stepper';renderSidebar();">${state.moveStyle==='stepper'?'↔ Arrows':'↔ +/-'}</button>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center;font-size:11px;">
+          <span style="${offline?'color:var(--text-muted);opacity:.6;':''}">Step:</span>
+          ${['Cont','Fine','Med','Coarse'].map(inc => `<button class="btn ${!offline && state.moveIncrement===inc?'btn-primary':''}" style="min-height:44px;padding:0 6px;font-size:11px;flex:1;" ${offline?'disabled':''} onclick="state.moveIncrement='${inc}';renderSidebar();">${inc}</button>`).join('')}
+        </div>
+        ${state.moveStyle === 'stepper' ? ['x','y','z'].map(ax => {
+          const lbl = ax.toUpperCase();
+          const val = offline ? '—' : (state.tcpPose[ax].toFixed(1) + ' mm');
+          return `<div class="jog-row ${offline?'offline-muted':''}">
+            <span class="c${ax}" style="width:26px;font-size:14px;">${lbl}</span>
+            <button class="jog-circle" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('${ax}',-1)">−</button>
+            <span class="mono" style="flex:1;text-align:center;font-weight:700;">${val}</span>
+            <button class="jog-circle" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('${ax}',1)">+</button>
+          </div>`;
+        }).join('') : `
+          <div class="ps5-arrows">
+            <button class="arrow-btn" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('z',1)">+Z ▲</button>
+            <button class="arrow-btn" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('x',1)">+X ↗</button>
+            <button class="arrow-btn" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('z',-1)">−Z ▼</button>
+            <button class="arrow-btn" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('y',-1)">−Y ◀</button>
+            <button class="arrow-btn" style="background:#fff;color:#475569;border-color:var(--border);" disabled>TCP</button>
+            <button class="arrow-btn" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('y',1)">+Y ▶</button>
+            <div></div>
+            <button class="arrow-btn" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogCartesian('x',-1)">−X ↙</button>
+            <div></div>
+          </div>`}
+        <div style="font-size:10px;color:var(--text-muted);">* Non-Base Frame &amp; Rotate RX/RY/RZ deferred to <code>GAP-16</code> (0 stub).</div>`;
+    } else if (state.moveSubTab === 'joints') {
+      const m = MORPHOLOGIES[state.morphKey];
+      const filtered = state.axes.map((a,i)=>({...a,idx:i})).filter(a => state.mechUnit==='ALL' || (state.mechUnit==='ARM' ? a.idx < m.armDof : a.idx >= m.armDof));
+      tabContent = `
+        ${offlineBanner}
+        <div style="display:flex;gap:6px;">
+          ${['ALL','ARM','EXT'].map(u => `<button class="btn ${!offline && state.mechUnit===u?'btn-primary':''}" style="flex:1;min-height:44px;font-size:11px;" ${offline?'disabled':''} onclick="state.mechUnit='${u}';renderSidebar();">${u==='ALL'?`All (${offline?'—':state.axes.length})`:u==='ARM'?`Arm (${offline?'—':m.armDof})`:`Ext (${offline?'—':m.extDof})`}</button>`).join('')}
+        </div>
+        ${filtered.map(a => {
+          const pct = Math.max(0, Math.min(100, (a.val - a.min) / (a.max - a.min) * 100));
+          const near = pct < 5 || pct > 95;
+          return `<div class="jog-row ${offline?'offline-muted':''}">
+            <div style="width:62px;">
+              <div style="font-weight:800;font-size:13px;">${a.lbl}</div>
+              <span class="pill ${a.kind==='LIN'?'pill-purple':'pill-blue'}" style="font-size:9px;padding:1px 5px;">${a.kind==='LIN'?'LIN mm':'REV °'}</span>
+            </div>
+            <button class="jog-circle" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogJoint(${a.idx},-1)">−</button>
+            <div style="flex:1;text-align:center;">
+              <div class="mono" style="font-weight:700;font-size:13px;">${offline?'—':`${a.val.toFixed(2)} ${a.kind==='LIN'?'mm':'deg'}`}</div>
+              <div class="limit-track"><div class="limit-fill" style="width:${offline?0:pct}%;background:${near?'var(--err)':'var(--primary)'};"></div></div>
+            </div>
+            <button class="jog-circle" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogJoint(${a.idx},1)">+</button>
+          </div>`;
+        }).join('')}`;
+    } else if (state.moveSubTab === 'tcp') {
+      const deltaNorm = Math.hypot(state.tcpDelta.dx, state.tcpDelta.dy, state.tcpDelta.dz);
+      tabContent = `
+        ${offlineBanner}
+        <div class="card ${offline?'offline-muted':''}" style="padding:8px 10px;">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">LIVE TCP POSE (READ-ONLY · M5-04)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;">
+            <div class="hud-row"><span class="cx">X:</span><b>${offline?'—':state.tcpPose.x.toFixed(1)+' mm'}</b></div>
+            <div class="hud-row"><span>RX:</span><b>${offline?'—':state.tcpPose.rx.toFixed(1)+' °'}</b></div>
+            <div class="hud-row"><span class="cy">Y:</span><b>${offline?'—':state.tcpPose.y.toFixed(1)+' mm'}</b></div>
+            <div class="hud-row"><span>RY:</span><b>${offline?'—':state.tcpPose.ry.toFixed(1)+' °'}</b></div>
+            <div class="hud-row"><span class="cz">Z:</span><b>${offline?'—':state.tcpPose.z.toFixed(1)+' mm'}</b></div>
+            <div class="hud-row"><span>RZ:</span><b>${offline?'—':state.tcpPose.rz.toFixed(1)+' °'}</b></div>
+          </div>
+        </div>
+        <div class="card ${offline?'offline-muted':''}" style="padding:8px 10px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+            <b>Relative Translation Step (JOG_CARTESIAN)</b>
+            <span class="mono ${deltaNorm>100?'pill pill-err':'pill pill-blue'}">||Δ||=${deltaNorm.toFixed(1)}/100 mm</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+            ${[['dX','dx'],['dY','dy'],['dZ','dz']].map(([lbl,k]) =>
+              `<button class="btn" style="padding:0 6px;font-size:12px;" ${offline?'disabled':''} onclick="openKeypad('Relative ${lbl} (mm)',${state.tcpDelta[k]},-100,100,'mm',v=>{state.tcpDelta['${k}']=v;renderSidebar();})"><span>${lbl}:</span><b class="mono">${state.tcpDelta[k]}</b></button>`
+            ).join('')}
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" style="min-width:86px;" ${offline?'disabled':''} onclick="state.tcpDelta={dx:0,dy:0,dz:0};renderSidebar();">Reset Δ</button>
+            <button id="btnTcpDeltaMove" class="btn btn-warn" style="flex:1;" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="executeTcpDeltaMove()">HOLD STEP MOVE</button>
+          </div>
+          <div style="font-size:10px;color:var(--text-muted);">* Absolute 6D "Move Here" &amp; Client IK Preview: <code>DEFER (GAP-16)</code>.</div>
+        </div>`;
+    } else {
+      const hasExt = MORPHOLOGIES[state.morphKey].extDof > 0;
+      tabContent = offline ? offlineBanner : (hasExt ? `
+        <div class="card"><b>Positioner &amp; Coordinated RTCP (M5-05)</b>
+          <div class="mono" style="font-size:11px;margin-top:6px;">Calib: VERIFIED · Locked TCP Err: 0.04 mm</div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn btn-primary" style="flex:1;" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogJoint(7,1)">RTCP Tilt +</button>
+            <button class="btn btn-primary" style="flex:1;" data-jog-btn="1" ${jogDisabled?'disabled':''} onclick="doJogJoint(8,1)">RTCP Rot +</button>
+          </div>
+        </div>` : `<div class="card">No external axes configured on <b>${state.morphKey}</b>. Switch Morphology to <b>9-DOF Cell</b> in top bar to test Positioner/RTCP jog.</div>`);
+    }
+
+    dr.innerHTML = `
+      <div class="drawer-hdr"><span>✥ Move / Jog (${offline?'LOCKED — F058':`${state.axes.length} DOF · UP-02/04`})</span><button class="btn btn-close" onclick="toggleSidebar('move')">✕</button></div>
+      <div class="tab-bar">
+        ${[['move','Move'],['joints','Joints'],['tcp','TCP'],['pos','Pos/RTCP']].map(([k,l])=>`<button class="tab-btn ${state.moveSubTab===k?'active':''}" onclick="state.moveSubTab='${k}';renderSidebar();">${l}</button>`).join('')}
+      </div>
+      <div class="drawer-body">${tabContent}</div>
+      <div class="deadman-bar">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="deadmanHoldBtn" class="deadman-btn ${state.deadmanHeld?'held':''}" ${isMotionLocked()||state.mode!=='MANUAL_T1'?'disabled':''}
+            onpointerdown="pressDeadman(event)"
+            onpointermove="checkDeadmanPointerBounds(event)"
+            onpointerup="if(!state.deadmanLockHelper){releaseDeadman('pointer_released');syncDeadmanDom();}"
+            onpointercancel="if(!state.deadmanLockHelper){releaseDeadman('pointer_canceled');syncDeadmanDom();}"
+            onlostpointercapture="if(state.deadmanHeld && !state.deadmanLockHelper){releaseDeadman('pointer_capture_lost');syncDeadmanDom();}"
+            style="flex:1;">
+            ${state.deadmanHeld ? `✓ DEADMAN HELD · 100ms HB (#${state.keepaliveCount})` : `HOLD DEADMAN (T1) · Stops: ${state.jogStopCount}`}
+          </button>
+          <button class="btn" style="height:52px;min-width:60px;font-size:11px;padding:0 8px;" title="Desktop Mouse Helper: Latches hold for single-pointer review; still releases on Blur/Mode change!"
+            ${isMotionLocked()||state.mode!=='MANUAL_T1'?'disabled':''} onclick="toggleDeadmanMouseHelper()">${state.deadmanLockHelper?'Release':'Mouse<br>Hold'}</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (state.sidebar === 'struct') {
+    dr.innerHTML = `
+      <div class="drawer-hdr"><span>☰ Program Structure (M3-01)</span><button class="btn btn-close" onclick="toggleSidebar('struct')">✕</button></div>
+      <div class="drawer-body">
+        <div class="card" style="background:var(--primary-soft);border-color:var(--primary);"><b>Main Program</b><div class="mono" style="font-size:11px;">nodes: ${state.tree.length} · schema: skill-flow/1.0</div></div>
+        <div class="card"><b>ISR Subroutines</b><div class="mono" style="font-size:11px;color:var(--text-muted);">isr_arc_fault (BRAKE + RESUME)</div></div>
+        <div class="card" style="font-size:11px;color:var(--text-muted);">* Before Start / URScript Modules / Logic Program deferred (<code>GAP-09</code>) — 0 stub buttons.</div>
+      </div>`;
+    return;
+  }
+
+  if (state.sidebar === 'log') {
+    dr.innerHTML = `
+      <div class="drawer-hdr"><span>📋 Logbook 6×3 (M7-04 · UP-08)</span><button class="btn btn-close" onclick="toggleSidebar('log')">✕</button></div>
+      <div class="drawer-body">
+        ${renderLogFilterControlsHtml('renderSidebar()')}
+        ${renderLogListHtml()}
+      </div>`;
+    return;
+  }
+
+  if (state.sidebar === 'diag') {
+    const offline = state.conn !== 'FRESH';
+    dr.innerHTML = `
+      <div class="drawer-hdr"><span>⚙ Runtime Diagnostics (M7-05)</span><button class="btn btn-close" onclick="toggleSidebar('diag')">✕</button></div>
+      <div class="drawer-body">
+        ${offline ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Runtime diagnostics cleared</div>` : ''}
+        <div class="card ${offline?'offline-muted':''}"><b>RT Qualification</b>
+          <div class="pill ${offline?'pill-err':'pill-warn'} mono" style="margin-top:6px;">${offline?'RT: UNKNOWN (F058)':'RT: SIM-WIN [PENDING_LINUX_HW]'}</div>
+          <div class="mono" style="font-size:11px;margin-top:6px;">${offline?'p50: — · p99: —':'p50: 8.6 µs · p99: 11.4 µs (&lt; 50 µs)'}</div>
+        </div>
+        <div class="card ${offline?'offline-muted':''}"><b>Caller Stack (GET_CALLER_STACK)</b>
+          <div class="mono" style="font-size:11px;margin-top:4px;">${offline?'— (Connection '+state.conn+')':`#0 COBOT_MAIN · PC=4 · ${state.activeNodeId||'IDLE'}`}</div>
+        </div>
+        <div class="card ${offline?'offline-muted':''}"><b>Interrupt Table (GET_INTERRUPT_TABLE)</b>
+          <div class="mono" style="font-size:11px;margin-top:4px;">${offline?'— (Connection '+state.conn+')':'Prio 1 · DI#12 ↑ · ARMED · isr_arc_fault'}</div>
+        </div>
+      </div>`;
+  }
+}
+
+function renderLogFilterControlsHtml(rerenderCall) {
+  const activeTypeCount = LOG_TYPES.filter(t => state.logFilterType[t]).length;
+  const activeClassCount = LOG_CLASSES.filter(c => state.logFilterClass[c]).length;
+  return `
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;gap:6px;">
+        ${LOG_CLASSES.map(c => `<button class="btn ${state.logFilterClass[c]?'btn-primary':''}" style="flex:1;min-height:44px;font-size:11px;padding:0 6px;" title="LogbookUserClass: ${c}" onclick="state.logFilterClass['${c}']=!state.logFilterClass['${c}'];${rerenderCall};">${c}</button>`).join('')}
+      </div>
+      <div class="origin-chip-grid">
+        ${LOG_TYPES.map(t => {
+          const vis = logTypeVisual(t);
+          return `<button class="origin-chip ${state.logFilterType[t]?'on':''}" title="LogbookMessageType: ${t}" style="display:inline-flex;align-items:center;justify-content:center;gap:4px;" onclick="state.logFilterType['${t}']=!state.logFilterType['${t}'];${rerenderCall};"><span class="geo-ico ${vis.cls}" style="width:14px;height:14px;font-size:8px;">${vis.sym}</span>${LOG_TYPE_SHORT[t]}</button>`;
+        }).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;gap:6px;">
+        <span style="color:var(--ok);font-weight:700;">🛡️ SafetyProtected immutable (0 Clear All)</span>
+        <span class="mono" style="color:var(--text-muted);">${activeTypeCount}/6 Types × ${activeClassCount}/3 Classes · ${computeLogMaskHex()}</span>
+      </div>
+    </div>`;
+}
+
+function renderLogListHtml() {
+  const list = state.logs.filter(l => state.logFilterType[l.msgType] && state.logFilterClass[l.userClass]);
+  if (!list.length) {
+    return `<div class="card" style="text-align:center;color:var(--text-muted);display:flex;flex-direction:column;gap:8px;align-items:center;">
+      <span>Không có bản ghi khớp bộ lọc 6×3 (${computeLogMaskHex()}).</span>
+      <button class="btn btn-primary" style="min-height:44px;font-size:12px;" onclick="resetLogFilter()">Reset 6×3 Filter</button>
+    </div>`;
+  }
+  return list.map(l => {
+    const vis = logTypeVisual(l.msgType);
+    return `<div class="card ${l.nodeId?'log-jump-card':''}" style="padding:8px;margin-bottom:6px;cursor:${l.nodeId?'pointer':'default'};" onclick="${l.nodeId?`jumpToProgramNode('${l.nodeId}','Logbook')`:''}">
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;flex-wrap:wrap;">
+        <span class="geo-ico ${vis.cls}" title="${l.msgType}">${vis.sym}</span>
+        <span class="mono">#${l.seq} ${l.ts}</span>
+        <span class="pill pill-blue" style="font-size:9px;">${l.module}</span>
+        <span class="pill pill-purple" style="font-size:9px;">${l.userClass}</span>
+        ${l.protected ? `<span class="pill pill-ok" style="font-size:9px;margin-left:auto;">🛡️ PROTECTED</span>` : ''}
+      </div>
+      <div style="font-size:12px;margin-top:4px;"><b>${l.code}</b> <span class="mono" style="font-size:10px;color:var(--text-muted);">[${l.msgType}]</span>: ${l.msg}</div>
+    </div>`;
+  }).join('');
+}
+
+// ======================== MODALS & SUB-ACTIONS ========================
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (id === 'sysMgrModal') renderSysMgrModal(el);
+  if (id === 'safetyOverviewModal') renderSafetyOverviewModal(el);
+  if (id === 'robotStateModal') renderRobotStateModal(el);
+  if (id === 'hamburgerModal') renderHamburgerModal(el);
+  el.classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openToolbox() {
+  const el = document.getElementById('toolboxModal');
+  const items = [
+    ['MoveJ','Move','#16a34a'],['MoveL','Move','#0284c7'],['MoveJRel','Move','#16a34a'],['MoveLRel','Move','#0284c7'],
+    ['Circular','Move','#0284c7'],['SLIN','Move','#0284c7'],['WaitSec','Logic','#475569'],['WaitInput','Logic','#475569'],
+    ['SetOut','Logic','#475569'],['IfCondition','Logic','#2563eb'],['WhileBounded','Logic','#2563eb'],
+    ['ArcStart','Welding','#ea580c'],['ArcSwitch','Welding','#ea580c'],['ArcEnd','Welding','#ea580c'],['WeaveSet','Welding','#ea580c'],
+    ['GripperAction','Tending','#7c3aed'],['LocatePart6D','Vision 6D','#0891b2'],
+  ];
+  el.innerHTML = `<div class="modal-box" style="width:720px;">
+    <div class="drawer-hdr"><span>➕ Commands Toolbox (skill-flow/1.0 · 17 Blocks · 0 Stubs)</span><button class="btn btn-close" onclick="closeModal('toolboxModal')">✕</button></div>
+    <div style="padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;overflow-y:auto;">
+      ${items.map(([k,cat,col]) => `<button class="btn" style="flex-direction:column;height:68px;border-top:4px solid ${col};" onclick="insertNodeKind('${k}')"><b>${k}</b><span style="font-size:10px;color:var(--text-muted);">${cat}</span></button>`).join('')}
+    </div>
+    <div style="padding:0 14px 12px;font-size:11px;color:var(--text-muted);">* Excluded/Deferred: Force Mode (GAP-03), Smart Skills (GAP-07), Switch/Case (GAP-08), Comment/URScript/Thread/Timer (GAP-09), Orient/6D Move Here (GAP-16).</div>
+  </div>`;
+  el.classList.add('open');
+}
+
+function renderSysMgrModal(el) {
+  const offline = state.conn !== 'FRESH';
+  el.innerHTML = `<div class="modal-box" style="width:780px;height:520px;">
+    <div class="drawer-hdr"><span>📁 System Manager (M2-02 Programs &amp; M2-03 TechPacks)</span><button class="btn btn-close" onclick="closeModal('sysMgrModal')">✕</button></div>
+    ${offline ? `<div style="padding:8px 12px 0;"><div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Program Catalog CRUD disabled while offline</div></div>` : ''}
+    <div style="flex:1;display:flex;overflow:hidden;">
+      <div style="flex:1;padding:12px;border-right:1px solid var(--border);overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b>Programs Catalog (CAS Rev)</b>
+          <button class="btn btn-primary" style="min-height:44px;" ${offline||!canEditProgram()?'disabled':''} onclick="createProgram()">+ Create New</button>
+        </div>
+        ${state.programs.map(p => `<div class="sf-row ${p.active?'selected':''} ${offline?'offline-muted':''}" style="margin-bottom:6px;" onclick="${offline?'':`selectProgram('${p.id}')`}">
+          <div class="sf-main"><div class="sf-title">${p.id} ${p.active?'<span class="pill pill-ok">Active</span>':''} ${p.archived?'<span class="pill pill-warn">Archived</span>':''}</div>
+          <div class="sf-params">${p.name} · Rev ${p.rev} · SHA ${p.sha}</div></div>
+          <button class="btn" style="min-width:44px;min-height:44px;padding:0 8px;color:var(--err);border-color:#fca5a5;" ${offline||!canEditProgram()?'disabled':''} title="Delete Program (Blocks active/running)" onclick="event.stopPropagation();deleteProgram('${p.id}')">🗑</button>
+        </div>`).join('')}
+      </div>
+      <div style="flex:1;padding:12px;overflow-y:auto;">
+        <b>Loaded ITechPacks (URCaps — M2-03)</b>
+        ${state.techPacks.map(tp => `<div class="card" style="margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;"><b>${tp.name}</b><span class="pill ${offline?'pill-err':'pill-ok'}">${offline?'UNVERIFIED':`v${tp.ver} · OK`}</span></div>
+          <div class="mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;">${tp.id} · Caps: ${tp.caps.join(', ')}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+function selectProgram(id) {
+  state.programs.forEach(p => p.active = p.id === id);
+  closeModal('sysMgrModal');
+  showToast(`PROGRAM_SOURCE_GET -> Loaded ${id}`, 'ok');
+  renderAll();
+}
+function createProgram() {
+  const id = 'prog_' + Math.floor(Math.random()*900+100);
+  state.programs.unshift({ id, name: 'New SkillFlow Program', rev: 1, sha: 'e3b0c44298fc', active: false, archived: false });
+  renderSysMgrModal(document.getElementById('sysMgrModal'));
+}
+function deleteProgram(id) {
+  const p = state.programs.find(x => x.id === id);
+  if (!p) return;
+  if (p.active || state.running) {
+    showToast('cannot_delete_running_program: Không thể xóa chương trình đang kích hoạt/đang chạy (M2-02)!', 'err');
+    return;
+  }
+  state.programs = state.programs.filter(x => x.id !== id);
+  showToast(`PROGRAM_DELETE(${id}) completed.`, 'ok');
+  renderSysMgrModal(document.getElementById('sysMgrModal'));
+}
+
+function renderSafetyOverviewModal(el) {
+  const offline = state.conn !== 'FRESH';
+  el.innerHTML = `<div class="modal-box" style="width:580px;">
+    <div class="drawer-hdr"><span>🛡️ Safety Overview (Checksum: ${offline?'---- / ----':`7d c${state.zoneRevision} / b3 49`})</span><button class="btn btn-close" onclick="closeModal('safetyOverviewModal')">✕</button></div>
+    <div style="padding:14px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
+      ${offline ? `<div class="offline-lock-banner">⛔ F058 LOCKED (${state.conn}): Safety config status UNKNOWN</div>` : ''}
+      <div class="hud-row"><span>T1 Manual Cap:</span><b>≤ 250 mm/s (Scale ≤ 0.10)</b></div>
+      <div class="hud-row"><span>Seam Corrector Clamp (ADR-009):</span><b>0.35 rad (REV) / 10.0 mm (LIN)</b></div>
+      <div class="hud-row"><span>Active 3D OBB Zones:</span><b>${offline?'— / 8 (UNKNOWN)':`${state.safetyZones.length} / 8 (Rev ${state.zoneRevision})`}</b></div>
+      <div class="hud-row"><span>SafetyShield Bypass Allowed:</span><b style="color:var(--err);">FORBIDDEN (ADR-004)</b></div>
+    </div>
+  </div>`;
+}
+function renderRobotStateModal(el) {
+  const offline = state.conn !== 'FRESH';
+  el.innerHTML = `<div class="modal-box" style="width:440px;">
+    <div class="drawer-hdr"><span>⚡ Robot State, Homing &amp; CiA-402 (M1-05)</span><button class="btn btn-close" onclick="closeModal('robotStateModal')">✕</button></div>
+    <div style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <div class="hud-row"><span>Connection Freshness:</span><b>${state.conn}</b></div>
+      <div class="hud-row"><span>Drive Backend:</span><b>${offline?'UNKNOWN':(state.backend==='HW'?'CiA-402 OP_ENABLED (0x0037)':'SIMULATION')}</b></div>
+      <div class="hud-row"><span>Active Payload:</span><b>${offline?'—':`${state.payload.mass} kg (Verified)`}</b></div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="btn btn-primary" style="flex:1;" ${isMotionLocked()||state.mode!=='MANUAL_T1'?'disabled':''} onclick="showToast('START_HOMING dispatched','ok');closeModal('robotStateModal');">Start Homing</button>
+        <button class="btn btn-danger" style="flex:1;" onclick="showToast('STOP_HOMING dispatched','err');closeModal('robotStateModal');">Stop Homing</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderHamburgerModal(el) {
+  el.innerHTML = `<div class="modal-box" style="width:420px;">
+    <div class="drawer-hdr"><span>☰ System Menu (M2-06)</span><button class="btn btn-close" onclick="closeModal('hamburgerModal')">✕</button></div>
+    <div style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+      <div class="hud-row"><span>HMI SDK Version:</span><b>v0.1.0 (ipc/1.1)</b></div>
+      <div class="hud-row"><span>Display Units (Locked F059):</span><b>deg (REV) / mm (LIN)</b></div>
+      <div class="hud-row"><span>Daemon REP / PUB:</span><span class="mono">tcp://127.0.0.1:5555/56</span></div>
+      <button class="btn btn-primary" onclick="simState('T1_READY');closeModal('hamburgerModal');showToast('HELLO ipc/1.1 Reconnected!','ok');">🔄 Reconnect Daemon</button>
+      <button class="btn btn-danger" onclick="simState('DISCONNECTED');closeModal('hamburgerModal');">🔌 Safe Disconnect (Drain JOG_STOP)</button>
+    </div>
+  </div>`;
+}
+function openBeadRecovery() {
+  const el = document.getElementById('beadRecoveryModal');
+  const connOk = state.conn === 'FRESH', modeOk = state.mode === 'MANUAL_T1', roleOk = roleLevel(state.role) >= 1;
+  el.innerHTML = `<div class="modal-box" style="width:480px;">
+    <div class="drawer-hdr" style="background:var(--err-soft);color:var(--err);"><span>⚠️ 2-Step Bead Reject Recovery (M8-02 · ADR-010)</span><button class="btn btn-close" onclick="closeModal('beadRecoveryModal')">✕</button></div>
+    <div style="padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13px;">
+      <div>Reason: <b class="mono">${state.autonomy.beadRejectReason}</b></div>
+      <div id="beadPreConn" class="pill ${connOk?'pill-ok':'pill-err'}">Precondition 0: Connection == FRESH (${state.conn})</div>
+      <div id="beadPreMode" class="pill ${modeOk?'pill-ok':'pill-err'}">Precondition 1: Mode == MANUAL_T1 (${state.mode})</div>
+      <div id="beadPreRole" class="pill ${roleOk?'pill-ok':'pill-err'}">Precondition 2: Role &ge; Expert (${state.role})</div>
+      <label style="display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+        <input id="chkBead1" type="checkbox" style="width:20px;height:20px;" onchange="updateBeadBtn()"> <span>Đã kiểm tra trực quan mối hàn lỗi trên phôi</span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+        <input id="chkBead2" type="checkbox" style="width:20px;height:20px;" onchange="updateBeadBtn()"> <span>Xác nhận đặt lại chốt khóa lỗi để tiếp tục</span>
+      </label>
+      <button id="btnConfirmBeadReset" class="btn btn-danger" disabled onclick="confirmBeadRecovery()">ACK_AUTONOMY_BEAD_REJECT</button>
+    </div>
+  </div>`;
+  el.classList.add('open');
+}
+function updateBeadBtn() {
+  const connOk = state.conn === 'FRESH', modeOk = state.mode === 'MANUAL_T1', roleOk = roleLevel(state.role) >= 1;
+  const p0 = document.getElementById('beadPreConn');
+  if (p0) { p0.className = `pill ${connOk?'pill-ok':'pill-err'}`; p0.textContent = `Precondition 0: Connection == FRESH (${state.conn})`; }
+  const p1 = document.getElementById('beadPreMode');
+  if (p1) { p1.className = `pill ${modeOk?'pill-ok':'pill-err'}`; p1.textContent = `Precondition 1: Mode == MANUAL_T1 (${state.mode})`; }
+  const p2 = document.getElementById('beadPreRole');
+  if (p2) { p2.className = `pill ${roleOk?'pill-ok':'pill-err'}`; p2.textContent = `Precondition 2: Role >= Expert (${state.role})`; }
+  const ok = connOk && modeOk && roleOk &&
+    document.getElementById('chkBead1')?.checked && document.getElementById('chkBead2')?.checked;
+  const b = document.getElementById('btnConfirmBeadReset');
+  if (b) b.disabled = !ok;
+}
+function confirmBeadRecovery() {
+  if (state.conn !== 'FRESH' || state.mode !== 'MANUAL_T1' || roleLevel(state.role) < 1) {
+    showToast('TOCTOU Guard: Yêu cầu ConnectedFresh + MANUAL_T1 + Expert!', 'err');
+    return;
+  }
+  state.autonomy.beadRejectLatched = false;
+  state.autonomy.gates[5] = 'PASS';
+  addLog('ACKNOWLEDGEMENT','USER','BOUNDED_AUTONOMY','BEAD_REJECT_ACKED_T1','2-step T1 Expert Bead Reject Latch cleared',true);
+  closeModal('beadRecoveryModal');
+  showToast('AUTONOMY_BEAD_REJECT_ACKED: Chốt lỗi đã được giải khóa an toàn.', 'ok');
+  renderAll();
+}
+function toggleDo(i) {
+  if (state.conn !== 'FRESH') return;
+  if (state.mode !== 'MANUAL_T1') { showToast('Read-Only: Chỉ gạt DO trong chế độ MANUAL_T1!', 'err'); return; }
+  if (state.spsOwnedOut[i]) { showToast(`submit_owned_output_pin: DO#${i+1} thuộc quyền sở hữu của SPS.SUB!`, 'err'); return; }
+  state.doMask[i] = state.doMask[i] ? 0 : 1;
+  showToast(`SET_DIGITAL_OUTPUT_SAFE(pin=${i+1}, val=${!!state.doMask[i]})`, 'ok');
+  renderAll();
+}
+function toggleSafetyUnlock() {
+  if (state.conn !== 'FRESH' || state.mode !== 'MANUAL_T1' || roleLevel(state.role) < 2) return;
+  state.safetyUnlocked = !state.safetyUnlocked;
+  showToast(state.safetyUnlocked ? 'Safety Unlocked (SafetyAdmin T1)' : 'Safety Re-Locked', 'info');
+  renderAll();
+}
+function addObbZone() {
+  const id = state.safetyZones.length + 1;
+  state.safetyZones.push({ id, name: `Custom_OBB_${id}`, mode: 'INSIDE_STOP', cx: 300, cy: 150, cz: 300, hx: 120, hy: 120, hz: 120 });
+  renderAll();
+}
+function applySafetyZones() {
+  if (state.conn !== 'FRESH' || !state.safetyUnlocked) return;
+  state.zoneRevision++;
+  state.safetyUnlocked = false;
+  addLog('ACKNOWLEDGEMENT','EXPERT','SAFETY','WORKSPACE_ZONES_CONFIGURED',`Applied ${state.safetyZones.length} OBB zones (Rev ${state.zoneRevision})`,true);
+  showToast(`CONFIGURE_WORKSPACE_ZONES Applied (Rev ${state.zoneRevision}) & Re-Locked!`, 'ok');
+  renderAll();
+}
+
+// Optional URL hash preset for reproducible visual captures (review-only)
+(function applyHashPreset() {
+  const h = (location.hash || '').replace(/^#/, '');
+  if (h === '3d9dof') { state.mainTab = '3d'; state.sidebar = 'move'; state.moveSubTab = 'joints'; setMorphology('CELL9'); document.getElementById('morphSelect').value = 'CELL9'; return; }
+  if (h === '3dclosed') { state.mainTab = '3d'; state.sidebar = null; setMorphology('CELL9'); document.getElementById('morphSelect').value = 'CELL9'; return; }
+  if (h === 'app') { state.mainTab = 'app'; state.subApp = null; state.sidebar = null; renderAll(); return; }
+  if (h === 'op') { simState('AUTO_READY'); state.sidebar = 'log'; renderAll(); return; }
+  if (h === 'safety') { setRole('SafetyAdmin'); openSubApp('safety', 'SafetyAdmin', true); state.sidebar = null; renderAll(); return; }
+  if (h === 'offline') { state.mainTab = '3d'; state.sidebar = 'move'; simState('DISCONNECTED'); return; }
+  if (h === 'stale') { state.mainTab = '3d'; state.sidebar = 'move'; simState('STALE'); return; }
+  if (h === 'io') { openSubApp('io', 'Operator', false); state.sidebar = null; renderAll(); return; }
+  if (h === 'weld') { openSubApp('weld', 'Expert', true); state.sidebar = null; renderAll(); return; }
+  if (h === 'keypad') { renderAll(); openKeypad('Weld Speed (IME / NaN Guard UP-11)', 12.5, 1, 250, 'mm/s', v => {}); kpTestBad('12,5'); return; }
+  if (h === '1920') { setViewport('1920'); state.mainTab = 'prog'; state.sidebar = 'move'; state.moveSubTab = 'joints'; setMorphology('CELL9'); document.getElementById('morphSelect').value = 'CELL9'; return; }
+  renderAll();
+})();
+</script>
+</body>
+</html>

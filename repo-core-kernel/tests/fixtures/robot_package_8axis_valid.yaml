@@ -1,0 +1,75 @@
+name: ma2010_d500_8axis
+kinematics:
+  convention: standard_dh
+  ik_solver: auto
+  wrist_type: spherical
+  tcp_xyz_mm: [0, 0, 100]
+  tcp_rpy_deg: [0, 0, 0]
+  joints:
+    - name: j1
+      revolute: true
+      dh: {a_mm: 150, alpha_deg: -90, d_mm: 505, theta_offset_deg: 0, sign: 1}
+      limits: {q_min_deg: -180, q_max_deg: 180, max_velocity_deg_s: 180, max_acceleration_deg_s2: 360, max_jerk_deg_s3: 1800}
+    - name: j2
+      revolute: true
+      dh: {a_mm: 760, alpha_deg: 0, d_mm: 0, theta_offset_deg: -90, sign: 1}
+      limits: {q_min_deg: -120, q_max_deg: 120, max_velocity_deg_s: 150, max_acceleration_deg_s2: 300, max_jerk_deg_s3: 1500}
+    - name: j3
+      revolute: true
+      dh: {a_mm: 0, alpha_deg: 90, d_mm: 0, theta_offset_deg: 0, sign: 1}
+      limits: {q_min_deg: -150, q_max_deg: 150, max_velocity_deg_s: 150, max_acceleration_deg_s2: 300, max_jerk_deg_s3: 1500}
+    - name: j4
+      revolute: true
+      dh: {a_mm: 0, alpha_deg: -90, d_mm: 900, theta_offset_deg: 0, sign: 1}
+      limits: {q_min_deg: -180, q_max_deg: 180, max_velocity_deg_s: 240, max_acceleration_deg_s2: 480, max_jerk_deg_s3: 2400}
+    - name: j5
+      revolute: true
+      dh: {a_mm: 0, alpha_deg: 90, d_mm: 0, theta_offset_deg: 0, sign: 1}
+      limits: {q_min_deg: -120, q_max_deg: 120, max_velocity_deg_s: 240, max_acceleration_deg_s2: 480, max_jerk_deg_s3: 2400}
+    - name: j6
+      revolute: true
+      dh: {a_mm: 0, alpha_deg: 0, d_mm: 100, theta_offset_deg: 0, sign: -1}
+      limits: {q_min_deg: -360, q_max_deg: 360, max_velocity_deg_s: 300, max_acceleration_deg_s2: 600, max_jerk_deg_s3: 3000}
+external_axes:
+  base_xyz_mm: [1500, 0, 0]
+  base_rpy_deg: [0, 0, 0]
+  faceplate_xyz_mm: [0, 0, 150]
+  faceplate_rpy_deg: [0, 0, 0]
+  joints:
+    - name: E1
+      type: rotary
+      origin_xyz_mm: [0, 0, 380]
+      origin_rpy_deg: [0, 0, 0]
+      axis: [0, -1, 0]
+      home_deg: 0
+      limits: {q_min_deg: -135, q_max_deg: 135, max_velocity_deg_s: 80, max_acceleration_deg_s2: 240, max_jerk_deg_s3: 1200}
+    - name: E2
+      type: rotary
+      origin_xyz_mm: [0, 0, 0]
+      origin_rpy_deg: [0, 0, 0]
+      axis: [0, 0, -1]
+      home_deg: 0
+      limits: {q_min_deg: -200, q_max_deg: 200, max_velocity_deg_s: 160, max_acceleration_deg_s2: 480, max_jerk_deg_s3: 2400}
+# Synthetic 8-axis workcell fixture; not a commissioned physical cell.
+safety:
+  cycle_ns: 1000000
+  stale_feedback_ns: 5000000
+  stale_command_ns: 2000000
+  strictness: hard_reject
+  check_velocity: true
+  check_acceleration: true
+  check_cartesian: true
+  check_singularity: true
+  check_process: true
+  workspace_x_min: -3000
+  workspace_x_max: 3000
+  workspace_y_min: -3000
+  workspace_y_max: 3000
+  workspace_z_min: -3000
+  workspace_z_max: 3000
+  sigma_min_threshold: 0.001
+  jacobian_linear_scale_mm: 1000
+  torch_angle_max_deg: 90
+  travel_speed_max_mm_s: 250
+  wire_feed_max_mm_min: 12000
+  work_normal: [0, 0, 1]

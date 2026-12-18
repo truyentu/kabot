@@ -1,0 +1,464 @@
+[
+  {
+    "ScreenId": "UI03-NAVIGATOR-R05",
+    "BaselineId": "B02",
+    "ManifestSha256": "635555481c337e4cdb4da7a25ecd1e98057088ff54c65cf7e0d40b7090799982",
+    "Feature": "Programs",
+    "Component": "NavigatorView"
+  },
+  {
+    "ScreenId": "UI03-NEW-R05",
+    "BaselineId": "B02",
+    "ManifestSha256": "9c36a6cd54e635a65b66292329de1269a6b72999ab607728c46a17c4390ea358",
+    "Feature": "Programs",
+    "Component": "NewModuleView"
+  },
+  {
+    "ScreenId": "UI03-DUPLICATE-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "51473a8f48ad31ce849b847f40bd57bea62b66fb016d943e4db32851e406b68c",
+    "Feature": "Programs",
+    "Component": "DuplicateModuleView"
+  },
+  {
+    "ScreenId": "UI03-ARCHIVE-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "720e4a7bd92451011a9346c71803b643d4ecec255edd061e2b90cc6f44416fb1",
+    "Feature": "Programs",
+    "Component": "ModuleArchiveView"
+  },
+  {
+    "ScreenId": "UI03-DELETE-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "d03692748a73d38343a711da529805ff210d7834e3ee9e1ada5c5c2441759344",
+    "Feature": "Programs",
+    "Component": "DeleteModuleView"
+  },
+  {
+    "ScreenId": "UI03-EDIT-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "6f34fd1054100cf7ea24ea4f84b74018b687331ce953ed4570a16b7fb6b38cf4",
+    "Feature": "Programs",
+    "Component": "NavigatorEditView"
+  },
+  {
+    "ScreenId": "UI03-RENAME-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "f44eb8ff0afff8ebd092a32ac9b9d2fe24d8626775ac954d3e50e62b2a6b056d",
+    "Feature": "Programs",
+    "Component": "RenameModuleView"
+  },
+  {
+    "ScreenId": "UI03-FILTER-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "d5a05038836225835f332e6d16642b8523cb9f65a124978b6b6c112c4dc50205",
+    "Feature": "Programs",
+    "Component": "NavigatorFilterView"
+  },
+  {
+    "ScreenId": "UI03-PROPERTIES-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "c349bff9b34e7221ecad8c740418d50cb5735eade85351f7bf30b530bb169985",
+    "Feature": "Programs",
+    "Component": "ModulePropertiesView"
+  },
+  {
+    "ScreenId": "UI03-EDITOR-ENTRY-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "8c0353de492112bb12b0e0339587436bd91748fdff996f8eb37d08d4aee08d60",
+    "Feature": "Programs",
+    "Component": "EditorEntryView"
+  },
+  {
+    "ScreenId": "UI03-DIRTY-GUARD-R05",
+    "BaselineId": "B01",
+    "ManifestSha256": "6b9c43555f66236c517cd60292fce03e1a28ec145beded2c9e2c5d24d4d40f8e",
+    "Feature": "Programs",
+    "Component": "DirtyGuardView"
+  },
+  {
+    "ScreenId": "UI01-MENU-R04",
+    "BaselineId": "B04",
+    "ManifestSha256": "b9a6c03f9829a14edcba72ab16e401f3b7c4f212a91e2725ecee65f7ce881838",
+    "Feature": "Shell",
+    "Component": "MainMenuView"
+  },
+  {
+    "ScreenId": "UI02-JOG-GENERAL-R04",
+    "BaselineId": "B01",
+    "ManifestSha256": "cc240a144b2705f2d09881b8f8771cd87c3125d24ddb7c3521827160f8e0d519",
+    "Feature": "Jog",
+    "Component": "JogGeneralView"
+  },
+  {
+    "ScreenId": "UI02-JOG-KEYS-R04",
+    "BaselineId": "B01",
+    "ManifestSha256": "d0f445ab6ee3652d744f33345bc9dc30af2cbee5e65c930a31306a8bbb606f05",
+    "Feature": "Jog",
+    "Component": "JogKeysView"
+  },
+  {
+    "ScreenId": "UI02-ACTIVE-FRAMES-R04",
+    "BaselineId": "B01",
+    "ManifestSha256": "aba71a698a0e61478486243d83a46bf38271b04803adf1b2a371c8a35b947b9e",
+    "Feature": "Jog",
+    "Component": "ActiveFramesView"
+  },
+  {
+    "ScreenId": "UI02-POSITION-R04",
+    "BaselineId": "B01",
+    "ManifestSha256": "102160d9703306426224e8123d6b23b6786d4958b4042fe118b3ff3a0fc02835",
+    "Feature": "Jog",
+    "Component": "ActualPositionView"
+  },
+  {
+    "ScreenId": "UI03-EDITOR-OPEN-R06",
+    "BaselineId": "B02",
+    "ManifestSha256": "14234211cd5a110f5b5826f0796cd6e9bc5ca1919b224d8d286a4926393ee9a8",
+    "Feature": "Programs",
+    "Component": "ProgramEditorView"
+  },
+  {
+    "ScreenId": "UI03-EDITOR-SELECTED-R06",
+    "BaselineId": "B01",
+    "ManifestSha256": "e1d81d1cbd31cfcc3727cbd2ce2e52f65f837b93aad66ad0cc6e49c99ebd86c8",
+    "Feature": "Programs",
+    "Component": "ProgramEditorView"
+  },
+  {
+    "ScreenId": "UI03-INLINE-PTP-R06",
+    "BaselineId": "B01",
+    "ManifestSha256": "f1a982afa6c94f0cf14f2f4b431d08b42fcb5b0d854eafd8ed20a057821c00c8",
+    "Feature": "Programs",
+    "Component": "InlinePtpView"
+  },
+  {
+    "ScreenId": "UI03-INLINE-LIN-R06",
+    "BaselineId": "B01",
+    "ManifestSha256": "6a77fe43df18e0027b8fa3b4a06eb8dd0337a73d5565c91678fc6c844a50b7b8",
+    "Feature": "Programs",
+    "Component": "InlineLinView"
+  },
+  {
+    "ScreenId": "UI03-POINT-FRAMES-R06",
+    "BaselineId": "B01",
+    "ManifestSha256": "35c2e7efdf811ddc6b36dbdb985bb83822eaa574b3d07316dbd8d6b250fb6e91",
+    "Feature": "Programs",
+    "Component": "PointFramesView"
+  },
+  {
+    "ScreenId": "UI03-EDITOR-TRANSACTIONS-R06",
+    "BaselineId": "B01",
+    "ManifestSha256": "a577b27fda371bf72cf0f6ef1c84ea360f2e1670218a57ed955f2ab3cb276231",
+    "Feature": "Programs",
+    "Component": "EditorTransactionsView"
+  },
+  {
+    "ScreenId": "UI04-RUNMODE-R07",
+    "BaselineId": "B02",
+    "ManifestSha256": "453b6f975af56f180de664d4e804b881313c1f6e4896f433daa19d7536977b83",
+    "Feature": "Execution",
+    "Component": "RunModeView"
+  },
+  {
+    "ScreenId": "UI04-BLOCK-MONITOR-R07",
+    "BaselineId": "B02",
+    "ManifestSha256": "b40056353b60c66f35ef6227303780e3545491b88651253d42821726d46622cc",
+    "Feature": "Execution",
+    "Component": "BlockMonitorView"
+  },
+  {
+    "ScreenId": "UI04-INTERPRETER-R07",
+    "BaselineId": "B01",
+    "ManifestSha256": "959c1f44cae4b02bb59f773682d47a5d4871c4b7e55e37d66c095625e4291639",
+    "Feature": "Execution",
+    "Component": "InterpreterStatusView"
+  },
+  {
+    "ScreenId": "UI04-EXECUTION-FLOW-R07",
+    "BaselineId": "B02",
+    "ManifestSha256": "7366824cd1341771b7db67dbf7ccd64ee9eabf8e32768f5bb88e4ac5c731e727",
+    "Feature": "Execution",
+    "Component": "ExecutionWorkspaceView"
+  },
+  {
+    "ScreenId": "UI05-FRAME-CATALOG-R08",
+    "BaselineId": "B01",
+    "ManifestSha256": "57e50347910353b16050abf62275475a8f0bdcafec9f09b20c14113789687260",
+    "Feature": "Frames",
+    "Component": "FrameCatalogView"
+  },
+  {
+    "ScreenId": "UI05-FRAME-NUMERIC-R08",
+    "BaselineId": "B01",
+    "ManifestSha256": "257d3af35d2db0453127ab65f58529a7b93292d8321e102fcae8a3b90c654fd6",
+    "Feature": "Frames",
+    "Component": "FrameNumericView"
+  },
+  {
+    "ScreenId": "UI05-TCP-XYZ4-R08",
+    "BaselineId": "B01",
+    "ManifestSha256": "fed9a14752d2cc145dcc01f70e60e70c3134f9756c13347ef808f1522462c32f",
+    "Feature": "Frames",
+    "Component": "TcpXyz4WizardView"
+  },
+  {
+    "ScreenId": "UI05-ABC-WORLD-R08",
+    "BaselineId": "B01",
+    "ManifestSha256": "5f66ef971f48a337fc18d465991f899e6c47c6173e86fa0c7987047097ebe3da",
+    "Feature": "Frames",
+    "Component": "AbcWorldWizardView"
+  },
+  {
+    "ScreenId": "UI05-BASE3-R08",
+    "BaselineId": "B01",
+    "ManifestSha256": "6ee7f8d4a9151803febf841d10e64d2034bd304e83a70bfb6f02877f86fbd3a2",
+    "Feature": "Frames",
+    "Component": "Base3WizardView"
+  },
+  {
+    "ScreenId": "UI05-FRAME-FLOW-R08",
+    "BaselineId": "B01",
+    "ManifestSha256": "99b5b22c648dabf6343a2fe5c319a8be25966adc23f5b7ed5e1faf96a251990c",
+    "Feature": "Frames",
+    "Component": "FrameTransactionsView"
+  },
+  {
+    "ScreenId": "UI06-EXT-JOG-R09",
+    "BaselineId": "B01",
+    "ManifestSha256": "d6835f0a6acbc997e6bd7228cff6ef4170db9a2708a398787806697e1c0ee671",
+    "Feature": "Station",
+    "Component": "ExternalJogView"
+  },
+  {
+    "ScreenId": "UI06-STATION-R09",
+    "BaselineId": "B01",
+    "ManifestSha256": "4fcff73398be1b04ddc350c3ced1ecaf7a562ba4be288d7cac439c87682a0d91",
+    "Feature": "Station",
+    "Component": "StationCatalogView"
+  },
+  {
+    "ScreenId": "UI06-ROOT-R09",
+    "BaselineId": "B01",
+    "ManifestSha256": "976b20cb49db9faeaa9a8b01377785fa3f749a65ba3d94369195e81809cf60e8",
+    "Feature": "Station",
+    "Component": "StationRootView"
+  },
+  {
+    "ScreenId": "UI06-OFFSET-R09",
+    "BaselineId": "B01",
+    "ManifestSha256": "99dc8f616c3791254479c9dd1c3aa6f628d04cb23e46c3c9b7e1ca9292cb595c",
+    "Feature": "Station",
+    "Component": "WorkpieceOffsetView"
+  },
+  {
+    "ScreenId": "UI06-COUPLING-R09",
+    "BaselineId": "B01",
+    "ManifestSha256": "b6c1cbb6ad274835b560bb392d6099343543c6118fe63da62e380ba254898815",
+    "Feature": "Station",
+    "Component": "CouplingView"
+  },
+  {
+    "ScreenId": "UI06-CONTEXT-R09",
+    "BaselineId": "B01",
+    "ManifestSha256": "bb90fb9af0c069fab77bab0cfab6972df132fcde500ac05cdf355e3fb804e663",
+    "Feature": "Station",
+    "Component": "StationTransactionsView"
+  },
+  {
+    "ScreenId": "UI07-INLINE-R10",
+    "BaselineId": "B02",
+    "ManifestSha256": "767914ae5a4291500f9c06251584bafe6aa37d9ee21be0476011e75ff97312bf",
+    "Feature": "Welding",
+    "Component": "WeldInlineView"
+  },
+  {
+    "ScreenId": "UI07-RECIPE-R10",
+    "BaselineId": "B02",
+    "ManifestSha256": "81fcf1b41f4b95214d65d954fe0ae11363d8aebe698b0a5611b770ddfe2f4f0c",
+    "Feature": "Welding",
+    "Component": "WeldRecipeView"
+  },
+  {
+    "ScreenId": "UI07-CONTEXT-R10",
+    "BaselineId": "B02",
+    "ManifestSha256": "ccba342e4135577d05ca1c56e232831d48174895ed5b13a1c0e438c6fbe3b812",
+    "Feature": "Welding",
+    "Component": "WeldContextView"
+  },
+  {
+    "ScreenId": "UI07-PROCESS-R10",
+    "BaselineId": "B02",
+    "ManifestSha256": "f59fc6d0388b3df481bd14fc24e1a9fd765cd4fe18a9c0d327c5ada0f97b3a2e",
+    "Feature": "Welding",
+    "Component": "WeldProcessView"
+  },
+  {
+    "ScreenId": "UI08-IO-R11",
+    "BaselineId": "B01",
+    "ManifestSha256": "8e27a353cee703ac09fd936d9f24bb9319df4028e9ff48c4b0e5b9b8919529dc",
+    "Feature": "Diagnostics",
+    "Component": "DigitalIoView"
+  },
+  {
+    "ScreenId": "UI08-MESSAGES-R11",
+    "BaselineId": "B01",
+    "ManifestSha256": "aa9fc08bac6514cc6669ec19fe5ac8016bb92ef3951799e693fb247bbfbae7a5",
+    "Feature": "Diagnostics",
+    "Component": "MessagesView"
+  },
+  {
+    "ScreenId": "UI08-LOG-R11",
+    "BaselineId": "B02",
+    "ManifestSha256": "6dfd6290ca472eabb7564591d4e903008365bf9134ebb9835ff92a937b6ad1ad",
+    "Feature": "Diagnostics",
+    "Component": "LogbookView"
+  },
+  {
+    "ScreenId": "UI08-DIAGNOSTICS-R11",
+    "BaselineId": "B02",
+    "ManifestSha256": "f2c2503f95db2d93bc62c58ff12e3f7b9de4d1923bd0bf634a9f570a9ffb65fe",
+    "Feature": "Diagnostics",
+    "Component": "DiagnosticMonitorView"
+  },
+  {
+    "ScreenId": "UI08-USERS-R12",
+    "BaselineId": "B01",
+    "ManifestSha256": "59adb8b1645e7f73e76dd460c279dec09439d7dd1a5964e20f574f6e88a3cc32",
+    "Feature": "Service",
+    "Component": "UsersView"
+  },
+  {
+    "ScreenId": "UI08-MAINTENANCE-R12",
+    "BaselineId": "B01",
+    "ManifestSha256": "d34fcdb650ea23256d97e4b50010752d277ff0434d1a9a74d8f4cb49a837ba16",
+    "Feature": "Service",
+    "Component": "MaintenanceView"
+  },
+  {
+    "ScreenId": "UI08-BACKUP-R12",
+    "BaselineId": "B01",
+    "ManifestSha256": "5edac6738c691e130f82d7a698d88a47c43cbc92cde33bcd0e6615277109e3ab",
+    "Feature": "Service",
+    "Component": "BackupManagerView"
+  },
+  {
+    "ScreenId": "UI08-RESTORE-R12",
+    "BaselineId": "B01",
+    "ManifestSha256": "443555ad327d9ffe2014df75a8d752381355aa5b631624c7ad0c0c249c345595",
+    "Feature": "Service",
+    "Component": "RestoreStagingView"
+  },
+  {
+    "ScreenId": "UI01-TOPBAR-R02",
+    "BaselineId": "B02",
+    "ManifestSha256": "89b7d3439f5bee97e86d8f7ab8a16492668290fe126320d6d03929b87551cb58",
+    "Feature": "Shell",
+    "Component": "TopbarView"
+  },
+  {
+    "ScreenId": "UI01-STATUS-POPOVERS-R13",
+    "BaselineId": "B02",
+    "ManifestSha256": "a99886eea06335a84d66b90832995fe368a1ffa53fd1935a6a9885a746ec31f9",
+    "Feature": "Shell",
+    "Component": "StatusPopoversView"
+  },
+  {
+    "ScreenId": "E05A-WORKSPACE-R01",
+    "BaselineId": "E05A-DESIGN-APPROVED",
+    "ManifestSha256": "ba22971cad9c6d99b9b761875f332b1c1b45579b1d387f1434bb4daa4abf59cc",
+    "Feature": "Configuration",
+    "Component": "WorkspaceView"
+  },
+  {
+    "ScreenId": "E05B-MONITORING-R01",
+    "BaselineId": "E05B-DESIGN-APPROVED",
+    "ManifestSha256": "d7f205f0a9c9917820af6feeb2178bdc69f5c65594210c1ba9bcc1cb28e70434",
+    "Feature": "Configuration",
+    "Component": "MotionMonitoringView"
+  },
+  {
+    "ScreenId": "E05C-COMMISSIONING-R01",
+    "BaselineId": "E05C-DESIGN-APPROVED",
+    "ManifestSha256": "e8680faeb0987af57ec1609643739b79f37c78ad2dfc58e06e275902cbacb107",
+    "Feature": "Start-up",
+    "Component": "CommissioningView"
+  },
+  {
+    "ScreenId": "E05D1-CALIBRATION-R01",
+    "BaselineId": "E05D1-DESIGN-APPROVED",
+    "ManifestSha256": "0d9e8d2a4e59d55c0614568c000fed37eb9893b3d2216f9b73069b94f38e3e9b",
+    "Feature": "Calibration",
+    "Component": "CalibrationExtensionsView"
+  },
+  {
+    "ScreenId": "E05D2-LOAD-R01",
+    "BaselineId": "E05D2-DESIGN-APPROVED",
+    "ManifestSha256": "76efe8f2aacf13306be399a658ce221b6d87e10802ac6189be27f75806165fbd",
+    "Feature": "Load",
+    "Component": "LoadLongTextView"
+  },
+  {
+    "ScreenId": "E05E-SYSTEM-R01",
+    "BaselineId": "E05E-DESIGN-APPROVED",
+    "ManifestSha256": "eb60ce800cbb967551a63fe3e3514f295daef07965f2188f38dd44504ed87f92",
+    "Feature": "System",
+    "Component": "SystemConfigView"
+  },
+  {
+    "ScreenId": "E05D3-EXTCALIB-R01",
+    "BaselineId": "E05D3-DESIGN-APPROVED",
+    "ManifestSha256": "d1f73709aff1e4b79c4af53427c1e561b94c63421fd468fc5dd0eeaf082255d4",
+    "Feature": "Calibration",
+    "Component": "ExternalCalibrationView"
+  },
+  {
+    "ScreenId": "E05F-BACKWARD-R01",
+    "BaselineId": "B01",
+    "ManifestSha256": "78df9d1ee9fbcb21bff042f1a57aed2342d60a8b586215911ecdf6b3046c3bb2",
+    "Feature": "Configuration",
+    "Component": "BackwardMotionView"
+  },
+  {
+    "ScreenId": "UI08-CALLER-STACK-R11",
+    "BaselineId": "B01",
+    "ManifestSha256": "318745d16e0a8e47febd7e329ece5c812a4d7bee2e4b688705c3a7e1f68db75a",
+    "Feature": "Diagnostics",
+    "Component": "CallerStackView"
+  },
+  {
+    "ScreenId": "UI08-INTERRUPTS-R11",
+    "BaselineId": "B01",
+    "ManifestSha256": "9c75585765d0ae4b27d735fc18595648b718b1f794ca5e7d4038e726912e140e",
+    "Feature": "Diagnostics",
+    "Component": "InterruptMonitorView"
+  },
+  {
+    "ScreenId": "UI09-HELP-INFO-R01",
+    "BaselineId": "B01",
+    "ManifestSha256": "4a88a5a79ab5286e03bff5b93310e0f3af99ff10e04781822edf411bc5799fda",
+    "Feature": "Service",
+    "Component": "HelpInfoView"
+  },
+  {
+    "ScreenId": "UI07-SUBMIT-CONFIG-R10",
+    "BaselineId": "B01",
+    "ManifestSha256": "83273c28572f7c554d25ee2acc4a470288e7b41e337438e01a6bac3ca3f99ffe",
+    "Feature": "Configuration",
+    "Component": "SubmitConfigView"
+  },
+  {
+    "ScreenId": "E06-AUTEXT-CONFIG-R01",
+    "BaselineId": "B01",
+    "ManifestSha256": "e68bddeb398cf510d3a66d5d6293b85fbe80d40b88c8f429b8a2a4fbf7d8d7e5",
+    "Feature": "Configuration",
+    "Component": "AutExtConfigView"
+  },
+  {
+    "ScreenId": "E06-AUTEXT-MONITOR-R01",
+    "BaselineId": "B01",
+    "ManifestSha256": "31337573922bca104295f17a4b7a9408bc780fb4a31aced2b769b0dd2161a800",
+    "Feature": "Monitor",
+    "Component": "AutExtMonitorView"
+  }
+]

@@ -1,0 +1,46 @@
+<UserControl x:Class="RobotController.UI.Hmi.Shell.StageBWorkspaceHostView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:logbook="clr-namespace:RobotController.UI.Hmi.Logbook"
+ xmlns:rtdiag="clr-namespace:RobotController.UI.Hmi.RuntimeDiag"
+ xmlns:support="clr-namespace:RobotController.UI.Hmi.Support"
+ xmlns:submit="clr-namespace:RobotController.UI.Hmi.Submit"
+ xmlns:autext="clr-namespace:RobotController.UI.Hmi.AutExt">
+ <UserControl.Resources>
+  <BooleanToVisibilityConverter x:Key="BoolVisible"/>
+ </UserControl.Resources>
+ <Grid>
+  <logbook:LogbookV2View DataContext="{Binding Logbook}"
+   Visibility="{Binding DataContext.ShowLogbook,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <logbook:LogbookV2ModalsView DataContext="{Binding Logbook}"
+   Visibility="{Binding DataContext.ShowLogbook,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <rtdiag:CallerStackView DataContext="{Binding CallerStack}"
+   Visibility="{Binding DataContext.ShowCallerStack,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <rtdiag:InterruptMonitorView DataContext="{Binding Interrupts}"
+   Visibility="{Binding DataContext.ShowInterrupts,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <submit:SubmitConfigView DataContext="{Binding SubmitConfig}"
+   Visibility="{Binding DataContext.ShowSubmitConfig,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <autext:AutExtConfigView DataContext="{Binding AutExtConfig}"
+   Visibility="{Binding DataContext.ShowAutExtConfig,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <autext:AutExtMonitorView DataContext="{Binding AutExtMonitor}"
+   Visibility="{Binding DataContext.ShowAutExtMonitor,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+  <support:HelpInfoView DataContext="{Binding HelpInfo}"
+   Visibility="{Binding DataContext.ShowHelpInfo,
+    RelativeSource={RelativeSource AncestorType=UserControl},
+    Converter={StaticResource BoolVisible}}"/>
+ </Grid>
+</UserControl>

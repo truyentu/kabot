@@ -1,0 +1,75 @@
+# Yaskawa Motoman MA2010 6-axis industrial welding robot package (ADR-005 / ADR-009).
+# Kinematic chain and visual meshes derived from ROS-Industrial motoman_ma2010_support (BSD-3-Clause).
+# See THIRD_PARTY_NOTICES.md. Simulation profile only (hardware_validated=false).
+name: Yaskawa_MA2010
+base_mesh: meshes/yaskawa_ma2010/base_link.stl
+kinematics:
+  convention: urdf_ndof
+  family: serial_6r
+  task_space_mask: se3_6dof
+  ik_solver: numerical
+  tcp_xyz_mm: [0, 0, 150]
+  tcp_rpy_deg: [0, 0, 0]
+  urdf:
+    flange_xyz_mm: [100, 0, 0]
+    flange_rpy_deg: [0, 90, 0]
+  joints:
+    - name: joint_1_s
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/yaskawa_ma2010/link_1_s.stl
+      urdf: {origin_xyz_mm: [0, 0, 505], origin_rpy_deg: [0, 0, 0], axis: [0, 0, 1], sign: 1}
+      limits: {q_min_deg: -180, q_max_deg: 180, max_velocity_deg_s: 197, max_acceleration_deg_s2: 720, max_jerk_deg_s3: 3600}
+    - name: joint_2_l
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/yaskawa_ma2010/link_2_l.stl
+      urdf: {origin_xyz_mm: [150, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -105, q_max_deg: 155, max_velocity_deg_s: 190, max_acceleration_deg_s2: 720, max_jerk_deg_s3: 3600}
+    - name: joint_3_u
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/yaskawa_ma2010/link_3_u.stl
+      urdf: {origin_xyz_mm: [0, 0, 760], origin_rpy_deg: [0, 0, 0], axis: [0, -1, 0], sign: 1}
+      limits: {q_min_deg: -86, q_max_deg: 160, max_velocity_deg_s: 210, max_acceleration_deg_s2: 720, max_jerk_deg_s3: 3600}
+    - name: joint_4_r
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/yaskawa_ma2010/link_4_r.stl
+      urdf: {origin_xyz_mm: [0, 0, 200], origin_rpy_deg: [0, 0, 0], axis: [-1, 0, 0], sign: 1}
+      limits: {q_min_deg: -150, q_max_deg: 150, max_velocity_deg_s: 410, max_acceleration_deg_s2: 1440, max_jerk_deg_s3: 7200}
+    - name: joint_5_b
+      type: revolute
+      home_deg: -45.0
+      visual_mesh: meshes/yaskawa_ma2010/link_5_b.stl
+      urdf: {origin_xyz_mm: [1082, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, -1, 0], sign: 1}
+      limits: {q_min_deg: -135, q_max_deg: 90, max_velocity_deg_s: 410, max_acceleration_deg_s2: 1440, max_jerk_deg_s3: 7200}
+    - name: joint_6_t
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/yaskawa_ma2010/link_6_t.stl
+      urdf: {origin_xyz_mm: [0, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [-1, 0, 0], sign: 1}
+      limits: {q_min_deg: -210, q_max_deg: 210, max_velocity_deg_s: 610, max_acceleration_deg_s2: 2160, max_jerk_deg_s3: 10800}
+safety:
+  cycle_ns: 1000000
+  stale_feedback_ns: 5000000
+  stale_command_ns: 2000000
+  strictness: hard_reject
+  allow_seam_offset: true
+  check_velocity: true
+  check_acceleration: true
+  check_cartesian: true
+  check_singularity: true
+  check_process: true
+  workspace_x_min: -2500
+  workspace_x_max: 2500
+  workspace_y_min: -2500
+  workspace_y_max: 2500
+  workspace_z_min: -500
+  workspace_z_max: 3000
+  sigma_min_threshold: 0.005
+  jacobian_linear_scale_mm: 1000
+  torch_angle_max_deg: 135
+  travel_speed_max_mm_s: 600
+  wire_feed_max_mm_min: 12000
+  work_normal: [0, 0, -1]

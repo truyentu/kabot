@@ -1,0 +1,65 @@
+# Build outputs
+build/
+build-*/
+out/
+cmake-build-*/
+install/
+_deps/
+
+# MSVC / Visual Studio
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+
+# GCC / Clang
+*.o
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.lib
+compile_commands.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node (nếu tooling web thêm sau này)
+node_modules/
+
+# IDE
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dữ liệu thu thập hiện trường — KHÔNG BAO GIỜ commit
+# (chứa dữ liệu khách hàng / IP sản xuất)
+data/
+datasets/
+captures/
+logs/
+*.bag
+*.db3
+*.mcap
+
+# Kết quả test / coverage
+Testing/
+coverage/
+*.gcda
+*.gcno
+*.gcov

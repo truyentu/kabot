@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.20)
+project(robot_hardware_sim_consumer VERSION 0.1.0 LANGUAGES CXX)
+
+include(CTest)
+find_package(Threads REQUIRED)
+
+set(ROBOTHARDWARE_FIND_VERSION "0.1" CACHE STRING "Requested robot_hardware_sim package version")
+set(ROBOTHARDWARE_FIND_COMPONENTS "" CACHE STRING "Optional requested robot_hardware_sim components")
+if(ROBOTHARDWARE_FIND_COMPONENTS STREQUAL "")
+    find_package(robot_hardware_sim ${ROBOTHARDWARE_FIND_VERSION} CONFIG REQUIRED)
+else()
+    find_package(robot_hardware_sim ${ROBOTHARDWARE_FIND_VERSION} CONFIG REQUIRED COMPONENTS ${ROBOTHARDWARE_FIND_COMPONENTS})
+endif()
+
+if(NOT TARGET robot_hardware::robot_hardware_sim)
+    message(FATAL_ERROR "Canonical target robot_hardware::robot_hardware_sim was not exported")
+endif()
+if(NOT TARGET robot_hardware::sim)
+    message(FATAL_ERROR "Compatibility target robot_hardware::sim was not exported")
+endif()
+
+function(configure_hw_consumer target_name link_target)
+    add_executable(${target_name} main.cpp)
+    target_compile_features(${target_name} PRIVATE cxx_std_17)
+    target_link_libraries(${target_name} PRIVATE ${link_target} Threads::Threads)
+    if(MSVC)
+        target_compile_options(${target_name} PRIVATE /W4 /WX /utf-8)
+    else()
+        target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+endfunction()
+
+configure_hw_consumer(hw_consumer_canonical robot_hardware::robot_hardware_sim)
+configure_hw_consumer(hw_consumer_compat robot_hardware::sim)
+
+add_test(NAME hw_consumer_canonical COMMAND hw_consumer_canonical)
+add_test(NAME hw_consumer_compat COMMAND hw_consumer_compat)

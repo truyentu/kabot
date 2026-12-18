@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "source_id": "R01",
+  "pdf_name": "ABB_OmniCore_Operating_Manual_3HAC065036-001.pdf",
+  "pdf_sha256": "23613f0dd7bd775d6632b505b237be5f8028fcb619d468df039450f84c6368ad",
+  "physical_pages": 284,
+  "dpi": 144,
+  "visually_reviewed": false,
+  "pages": [
+    {
+      "pdf_page": 31,
+      "printed_label": "31",
+      "image": "pdf-031.png",
+      "sha256": "02c0896d226139185936d96bc894fe6891f9017368a4829fea3fea4d98e86ab5",
+      "width": 1191,
+      "height": 1684
+    }
+  ]
+}

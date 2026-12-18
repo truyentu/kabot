@@ -1,0 +1,464 @@
+<Window x:Class="RobotHmi.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Generic Robot Controller — Industrial Teach Pendant (SmartPAD E6)"
+        Width="1360" Height="860" MinWidth="1140" MinHeight="740"
+        Background="#12161C" Foreground="#E6EDF3" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#242C37"/>
+            <Setter Property="Foreground" Value="#F0F6FC"/>
+            <Setter Property="BorderBrush" Value="#3B4654"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#0D1117"/>
+            <Setter Property="Foreground" Value="#E6EDF3"/>
+            <Setter Property="BorderBrush" Value="#3B4654"/>
+            <Setter Property="Padding" Value="5,3"/>
+            <Setter Property="Margin" Value="3"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Top Industrial Status & Override Strip -->
+        <Border Grid.Row="0" Background="#1A2029" BorderBrush="#303845" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="ConnBadgeBorder" Background="#6E3630" CornerRadius="3" Padding="8,4" Margin="0,0,6,0">
+                        <TextBlock x:Name="ConnBadgeText" Text="DISCONNECTED" FontWeight="Bold"/>
+                    </Border>
+                    <TextBox x:Name="RepEndpointBox" Width="165" Text="tcp://127.0.0.1:5555" ToolTip="ZMQ REP Endpoint"/>
+                    <TextBox x:Name="PubEndpointBox" Width="165" Text="tcp://127.0.0.1:5556" ToolTip="ZMQ PUB Endpoint"/>
+                    <Button x:Name="ConnectBtn" Content="CONNECT" Click="OnConnectClick"/>
+                    <Button x:Name="DisconnectBtn" Content="DISCONNECT" Click="OnDisconnectClick"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Background="#263040" CornerRadius="3" Padding="8,4" Margin="4,0">
+                        <TextBlock x:Name="ModeBadgeText" Text="MODE: UNKNOWN" FontWeight="Bold"/>
+                    </Border>
+                    <Button x:Name="ModeT1Btn" Content="T1" Click="OnModeT1Click"/>
+                    <Button x:Name="ModeAutoBtn" Content="AUTO" Click="OnModeAutoClick"/>
+                    <Border Background="#263040" CornerRadius="3" Padding="8,4" Margin="8,0,4,0">
+                        <TextBlock x:Name="RunnerBadgeText" Text="STATE: UNKNOWN" FontWeight="Bold"/>
+                    </Border>
+                    <Border x:Name="HomedBadgeBorder" Background="#4A3818" CornerRadius="3" Padding="8,4" Margin="4,0">
+                        <TextBlock x:Name="HomedBadgeText" Text="HOMED: UNKNOWN" FontWeight="Bold"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="OverrideBadgeText" Text="OVR: ---%" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,6,0"/>
+                    <Button Content="0% HOLD" Background="#7A2E2E" Click="OnOverridePresetClick" Tag="0"/>
+                    <Button Content="25%" Click="OnOverridePresetClick" Tag="0.25"/>
+                    <Button Content="50%" Click="OnOverridePresetClick" Tag="0.50"/>
+                    <Button Content="100%" Click="OnOverridePresetClick" Tag="1.0"/>
+                    <Slider x:Name="OverrideSlider" Width="100" Minimum="0" Maximum="100" Value="100" VerticalAlignment="Center" Margin="6,0,0,0"
+                            PreviewMouseLeftButtonUp="OnOverrideSliderCommit" KeyUp="OnOverrideSliderKeyUp"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Authoritative Safety State Banner (No False-Safe Display F058) -->
+        <Border x:Name="SafetyBannerBorder" Grid.Row="1" Background="#7A271A" BorderBrush="#F85149" BorderThickness="2" CornerRadius="4" Padding="10,6" Margin="0,0,0,8">
+            <TextBlock x:Name="SafetyBannerText" Text="COMMUNICATION LOST / STALE — STATE UNKNOWN" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"/>
+        </Border>
+
+        <!-- Row 2: Main 3-Column SmartPAD Workspace -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="335"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="385"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Column: Robot/Tool Commissioning, Homing, Waypoint Job & Weld Recipe / CypWeld Import -->
+            <Border Grid.Column="0" Background="#181E27" BorderBrush="#2D3644" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,6,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="1. ROBOT &amp; TOOL COMMISSIONING" FontWeight="Bold" Foreground="#79C0FF" Margin="0,0,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ComboBox x:Name="CatalogCombo" Grid.Column="0" Margin="3"/>
+                            <Button x:Name="RefreshCatalogBtn" Grid.Column="1" Content="Scan" Click="OnRefreshCatalogClick"/>
+                        </Grid>
+                        <Button x:Name="SelectModelBtn" Content="ACTIVATE ROBOT MODEL" Click="OnSelectModelClick"/>
+                        <ComboBox x:Name="ToolCombo" Margin="3,4,3,3"/>
+                        <Button x:Name="SelectToolBtn" Content="SELECT ACTIVE TOOL" Click="OnSelectToolClick"/>
+                        <Grid Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="75"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="ToolIdBox" Grid.Column="0" Text="torch_custom" ToolTip="New TCP ID"/>
+                            <TextBox x:Name="ToolZMmBox" Grid.Column="1" Text="150.0" ToolTip="TCP Z (mm)"/>
+                            <Button x:Name="UpsertToolBtn" Grid.Column="2" Content="Upsert" Click="OnUpsertToolClick"/>
+                        </Grid>
+
+                        <Separator Margin="0,8"/>
+                        <TextBlock Text="2. AXIS HOMING (T1)" FontWeight="Bold" Foreground="#79C0FF" Margin="0,0,0,4"/>
+                        <UniformGrid Columns="2">
+                            <Button x:Name="StartHomingBtn" Content="START HOMING" Background="#1F4B3B" Click="OnStartHomingClick"/>
+                            <Button x:Name="StopHomingBtn" Content="STOP HOMING" Background="#6E2C2C" Click="OnStopHomingClick"/>
+                        </UniformGrid>
+
+                        <Separator Margin="0,8"/>
+                        <TextBlock Text="3. WAYPOINT TEACH &amp; JOB CONTROL" FontWeight="Bold" Foreground="#79C0FF" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="JobStatusText" Text="Waypoints: 0 | Job: EMPTY" Margin="3,0,3,4" Foreground="#A5D6FF"/>
+                        <UniformGrid Columns="2">
+                            <Button x:Name="TeachJointBtn" Content="TEACH JOINT" Click="OnTeachJointClick"/>
+                            <Button x:Name="TeachCartBtn" Content="TEACH CART" Click="OnTeachCartClick"/>
+                        </UniformGrid>
+                        <Grid Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="JobIdBox" Grid.Column="0" Text="weld_pass_01"/>
+                            <Button x:Name="SaveJobBtn" Grid.Column="1" Content="Save" Click="OnSaveJobClick"/>
+                            <Button x:Name="LoadJobBtn" Grid.Column="2" Content="Load" Click="OnLoadJobClick"/>
+                        </Grid>
+                        <UniformGrid Columns="4" Margin="0,2,0,0">
+                            <Button x:Name="StartJobBtn" Content="START" Background="#1F4B3B" Click="OnStartJobClick"/>
+                            <Button x:Name="PauseJobBtn" Content="PAUSE" Click="OnPauseJobClick"/>
+                            <Button x:Name="ResumeJobBtn" Content="RESUME" Click="OnResumeJobClick"/>
+                            <Button x:Name="StopJobBtn" Content="STOP" Background="#7A2E2E" Click="OnStopJobClick"/>
+                        </UniformGrid>
+
+                        <Separator Margin="0,8"/>
+                        <TextBlock Text="4. WELD RECIPE &amp; CYPWELD IMPORT" FontWeight="Bold" Foreground="#FFA657" Margin="0,0,0,4"/>
+                        <UniformGrid Columns="3">
+                            <TextBox x:Name="RecipeIdBox" Text="mig_std" ToolTip="Recipe ID"/>
+                            <TextBox x:Name="WireFeedBox" Text="6000" ToolTip="Wire Feed (mm/min)"/>
+                            <TextBox x:Name="TravelSpeedBox" Text="180" ToolTip="Travel Speed (mm/s)"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="5">
+                            <TextBox x:Name="VoltageBox" Text="21.0" ToolTip="Voltage (V)"/>
+                            <TextBox x:Name="CurrentBox" Text="180" ToolTip="Current (A)"/>
+                            <ComboBox x:Name="WeavePatternCombo" SelectedIndex="0" Margin="3">
+                                <ComboBoxItem Content="NONE"/>
+                                <ComboBoxItem Content="SINUSOIDAL"/>
+                                <ComboBoxItem Content="TRIANGULAR"/>
+                                <ComboBoxItem Content="LINEAR"/>
+                                <ComboBoxItem Content="CIRCULAR"/>
+                                <ComboBoxItem Content="FIGURE8"/>
+                                <ComboBoxItem Content="CRESCENT"/>
+                            </ComboBox>
+                            <TextBox x:Name="WeaveAmpBox" Text="0.8" ToolTip="Weave Amplitude (mm)"/>
+                            <TextBox x:Name="Figure8RatioBox" Text="0.5" ToolTip="Figure-8 Ratio (0..1]"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="3">
+                            <Button x:Name="ApplyRecipeBtn" Content="SET RECIPE &amp; WEAVE" Click="OnApplyRecipeClick"/>
+                            <Button x:Name="ImportWeldJobBtn" Content="IMPORT CYPWELD" Click="OnImportWeldJobClick"/>
+                            <Button x:Name="PlanContWeldBtn" Content="PLAN CONT. WELD" Background="#1E4D6B" IsEnabled="False" Click="OnPlanContinuousWeldClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2">
+                            <Button x:Name="DryRunT1Btn" Content="T1 DRY-RUN" Background="#264653" Click="OnStartT1DryRunClick"/>
+                            <Button x:Name="ArcStopBtn" Content="ARC STOP!" Background="#8B2626" Click="OnArcStopClick"/>
+                        </UniformGrid>
+
+                        <Separator Margin="0,8"/>
+                        <TextBlock Text="5. CALIBRATION &amp; AI SCAN-TO-WELD" FontWeight="Bold" Foreground="#7EE787" Margin="0,0,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="CalibFrameIdBox" Grid.Column="0" Text="wp_cell_01" ToolTip="Workpiece Frame ID (!= base)"/>
+                            <Button x:Name="TriggerScanBtn" Grid.Column="1" Content="SCAN SEAM" Background="#1E4D6B" Click="OnTriggerScanClick"/>
+                        </Grid>
+                        <UniformGrid Columns="3">
+                            <Button x:Name="TcpCalibStartBtn" Content="TCP Start" Click="OnTcpCalibStartClick"/>
+                            <Button x:Name="TcpCalibPtBtn" Content="TCP +Pt" Click="OnTcpCalibPtClick"/>
+                            <Button x:Name="TcpCalibFinBtn" Content="TCP Solve" Click="OnTcpCalibFinClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="3">
+                            <Button x:Name="BaseCalibStartBtn" Content="Base Start" Click="OnBaseCalibStartClick"/>
+                            <Button x:Name="BaseCalibPtBtn" Content="Base +Pt" Click="OnBaseCalibPtClick"/>
+                            <Button x:Name="BaseCalibFinBtn" Content="Base Solve" Click="OnBaseCalibFinClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="5">
+                            <Button x:Name="PosBaseStartBtn" Content="PosB" IsEnabled="False" Click="OnPosBaseStartClick"/>
+                            <Button x:Name="PosWpStartBtn" Content="PosWP" IsEnabled="False" Click="OnPosWpStartClick"/>
+                            <Button x:Name="PosVerifyStartBtn" Content="PosVer" IsEnabled="False" Click="OnPosVerifyStartClick"/>
+                            <Button x:Name="PosRecordPtBtn" Content="Pos+Pt" IsEnabled="False" Click="OnPosRecordPtClick"/>
+                            <Button x:Name="PosFinishBtn" Content="PosSlv" IsEnabled="False" Click="OnPosFinishClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2">
+                            <Button x:Name="PosZeroBtn" Content="POS 0° (T1)" IsEnabled="False" Click="OnPosZeroClick"/>
+                            <Button x:Name="PlanRtcpWeldBtn" Content="PLAN PA/1G RTCP" Background="#1E4D6B" IsEnabled="False" Click="OnPlanRtcpWeldClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2">
+                            <Button x:Name="AcceptSeamBtn" Content="ACCEPT PROPOSAL" Background="#1F4B3B" IsEnabled="False" Click="OnAcceptSeamClick"/>
+                            <Button x:Name="RejectSeamBtn" Content="REJECT PROPOSAL" Background="#6E2C2C" IsEnabled="False" Click="OnRejectSeamClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="4" Margin="0,2,0,0">
+                            <Button x:Name="Locate6dBtn" Content="LOC 6D" Background="#1E4D6B" IsEnabled="False" Click="OnLocate6dClick"/>
+                            <Button x:Name="AcceptPose6dBtn" Content="ACC 6D" Background="#1F4B3B" IsEnabled="False" Click="OnAcceptPose6dClick"/>
+                            <Button x:Name="RejectPose6dBtn" Content="REJ 6D" Background="#6E2C2C" IsEnabled="False" Click="OnRejectPose6dClick"/>
+                            <Button x:Name="OptimizeDpRtcpBtn" Content="DP RTCP" Background="#1E4D6B" IsEnabled="False" Click="OnOptimizeDpRtcpClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="5" Margin="0,2,0,0">
+                            <Button x:Name="ExtractCadBtn" Content="CAD EXT" Background="#1E4D6B" IsEnabled="False" Click="OnExtractCadClick"/>
+                            <Button x:Name="AcceptCadBtn" Content="ACC CAD" Background="#1F4B3B" IsEnabled="False" Click="OnAcceptCadClick"/>
+                            <Button x:Name="RejectCadBtn" Content="REJ CAD" Background="#6E2C2C" IsEnabled="False" Click="OnRejectCadClick"/>
+                            <Button x:Name="PlanMultiSeamBtn" Content="M-SEAM" Background="#1E4D6B" IsEnabled="False" Click="OnPlanMultiSeamClick"/>
+                            <Button x:Name="JogLockedTcpBtn" Content="LK JOG" Focusable="False" IsEnabled="False" Click="OnJogLockedTcpClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="5" Margin="0,2,0,0">
+                            <Button x:Name="PayloadCfgBtn" Content="PAYLOAD" IsEnabled="False" Click="OnPayloadCfgClick"/>
+                            <Button x:Name="AnalyzeGrooveBtn" Content="GROOVE" Background="#1E4D6B" IsEnabled="False" Click="OnAnalyzeGrooveClick"/>
+                            <Button x:Name="AcceptGrooveBtn" Content="ACC GRV" Background="#1F4B3B" IsEnabled="False" Click="OnAcceptGrooveClick"/>
+                            <Button x:Name="RejectGrooveBtn" Content="REJ GRV" Background="#6E2C2C" IsEnabled="False" Click="OnRejectGrooveClick"/>
+                            <Button x:Name="PlanSplineBtn" Content="SPLINE" Background="#1E4D6B" IsEnabled="False" Click="OnPlanSplineClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="4" Margin="0,2,0,0">
+                            <Button x:Name="AckBackwardBtn" Content="BWD ACK" Background="#8A4B08" IsEnabled="False" Click="OnAckBackwardClick"/>
+                            <Button x:Name="StepBackwardBtn" Content="BWD T1" Focusable="False" IsEnabled="False" Click="OnStepBackwardClick"/>
+                            <Button x:Name="OverlapRestartBtn" Content="OVL RST" Background="#1F4B3B" IsEnabled="False" Click="OnOverlapRestartClick"/>
+                            <Button x:Name="ExportBundleBtn" Content="BUNDLE" IsEnabled="False" Click="OnExportBundleClick"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="4" Margin="0,2,0,0">
+                            <Button x:Name="InspectBeadBtn" Content="BEAD QA" Background="#1E4D6B" IsEnabled="False" Click="OnInspectBeadClick"/>
+                            <Button x:Name="AcceptBeadBtn" Content="ACC RWK" Background="#1F4B3B" IsEnabled="False" Click="OnAcceptBeadClick"/>
+                            <Button x:Name="RejectBeadBtn" Content="REJ BEAD" Background="#6E2C2C" IsEnabled="False" Click="OnRejectBeadClick"/>
+                            <Button x:Name="Cia402EnableBtn" Content="DRV 0x0F" IsEnabled="False" Click="OnCia402EnableClick"/>
+                        </UniformGrid>
+                        <CheckBox x:Name="BeadDefectCheckBox" Foreground="#F0F6FC" Margin="2,2,2,0" IsEnabled="False"
+                                  Content="Confirm T1 Bead Defect Inspected" Click="OnBeadDefectCheckClicked"/>
+                        <UniformGrid Columns="3" Margin="0,2,0,0">
+                            <Button x:Name="AckBeadDefectBtn" Content="ACK DEF" Background="#8A4B08" IsEnabled="False" Click="OnAckBeadDefectClick"/>
+                            <Button x:Name="RunTendSkillBtn" Content="TEND E7" Background="#1E4D6B" IsEnabled="False" Click="OnRunTendSkillClick"/>
+                            <Button x:Name="RunReworkSkillBtn" Content="CAP RWK" Background="#1F4B3B" IsEnabled="False" Click="OnRunReworkSkillClick"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Center Column: 3-State Deadman Switch & Press-and-Hold Jog Pad -->
+            <Border Grid.Column="1" Background="#181E27" BorderBrush="#2D3644" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="3-POSITION ENABLING SWITCH (DEADMAN — T1 REQUIRED)" FontWeight="Bold" Foreground="#FFA657" Margin="0,0,0,6"/>
+                    <UniformGrid Columns="3" Margin="0,0,0,6">
+                        <Button x:Name="DeadmanReleasedBtn" Content="0: RELEASED (OFF)" Click="OnDeadmanReleasedClick"/>
+                        <Button x:Name="DeadmanCenterBtn" Content="1: CENTER HOLD (ENABLE)" Background="#215A39" Click="OnDeadmanCenterClick"/>
+                        <Button x:Name="DeadmanPanicBtn" Content="2: PANIC SQUEEZE (STOP!)" Background="#8B2626" Click="OnDeadmanPanicClick"/>
+                    </UniformGrid>
+                    <TextBlock x:Name="DeadmanStatusText" Text="Deadman: RELEASED | Jog: INACTIVE" FontWeight="Bold" Margin="3,0,3,10"/>
+
+                    <StackPanel x:Name="JogPadPanel" IsEnabled="False">
+                        <TextBlock x:Name="JointJogHeaderText" Text="PRESS &amp; HOLD JOINT JOG (±3.0 deg / T1 10%)" FontWeight="Bold" Foreground="#79C0FF" Margin="0,0,0,4"/>
+                        <UniformGrid x:Name="JointJogGrid" Columns="4">
+                            <TextBlock Text="J1" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button Content="J1 -" Tag="J:0:-3.0"/>
+                            <Button Content="J1 +" Tag="J:0:3.0"/>
+                            <TextBlock Text="Base" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="J2" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button Content="J2 -" Tag="J:1:-3.0"/>
+                            <Button Content="J2 +" Tag="J:1:3.0"/>
+                            <TextBlock Text="Shoulder" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="J3" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button Content="J3 -" Tag="J:2:-3.0"/>
+                            <Button Content="J3 +" Tag="J:2:3.0"/>
+                            <TextBlock Text="Elbow" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="J4" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button Content="J4 -" Tag="J:3:-3.0"/>
+                            <Button Content="J4 +" Tag="J:3:3.0"/>
+                            <TextBlock Text="Wrist 1" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="J5" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button Content="J5 -" Tag="J:4:-3.0"/>
+                            <Button Content="J5 +" Tag="J:4:3.0"/>
+                            <TextBlock Text="Wrist 2" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="J6" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button Content="J6 -" Tag="J:5:-3.0"/>
+                            <Button Content="J6 +" Tag="J:5:3.0"/>
+                            <TextBlock Text="Flange" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="E1" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button x:Name="E1JogNegBtn" Content="E1 -" Tag="J:6:-3.0" IsEnabled="False"/>
+                            <Button x:Name="E1JogPosBtn" Content="E1 +" Tag="J:6:3.0" IsEnabled="False"/>
+                            <TextBlock Text="Pos Tilt" VerticalAlignment="Center" Foreground="#8B949E"/>
+                            <TextBlock Text="E2" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold"/>
+                            <Button x:Name="E2JogNegBtn" Content="E2 -" Tag="J:7:-3.0" IsEnabled="False"/>
+                            <Button x:Name="E2JogPosBtn" Content="E2 +" Tag="J:7:3.0" IsEnabled="False"/>
+                            <TextBlock Text="Pos Rot" VerticalAlignment="Center" Foreground="#8B949E"/>
+                        </UniformGrid>
+                        <Grid x:Name="NdofJogBar" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="105"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="N-DOF Axis:" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="NdofAxisCombo" Grid.Column="1" SelectedIndex="0" SelectionChanged="OnNdofAxisSelectionChanged" Margin="2"/>
+                            <Button x:Name="NdofJogNegBtn" Grid.Column="2" Content="AXIS -" Tag="N:-1"/>
+                            <Button x:Name="NdofJogPosBtn" Grid.Column="3" Content="AXIS +" Tag="N:1"/>
+                            <TextBlock x:Name="NdofUnitText" Grid.Column="4" Text="±3.0 deg" VerticalAlignment="Center" Foreground="#8B949E" Margin="6,0,0,0"/>
+                        </Grid>
+
+                        <Separator Margin="0,12"/>
+                        <TextBlock Text="PRESS &amp; HOLD CARTESIAN BASE→TCP JOG (±10.0 mm / T1 10%)" FontWeight="Bold" Foreground="#79C0FF" Margin="0,0,0,4"/>
+                        <UniformGrid x:Name="CartJogGrid" Columns="6">
+                            <Button Content="X -10" Tag="C:-10:0:0"/>
+                            <Button Content="X +10" Tag="C:10:0:0"/>
+                            <Button Content="Y -10" Tag="C:0:-10:0"/>
+                            <Button Content="Y +10" Tag="C:0:10:0"/>
+                            <Button Content="Z -10" Tag="C:0:0:-10"/>
+                            <Button Content="Z +10" Tag="C:0:0:10"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Right Column: 6-Axis Joint, Authoritative Base->TCP, Weld Supervision & Trusted Hardware I/O -->
+            <Border Grid.Column="2" Background="#181E27" BorderBrush="#2D3644" BorderThickness="1" CornerRadius="4" Padding="12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock x:Name="JointHeaderText" Text="6-AXIS JOINT TELEMETRY (deg | deg/s)" FontWeight="Bold" Foreground="#7EE787" Margin="0,0,0,4"/>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="JointReadoutText" FontFamily="Consolas" FontSize="12.5" Text="J1..J6: --- (NO TELEMETRY)"/>
+                        </Border>
+
+                        <TextBlock Text="AUTHORITATIVE BASE → TCP POSE (mm | deg)" FontWeight="Bold" Foreground="#7EE787" Margin="0,0,0,4"/>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="TcpReadoutText" FontFamily="Consolas" FontSize="12.5" Text="TCP: --- (NO TELEMETRY)"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="EXT AXES &amp; RTCP SUPERVISION" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center"/>
+                            <Border x:Name="ExtAxesBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="ExtAxesBadgeText" FontSize="11.5" FontWeight="Bold" Text="EXT AXES: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="ExtAxesReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="EXT AXES: UNKNOWN (TELEMETRY OFFLINE / STALE)"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="WELD PROCESS TELEMETRY (REQ vs MEAS)" FontWeight="Bold" Foreground="#FFA657" VerticalAlignment="Center"/>
+                            <Border x:Name="WeldBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="WeldArcBadgeText" FontSize="11.5" FontWeight="Bold" Text="ARC: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="WeldReadoutText" FontFamily="Consolas" FontSize="12" Text="WELD: UNKNOWN (TELEMETRY OFFLINE / STALE)"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="LIVE SEAM TRACKING &amp; IK SOLVER" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center"/>
+                            <Border x:Name="SeamTrackBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="SeamTrackBadgeText" FontSize="11.5" FontWeight="Bold" Text="SEAM TRACK: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,4">
+                            <TextBlock x:Name="SeamTrackReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="SEAM TRACK: UNKNOWN (TELEMETRY OFFLINE / STALE)&#x0a;IK SOLVER: UNKNOWN | OFFSET: ---"/>
+                        </Border>
+                        <UniformGrid Columns="3" Margin="0,0,0,8">
+                            <Button x:Name="SeamTrackEnableBtn" Content="SEAM ARM" Background="#1F4B3B" IsEnabled="False" Click="OnSeamTrackEnableClick"/>
+                            <Button x:Name="SeamTrackDisableBtn" Content="SEAM OFF" Background="#6E2C2C" IsEnabled="False" Click="OnSeamTrackDisableClick"/>
+                            <Button x:Name="SeamTrackResetBtn" Content="SEAM RST" IsEnabled="False" Click="OnSeamTrackResetClick"/>
+                        </UniformGrid>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="WORKCELL 6D &amp; HAND-EYE SUPERVISION" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center"/>
+                            <Border x:Name="Workcell6dBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="Workcell6dBadgeText" FontSize="11.5" FontWeight="Bold" Text="WORKPIECE 6D: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="Workcell6dReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="WORKPIECE 6D: UNKNOWN (TELEMETRY OFFLINE / STALE)&#x0a;HAND-EYE: UNKNOWN | DP RTCP: UNKNOWN"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="CAD MULTI-SEAM, ZONES &amp; 4-PIN" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center"/>
+                            <Border x:Name="CadMultiSeamBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="CadMultiSeamBadgeText" FontSize="11.5" FontWeight="Bold" Text="CAD MULTI-SEAM: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="CadMultiSeamReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="CAD MULTI-SEAM: UNKNOWN (TELEMETRY OFFLINE / STALE)&#x0a;ZONES: UNKNOWN | 4-PIN ROOT: UNKNOWN"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="WAVE 7: PAYLOAD, AUT EXT &amp; SPLINE" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center"/>
+                            <Border x:Name="Wave7CellBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="Wave7CellBadgeText" FontSize="11.5" FontWeight="Bold" Text="WAVE 7: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="Wave7CellReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="WAVE 7: UNKNOWN (TELEMETRY OFFLINE / STALE)&#x0a;PAYLOAD: UNKNOWN | $USER_SAF / AUT EXT: UNKNOWN"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="WAVE 8: LOGBOOK, SPS.SUB, CIA-402 &amp; BEAD QA" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center"/>
+                            <Border x:Name="Wave8OpsBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="Wave8OpsBadgeText" FontSize="11.5" FontWeight="Bold" Text="WAVE 8: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="Wave8OpsReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="WAVE 8: UNKNOWN (TELEMETRY OFFLINE / STALE)&#x0a;LOGBOOK / SPS.SUB / CIA-402 / BEAD QA: UNKNOWN"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="AI PERCEPTION &amp; CALIBRATION" FontWeight="Bold" Foreground="#79C0FF" VerticalAlignment="Center"/>
+                            <Border x:Name="PerceptionBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="PerceptionBadgeText" FontSize="11.5" FontWeight="Bold" Text="PERCEPTION: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,8">
+                            <TextBlock x:Name="ScanReadoutText" FontFamily="Consolas" FontSize="12" Text="PERCEPTION: UNKNOWN (TELEMETRY OFFLINE / STALE)"/>
+                        </Border>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="DATA PLANE &amp; MODEL ROLLOUT" FontWeight="Bold" Foreground="#D2A8FF" VerticalAlignment="Center"/>
+                            <Border x:Name="DataPlaneBadgeBorder" Grid.Column="1" Background="#6E4B16" CornerRadius="3" Padding="6,2">
+                                <TextBlock x:Name="DataPlaneBadgeText" FontSize="11.5" FontWeight="Bold" Text="DATA PLANE: UNKNOWN"/>
+                            </Border>
+                        </Grid>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8" Margin="0,0,0,6">
+                            <TextBlock x:Name="DataPlaneReadoutText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Text="DATA PLANE: UNKNOWN | MODEL: UNKNOWN | DISK: UNKNOWN"/>
+                        </Border>
+                        <CheckBox x:Name="ModelRolloutCheckBox" Foreground="#F0F6FC" Margin="2,0,2,4" IsEnabled="False"
+                                  Content="Confirm Model Switch (Cell IDLE &amp; Holdout Verified)" Click="OnModelRolloutCheckClicked"/>
+                        <UniformGrid Columns="3" Margin="0,0,0,8">
+                            <Button x:Name="RefreshRegistryBtn" Content="Refresh Reg" IsEnabled="False" Click="OnRefreshRegistryClick"/>
+                            <Button x:Name="PromoteCanaryBtn" Content="PROMOTE" Background="#1F4B3B" IsEnabled="False" Click="OnPromoteCanaryClick"/>
+                            <Button x:Name="RollbackModelBtn" Content="ROLLBACK" Background="#6E2C2C" IsEnabled="False" Click="OnRollbackModelClick"/>
+                        </UniformGrid>
+
+                        <TextBlock Text="TRUSTED HARDWARE SAFETY &amp; I/O" FontWeight="Bold" Foreground="#FFA657" Margin="0,0,0,4"/>
+                        <Border Background="#0D1117" CornerRadius="3" Padding="8">
+                            <TextBlock x:Name="IoFlagsText" FontFamily="Consolas" FontSize="12.5" Text="ESTOP: UNKNOWN&#x0a;DRIVE: UNKNOWN&#x0a;VERDICT: UNKNOWN&#x0a;SEQ: ---"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Row 3: Bottom Alarm & Mandatory 2-Step Safety Fault Recovery Strip -->
+        <Border Grid.Row="3" Background="#1C2128" BorderBrush="#484F58" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,8,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="AlarmDetailText" Grid.Column="0" VerticalAlignment="Center" Text="Violation: NONE | Ready for commissioning" Foreground="#FFB86C" TextTrimming="CharacterEllipsis"/>
+                <CheckBox x:Name="PhysicalCheckBox" Grid.Column="1" VerticalAlignment="Center" Margin="12,0" Foreground="#F0F6FC" IsEnabled="False"
+                          Content="Step 1: Physical Cell Inspected &amp; Fault Cleared" Click="OnPhysicalCheckClicked"/>
+                <Button x:Name="AckFaultBtn" Grid.Column="2" Content="Step 2: ACKNOWLEDGE FAULT" Background="#8A4B08" IsEnabled="False" Click="OnAckFaultClick"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

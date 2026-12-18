@@ -1,0 +1,44 @@
+# Checkpoint: B22-U4-APP-CANARY-IPC-E2E
+
+- **Trạng thái:** `MERGED_LOCAL_CONSOLIDATED_MAIN_DUAL_REVIEW_READY_PENDING_R3_SIGNOFF` (`repo-perception-ai @ 18544f2d`, `repo-controller-app @ 1ca1671e` [gồm `fix4 @ f7c8ba73` + `fix5 @ 349b498f`], và `repo-hmi @ 0ea5600b` đã vượt trọn vẹn **Round-3 Dual Independent Read-Only Review** ở cả `brand-spec-reviewer` `5212e773` & `brand-code-reviewer` `007db1e3` với **`VERDICT: READY` (`0 BLOCKER / 0 MAJOR`)**; tái kiểm chứng 100% PASS; chỉ còn chờ **Human Safety Review (`R3`) sign-off**)
+- **Last updated:** `2026-12-03`
+- **Risk Tier:** `R2` (hợp nhất toàn bộ Batch B22 gồm `U1 R2`, `U2 R3`, `U3 R3`, `U4 R2`, `fix1..fix5` `R3` vào nhánh `main` cục bộ 3 repo đích)
+- **Repos / Branches / Commits:**
+  - `repo-perception-ai`: `b22/per-shadow-canary` @ `3f9337bf` (`PROD_DIFF = 541`) → `e498dc1a` → `fix1` @ `1fccbf12` (`PROD_DIFF = 45`) → `a11aa45c` → `fix2` @ `6aa76edc` (`PROD_DIFF = 30`) → `31abf532` → `b22/per-shadow-canary-fix3` @ **`90b65aa615ee07a1c899644d8ca64a7246301cad`** (`PROD_DIFF = 91 <= 800`) → `--no-ff` `main` @ **`18544f2d6aaccfabb99199673446487743967723`** (`dirty=0`, untouched in `fix4`/`fix5`, Round-2 dual review `0 BLOCKER / 0 MAJOR`)
+  - `repo-controller-app`: `b22/app-skill-template-gate` @ `2b3e78f4` (`PROD_DIFF = 578`) → `b22/app-8gate-autonomy` @ `ab066885` (`PROD_DIFF = 539`) → `b22/app-canary-ipc-e2e` @ `42bbf139` (`PROD_DIFF = 573`) → `fix1` @ `ff756396` → `a3bf3503` → `r3-fix` @ `47866217` (`PROD_DIFF = 437`) → `cc7578d3` → `r3-fix2` @ `ca4fe58d` (`PROD_DIFF = 378`) → `a517342a` → `r3-fix3` @ `183c3676` (`PROD_DIFF = 192`) → `1585faa1` → `r3-fix4` @ `f7c8ba73` (`PROD_DIFF = 147`) → `30dba691` → `b22/app-autonomy-r3-fix5` @ **`349b498f9d6259d1a1828e3632f2e728769f7f46`** (`PROD_DIFF = 49 <= 800`) → `--no-ff` `main` @ **`1ca1671eb8c56e5120df80ffb6b851dbb9858539`** (`dirty=0`)
+  - `repo-hmi`: `b22/hmi-canary-autonomy-e2e` @ `4fa3a716` (`PROD_DIFF = 315`) → `3e35c3d4` → `fix1` @ `98c2c2f2` (`PROD_DIFF = 101`) → `aac01d5a` → `fix2` @ `1c0093b5` (`PROD_DIFF = 132`) → `f9436bd2` → `b22/hmi-canary-autonomy-e2e-fix3` @ **`10f81e283018de21dc1ccade05940aeeb6f1f4e6`** (`PROD_DIFF = 34 <= 800`, `0` NuGet) → `--no-ff` `main` @ **`0ea5600b6a3e5fa64d70ee4be71d3ecb8fbdab13`** (`dirty=0`, untouched in `fix4`/`fix5`, Round-2 dual review `0 BLOCKER / 0 MAJOR`)
+- **Worktrees preserved:** 17 worktrees (`16` trước đó + `u234-app-autonomy-r3-fix5-wt`) under `debug_output/B22-VISION-VLA-TWO-TIER-AUTONOMY-V4/`.
+
+## 1. Files & Ceilings (Round-2 Fix4 + Skeptical Fix5 on `repo-controller-app`)
+- `repo-controller-app` R3 fix4 (`f7c8ba73`, `PROD_DIFF = 147`) + R3 fix5 (`349b498f`, `PROD_DIFF = 49`, `0` header edits): headers `Wave8CellOpsCoordinator.hpp=49`, `BoundedAutonomyGateEngine.hpp=94`, `AutonomyTemplateIpcModule.hpp=38`, `ApprovedSkillTemplateRegistry.hpp=90`, `CellSharedContext.hpp=60` (all `< 100`), `.cpp` `Wave8CellOpsCoordinator.cpp=428`, `BoundedAutonomyGateEngine.cpp=499`, `AutonomyTemplateIpcModule.cpp=495`, `ApprovedSkillTemplateRegistry.cpp=499`, `CellSharedContext.cpp=140` (all `<= 500`), `0` edits to `CMakeLists.txt` or pre-B22 tests, `0` touches to `repo-perception-ai` or `repo-hmi`.
+  - **Fix4 (`f7c8ba73`):** đóng `MAJOR-1 / MAJOR-R2-1`, `Code MINOR-1/2`, `Spec MINOR-1/3/4` + regression Triggers A–D.
+  - **Fix5 (`349b498f`):** (1) `Wave8CellOpsCoordinator::SyncAndCheckLogbookHealthy` khóa fail-closed khi `exists`/`is_regular_file` trả `ec` (`logbook_corrupt_ = true`) và nạp đồng bộ `logbook_ = std::move(chk)` + `last_log_code_`/`last_log_msg_` để không ghi đè xóa mất bản ghi `safety_protected` trên đĩa ngay cả khi không gọi lại `SELECT_ROBOT_MODEL` (hoặc sau lỗi bán phần `LogOperatorEvent`); (2) `BoundedAutonomyGateEngine` thay `"`/`\` trong `TruncAscii` + fallback `<= 512 B` chặn tràn `StructuredLogbookEngine::Append`; (3) nâng cấp `LOG_ERROR` / `|logbook_save_failed` TRƯỚC khi phát `D7`/`D10`/`D9` để `D10` ghi đúng `LOG_ERROR`, `D9` không báo `OK` giả và `D7` không ghi `AUTONOMY_CYCLE_COMPLETED` giả; (4) `ComputeRelativePoseDeltaSe3` xóa `out_delta = {}` nếu không hữu hạn; (5) bọc `try/catch (...) { return true; }` trong lambda `noexcept` `SetCellBusyCallback` (`CellSharedContext.cpp:30`).
+
+## 2. Consolidated Verification Evidence on `main` (Post-Fix5)
+- `repo-perception-ai` `main @ 18544f2d` (untouched since `fix3`, Round-2 dual review `0 BLOCKER / 0 MAJOR`): MSVC Release `0W/0E`, CTest **`9/9` PASS** (`5.07 s`), `pytest` **`19/19` PASS** (`14.69 s`).
+- `repo-controller-app` `main @ 1ca1671e`: MSVC Release `0W/0E`, full CTest batch **`41/45` PASS** (`319.09 s` ở mức ưu tiên mặc định Normal, bao gồm đủ 3 suite B22, `#35 test_offline_rtcp_dp_optimizer` `2.54 s` & `#42 test_wave8_ops_ipc` `7.33 s`; solo reruns cho 4 test tiền-B22 chạm tải CPU/B18: `#10` `41.13 s`, `#19` `3.38 s`, `#40` `2.07 s`, `#39` `33.48 s` — **`45/45` verified PASS ở Normal priority**; B22 solo suite: `#2 test_b22_canary_autonomy_ipc` `3.05 s`, `#3 test_bounded_autonomy_8gate_r3` `19.90 s` [`logbook_p50=29.3 µs, p95=36.1 µs, max_d9_d10_skew_ns=0`], `#38 test_skill_template_gate_r3` `2.08 s`).
+- `repo-hmi` `main @ 0ea5600b` (untouched since `fix3`, Round-2 dual review `0 BLOCKER / 0 MAJOR`):
+  - Live `RobotHmi.SdkTests.exe` (against newly built `repo-controller-app @ 1ca1671e`): **`[B23-SDK-TESTS] ALL PASSED`** (live `ipc/1.1` parity + ALL 6+1 fixture FK `0.000E+000 mm < 1e-3 mm` & `<= 2.107E-008 rad` + B22 `AutonomyAndCanarySdkTests`).
+  - **FULL 3-process real E2E `RobotHmi.Tests.exe` + Flywheel CLI** (against newly built `repo-controller-app @ 1ca1671e` + `repo-perception-ai @ 18544f2d`): **100% PASS** (`EXIT_CODE=0`, `F059_VIOLATIONS=0`, `[STA_WPF_SMOKE_PASS]`, `[B20_NDOF_E2E_PASS]`, `p50_ms=25.79 p99_ms=42.94 < 100 ms`, `joints=535244 weld=24933 d7=392 d8=18616 d10=6 d9=298 interventions=123 max_skew_ns=250000 < 1 ms`, `disk_pct=95.00 dropped_d1=558 d10_protected=true`, `[B22_AUTONOMY_E2E_PASS] multipass_auto=4 live_bead_qa=ok user_saf_block=ok shadow_canary_d9_rows=5 sess_d9_audit_rows=10 g1_drift=ok g2_env=ok g4_trim=ok g6_latch_t1=ok f059=0 d10_protected=true`, `LEAKED_PROCESSES=0`; chạy ở `High` priority do host Windows đang có build `cl`/`dotnet` nền ngoài dự án; `--b22-only` cũng đạt `EXIT_CODE=0` ở Normal priority).
+  - `pack_hmi_sdk.ps1` v`0.1.0` (`nupkg_r3fix3`): **5/5 GATES PASS** (unchanged on `repo-hmi @ 0ea5600b`).
+- `./scripts/gate_local.sh --strict` (plain default priority via Git Bash): **`LOCAL_GATE: PASS`** (`9/9` protected checksums, `2/2` `0.06 s` + `35/35` `18.19 s` + `4/4` `0.46 s` CTest PASS).
+- Forbidden sibling repos untouched (`repo-contracts` `80cc42a4` dirty=0, `repo-core-kernel` `fb14ba0e` dirty=0, `repo-hardware` `00080f74` dirty=0, `repo-docs` `caa01181` dirty=5).
+
+## 3. Dual Independent Read-Only Review & R3 Human Sign-Off Queue
+- **Round 1 (`NOT_READY`):** `brand-spec-reviewer` (`b7d24929`: `0B/4M/13m`) & `brand-code-reviewer` (`09289e97`: `5B/6M/8m`) → closed in `fix2` + `fix3`.
+- **Fresh Round 2 (`5212e773` & `007db1e3` on `18544f2d`, `1585faa1`, `0ea5600b`):**
+  - `repo-perception-ai @ 18544f2d` & `repo-hmi @ 0ea5600b`: **PASSED (`0 BLOCKER / 0 MAJOR`)** in BOTH reviewers (untouched since).
+  - `repo-controller-app @ 1585faa1`: `0 BLOCKER / 1 MAJOR` (`MAJOR-1 / MAJOR-R2-1`) + targeted `MINOR`s → closed in `fix4 @ f7c8ba73` → `30dba691` + skeptical review hardening `fix5 @ 349b498f` → `--no-ff` `1ca1671e`.
+- **Round 3 (`VERDICT: READY` trên toàn bộ 3 nhánh `main` hợp nhất `18544f2d`, `1ca1671e`, `0ea5600b`):**
+  - `brand-spec-reviewer` (`5212e773-f38f-4266-ad8b-1959aaedeb8d`): **`VERDICT: READY`** (`0 BLOCKER / 0 MAJOR / 3 MINOR` phi-chặn; đóng trọn `MAJOR-1`, `MINOR-1..4`, và xác minh `fix5`).
+  - `brand-code-reviewer` (`007db1e3-b5b9-4e3d-be70-f45509f6bec2`): **`VERDICT: READY`** (`0 BLOCKER / 0 MAJOR / 4 MINOR` phi-chặn; đóng trọn `MAJOR-R2-1`, `MINOR-1/2`, và xác minh `fix5`).
+  - `B22-DEBT-01` chuyển **`CLOSED_ROUND3_DUAL_REVIEW_READY`**; các mục `MINOR` phi-chặn được theo dõi tại `DEBT.md` (`B22-DEBT-02`).
+- **8 commit `R3` trên `repo-controller-app` chờ Human Safety Review (`R3`) sign-off (Simulation / Local Consolidated Main):**
+  - `2b3e78f47bd22b7127b6ccc9225c209c19baa436` (`B22-U2-APP-SKILL-TEMPLATE-GATE`)
+  - `ab066885e39c85d26f7d7bcedc559a507c34681e` (`B22-U3-APP-8GATE-AUTONOMY`)
+  - `47866217f29cd2a2c6063a0a2218ed0fbbc7a6e0` (`B22-U2/U3/U4 R3 fix1 hardening`)
+  - `ca4fe58d7285379b9010ba25655fec1d259836c8` (`B22-U2/U3/U4 R3 Round-1 dual-review fix2`)
+  - `183c36765f8e43867256ee59caff97cbdd4b5900` (`B22-U3/U4 R3 Skeptical Review fix3`)
+  - `f7c8ba73e591d758fefac705e3e4b7742d071d82` (`B22-U2/U3/U4 R3 Round-2 MAJOR fix4`)
+  - `349b498f9d6259d1a1828e3632f2e728769f7f46` (`B22-U3/U4 R3 Skeptical Review fix5`)
+  - `1ca1671eb8c56e5120df80ffb6b851dbb9858539` (`repo-controller-app main consolidated --no-ff merge`)

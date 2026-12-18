@@ -1,0 +1,11 @@
+<UserControl x:Class="RobotController.UI.Hmi.Jog.JogTabsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Shell/HmiTheme.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
+ <UniformGrid Rows="1">
+  <Button Content="General" Command="{Binding NavigateCommand}" CommandParameter="UI02-JOG-GENERAL-R04"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiTab}"><Style.Triggers><DataTrigger Binding="{Binding Screen}" Value="UI02-JOG-GENERAL-R04"><Setter Property="BorderBrush" Value="#25C8F0"/><Setter Property="BorderThickness" Value="1,1,2,4"/></DataTrigger><DataTrigger Binding="{Binding Screen}" Value="UI04-RUNMODE-R07"><Setter Property="BorderBrush" Value="#25C8F0"/><Setter Property="BorderThickness" Value="1,1,2,4"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
+  <Button Content="Keys" Command="{Binding NavigateCommand}" CommandParameter="UI02-JOG-KEYS-R04"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiTab}"><Style.Triggers><DataTrigger Binding="{Binding Screen}" Value="UI02-JOG-KEYS-R04"><Setter Property="BorderBrush" Value="#25C8F0"/><Setter Property="BorderThickness" Value="1,1,2,4"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
+  <Button Style="{StaticResource HmiTab}" Content="Mouse" IsEnabled="False" ToolTip="Deferred — no supported mouse jog"/>
+  <Button Style="{StaticResource HmiTab}" Content="Kcp Pos." IsEnabled="False" ToolTip="Unsupported physical KCP position"/>
+  <Button Content="Act. Tool/Base" Command="{Binding NavigateCommand}" CommandParameter="UI02-ACTIVE-FRAMES-R04"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource HmiTab}"><Style.Triggers><DataTrigger Binding="{Binding Screen}" Value="UI02-ACTIVE-FRAMES-R04"><Setter Property="BorderBrush" Value="#25C8F0"/><Setter Property="BorderThickness" Value="1,1,2,4"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
+ </UniformGrid>
+</UserControl>

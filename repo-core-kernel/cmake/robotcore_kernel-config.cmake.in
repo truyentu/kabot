@@ -1,0 +1,31 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Eigen3 3.4)
+find_dependency(robotcontracts 0.1.1 CONFIG)
+find_dependency(spdlog)
+find_dependency(yaml-cpp)
+
+if(NOT TARGET yaml-cpp::yaml-cpp AND TARGET yaml-cpp)
+    add_library(yaml-cpp::yaml-cpp INTERFACE IMPORTED)
+    set_target_properties(yaml-cpp::yaml-cpp PROPERTIES
+        INTERFACE_LINK_LIBRARIES "yaml-cpp"
+    )
+endif()
+
+set(ROBOTKERNEL_HAS_OROCOS_KDL @ROBOTKERNEL_HAS_OROCOS_KDL@)
+if(ROBOTKERNEL_HAS_OROCOS_KDL)
+    find_dependency(orocos_kdl)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/robotcore_kernel-targets.cmake")
+
+if(NOT TARGET robotcore::kernel)
+    add_library(robotcore::kernel INTERFACE IMPORTED)
+    set_target_properties(robotcore::kernel PROPERTIES
+        INTERFACE_LINK_LIBRARIES "robotcore::robotcore_kernel"
+    )
+endif()
+
+check_required_components(robotcore_kernel)

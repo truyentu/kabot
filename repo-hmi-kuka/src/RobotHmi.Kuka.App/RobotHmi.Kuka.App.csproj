@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>RobotController.UI</RootNamespace>
+    <AssemblyName>RobotHmi.Kuka</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RobotHmi.Protocol" Version="0.1.6" />
+    <PackageReference Include="RobotHmi.Scene3D.Core" Version="0.1.6" />
+    <PackageReference Include="RobotHmi.Abstractions" Version="0.1.6" />
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
+    <PackageReference Include="HelixToolkit.Wpf" Version="2.24.0" NoWarn="NU1701" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RobotHmi.Kuka.Contracts\RobotHmi.Kuka.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\KRL.xshd" />
+    <EmbeddedResource Include="Hmi\Shell\ApprovedRoutes.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Assets\Templates\Module.dat">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Assets\Templates\Module.src">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IsPackable>true</IsPackable>
+    <PackageId>RobotHmi.MockServer</PackageId>
+    <Description>Deterministic offline ZMTP 3.0 TCP and in-memory ipc/1.0+ipc/1.1 mock controller server with fault injection.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RobotHmi.Protocol\RobotHmi.Protocol.csproj" />
+  </ItemGroup>
+</Project>

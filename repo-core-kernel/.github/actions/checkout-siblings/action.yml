@@ -1,0 +1,39 @@
+name: Checkout pinned M1 siblings
+description: Restore the sibling layout required by CMake and integration tests.
+inputs:
+  token:
+    description: Read-only token with access to both sibling repositories.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Validate sibling repository configuration
+      shell: bash
+      run: |
+        for name in M1_CONTRACTS_REPOSITORY M1_HARDWARE_REPOSITORY; do
+          value=${!name:-}
+          if [[ ! $value =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::Set repository variable $name to owner/repository."
+            exit 2
+          fi
+        done
+        if [[ ! ${M1_HARDWARE_REF:-} =~ ^[0-9a-fA-F]{40}$ ]]; then
+          echo '::error::Set M1_HARDWARE_REF to a published 40-character commit SHA containing the M1 simulator.'
+          exit 2
+        fi
+    - name: Checkout contracts v0.1.0
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ env.M1_CONTRACTS_REPOSITORY }}
+        ref: v0.1.0
+        path: repo-contracts
+        token: ${{ inputs.token }}
+        persist-credentials: false
+    - name: Checkout hardware at fixed revision
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ env.M1_HARDWARE_REPOSITORY }}
+        ref: ${{ env.M1_HARDWARE_REF }}
+        path: repo-hardware
+        token: ${{ inputs.token }}
+        persist-credentials: false

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grc:preview-diagnostic:1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "operation_id", "world_id", "world_revision",
+    "draft_sha256", "preview_hash", "result", "failed_stage", "diagnostic_code",
+    "source", "checks", "collision", "workspace_zone",
+    "t1_velocity", "shield", "envelope", "repairable", "visual_trace_ref"
+  ],
+  "properties": {
+    "schema_version": {"const": "preview-diagnostic/1.0"},
+    "operation_id": {"$ref": "#/$defs/id"},
+    "world_id": {"$ref": "#/$defs/id"},
+    "world_revision": {"$ref": "urn:grc:teaching-types:1.0#/$defs/revision"},
+    "draft_sha256": {"$ref": "urn:grc:teaching-types:1.0#/$defs/sha256"},
+    "preview_hash": {"oneOf": [{"$ref": "urn:grc:teaching-types:1.0#/$defs/sha256"}, {"type": "null"}]},
+    "result": {"enum": ["PASS", "REJECTED", "ERROR"]},
+    "failed_stage": {
+      "enum": [
+        "NONE", "P1_IK_AND_WEAVE", "P2_VELOCITY_AND_T1", "P3_SUBMIT_IO_CONFLICT",
+        "P4_COLLISION", "P5_WORKSPACE_ZONES", "P6_SAFETY_SHIELD_DRY_RUN",
+        "WORLD_VALIDATION", "SEMANTIC_VALIDATION", "ENVELOPE_VERIFICATION"
+      ]
+    },
+    "diagnostic_code": {"type": "string", "pattern": "^[A-Z0-9_]{1,96}$"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semantic_node_id", "native_node_id", "sample_index"],
+      "properties": {
+        "semantic_node_id": {"$ref": "#/$defs/nullableId"},
+        "native_node_id": {"$ref": "#/$defs/nullableId"},
+        "sample_index": {"$ref": "#/$defs/nullableIndex"}
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ik", "reachability", "singularity", "collision", "workspace_zones", "t1_velocity", "submit_io", "shield"],
+      "properties": {
+        "ik": {"$ref": "#/$defs/check"},
+        "reachability": {"$ref": "#/$defs/check"},
+        "singularity": {"$ref": "#/$defs/check"},
+        "collision": {"$ref": "#/$defs/check"},
+        "workspace_zones": {"$ref": "#/$defs/check"},
+        "t1_velocity": {"$ref": "#/$defs/check"},
+        "submit_io": {"$ref": "#/$defs/check"},
+        "shield": {"$ref": "#/$defs/check"}
+      }
+    },
+    "collision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "obstacle_id", "link_index", "min_clearance_mm", "clearance_scope"],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "CLEAR", "INVALID_INPUT", "SCENE_PARSE_ERROR", "SCENE_STALE",
+            "FLOOR_COLLISION", "SELF_COLLISION", "OBB_COLLISION", "NOT_RUN"
+          ]
+        },
+        "obstacle_id": {"$ref": "#/$defs/nullableId"},
+        "link_index": {"$ref": "#/$defs/nullableIndex"},
+        "min_clearance_mm": {"type": ["number", "null"]},
+        "clearance_scope": {"enum": ["FULL_TRAJECTORY", "CHECKED_PREFIX", "NOT_COMPUTED"]}
+      }
+    },
+    "workspace_zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone_id", "axis_index", "violating_step"],
+      "properties": {
+        "zone_id": {"type": ["integer", "null"], "minimum": 0, "maximum": 255},
+        "axis_index": {"type": ["integer", "null"], "minimum": 0, "maximum": 10},
+        "violating_step": {"$ref": "#/$defs/nullableIndex"}
+      }
+    },
+    "t1_velocity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit_mm_s", "max_observed_mm_s"],
+      "properties": {
+        "limit_mm_s": {"const": 250},
+        "max_observed_mm_s": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "shield": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "violation_code", "reason"],
+      "properties": {
+        "verdict": {"enum": ["ACCEPT", "CLAMP", "REJECT", "NOT_RUN"]},
+        "violation_code": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535},
+        "reason": {"type": ["string", "null"], "maxLength": 96}
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nominal_checked", "corners_checked", "failed_corner_index", "all_clear"],
+      "properties": {
+        "nominal_checked": {"type": "boolean"},
+        "corners_checked": {"type": "integer", "minimum": 0, "maximum": 64},
+        "failed_corner_index": {"type": "integer", "minimum": -1, "maximum": 63},
+        "all_clear": {"type": "boolean"}
+      }
+    },
+    "repairable": {"type": "boolean"},
+    "visual_trace_ref": {"$ref": "#/$defs/nullableId"}
+  },
+  "$defs": {
+    "id": {"$ref": "urn:grc:teaching-types:1.0#/$defs/id"},
+    "check": {"$ref": "urn:grc:teaching-types:1.0#/$defs/check"},
+    "nullableId": {"oneOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+    "nullableIndex": {"type": ["integer", "null"], "minimum": 0}
+  }
+}

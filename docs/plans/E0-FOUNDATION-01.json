@@ -1,0 +1,128 @@
+{
+  "version": 2,
+  "id": "E0-FOUNDATION-01",
+  "approval_reference": "2026-11-22 user: 'ok,theo PA 2' + 'tiếp tục' + 'ok,theo PA A' approving E0-FOUNDATION-01 (DOC-STATE-TRIM, RF01-SAFETY-CFG, RF02-CONTRACTS-PKG; isolated worktrees, local_commit=true on isolated branches only, r1_local_commit=false) and human adjudication superseding SDK-SLICE-01 v1",
+  "goal": "Execute three independent E0 foundation lanes: trim CURRENT_STATE into a lean active snapshot with lossless archive, extract standalone SafetyConfig.hpp (closing M2-DEBT-03), and add relocatable versioned CMake packaging for repo-contracts",
+  "roadmap": "docs/roadmap/controller-execution-roadmap.md",
+  "scope": [
+    "CURRENT_STATE.md",
+    "DEBT.md",
+    "docs/history/STATE_ARCHIVE.md",
+    "docs/plans/E0-FOUNDATION-01.json",
+    "docs/plans/E0-FOUNDATION-01-checkpoint.md",
+    "docs/plans/2026-11-22-E0-FOUNDATION-01-STATE.md",
+    "docs/plans/2026-11-22-E0-FOUNDATION-01-RF01.md",
+    "docs/plans/2026-11-22-E0-FOUNDATION-01-RF02.md",
+    "debug_output/E0-FOUNDATION-01/",
+    "repo-core-kernel/include/robotcore/safety/SafetyConfig.hpp",
+    "repo-core-kernel/include/robotcore/safety/SafetyShield.hpp",
+    "repo-core-kernel/include/robotcore/config/RobotPackageLoader.hpp",
+    "repo-core-kernel/tests/test_robot_package_loader.cpp",
+    "repo-core-kernel/tests/test_safety_config_api.cpp",
+    "repo-contracts/CMakeLists.txt",
+    "repo-contracts/cmake/",
+    "repo-contracts/tests/consumer/"
+  ],
+  "scope_out": [
+    "No ABI v1 header/layout/field changes or edits to repo-core-kernel/src/** or repo-core-kernel/CMakeLists.txt",
+    "No SafetyShield or RtCycle runtime behavior changes, bypass hooks, or tolerance loosening",
+    "No edits to repo-hardware, repo-docs, protected governance 9 files, .audit/ history/receipts, or reseal",
+    "No retry or recovery of CHAR-02-SCALAR, STRUCT-01 CORE, TIMEOUT-META-01, or SDK-SLICE-01 v1 pending artifacts",
+    "No commits on original root branches, no git push, merge, hardware execution, Linux RT certification, or credential/network actions"
+  ],
+  "bases": {
+    "repo-core-kernel": {
+      "head": "7f35b9d47619e22b0bc8a05e011f262b2dde1ee5",
+      "branch": "e0/e0-foundation-01-core"
+    },
+    "repo-contracts": {
+      "head": "053982fdd9bed66688ea129036ee38969e3c1048",
+      "branch": "e0/e0-foundation-01-contracts"
+    },
+    "repo-hardware": {
+      "head": "c2957cecd2168d9f16f528cdcf676d977219c37a",
+      "branch": "e0/e0-foundation-01-hardware"
+    }
+  },
+  "additional_bases": {},
+  "tasks": [
+    {
+      "id": "DOC-STATE-TRIM",
+      "goal": "Archive closed historical entries from CURRENT_STATE.md into docs/history/STATE_ARCHIVE.md and keep CURRENT_STATE.md as a concise active snapshot (<60 lines) without losing any pending state or open debt",
+      "risk": "R1",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-22-E0-FOUNDATION-01-STATE.md",
+      "scope": [
+        "CURRENT_STATE.md",
+        "docs/history/STATE_ARCHIVE.md",
+        "docs/plans/2026-11-22-E0-FOUNDATION-01-STATE.md",
+        "docs/plans/E0-FOUNDATION-01-checkpoint.md",
+        "debug_output/E0-FOUNDATION-01/"
+      ],
+      "allowed_api": [
+        "Documentation only; zero changes to product repositories, contracts, or governance"
+      ],
+      "done_criteria": [
+        "CURRENT_STATE.md is a concise active snapshot under 60 lines pointing to docs/history/STATE_ARCHIVE.md",
+        "All closed historical logs are preserved losslessly in docs/history/STATE_ARCHIVE.md",
+        "All active repo HEADs, pending flags, open debts, and PENDING_LINUX_HW remain intact"
+      ]
+    },
+    {
+      "id": "RF01-SAFETY-CFG",
+      "goal": "Extract SafetyConfig and required public config types into standalone SafetyConfig.hpp while preserving SafetyShield API/layout/behavior and closing M2-DEBT-03",
+      "risk": "R3",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-22-E0-FOUNDATION-01-RF01.md",
+      "scope": [
+        "repo-core-kernel/include/robotcore/safety/SafetyConfig.hpp",
+        "repo-core-kernel/include/robotcore/safety/SafetyShield.hpp",
+        "repo-core-kernel/include/robotcore/config/RobotPackageLoader.hpp",
+        "repo-core-kernel/tests/test_robot_package_loader.cpp",
+        "repo-core-kernel/tests/test_safety_config_api.cpp",
+        "CURRENT_STATE.md",
+        "DEBT.md",
+        "docs/plans/2026-11-22-E0-FOUNDATION-01-RF01.md",
+        "docs/plans/E0-FOUNDATION-01-checkpoint.md",
+        "debug_output/E0-FOUNDATION-01/"
+      ],
+      "allowed_api": [
+        "Add standalone SafetyConfig.hpp (<100 lines); preserve SafetyShield.hpp backward compatibility, names, defaults, and layout without touching src/ or CMakeLists.txt"
+      ],
+      "done_criteria": [
+        "SafetyConfig.hpp and RobotPackageLoader.hpp compile without declaring class SafetyShield",
+        "test_safety_config_api.cpp verifies compile-time decoupling, defaults, and layout traits",
+        "Strict Windows/MSVC Release gate passes (contracts 2/2, core 11/11, hardware 4/4, checksums 9/9) and code audit PASS"
+      ]
+    },
+    {
+      "id": "RF02-CONTRACTS-PKG",
+      "goal": "Add relocatable versioned CMake Config/Version packaging for repo-contracts v0.1.0 with C11 and C++17 installed-consumer tests",
+      "risk": "R2",
+      "depends_on": [],
+      "plan": "docs/plans/2026-11-22-E0-FOUNDATION-01-RF02.md",
+      "scope": [
+        "repo-contracts/CMakeLists.txt",
+        "repo-contracts/cmake/",
+        "repo-contracts/tests/consumer/",
+        "CURRENT_STATE.md",
+        "DEBT.md",
+        "docs/plans/2026-11-22-E0-FOUNDATION-01-RF02.md",
+        "docs/plans/E0-FOUNDATION-01-checkpoint.md",
+        "debug_output/E0-FOUNDATION-01/"
+      ],
+      "allowed_api": [
+        "Preserve abi_rt_v1.h unchanged, package version 0.1.0, build target robotcontracts/robotcontracts::abi, and exported target robotcontracts::robotcontracts"
+      ],
+      "done_criteria": [
+        "Install to temporary prefix, relocate prefix, delete original prefix, and pass find_package(robotcontracts 0.1 CONFIG REQUIRED) for both C11 and C++17 consumers",
+        "Unsupported version request (0.2 or 1.0) fails closed",
+        "Zero source/build-tree paths leak into installed package or consumer cache, strict Windows/MSVC Release gate passes, and code audit PASS"
+      ]
+    }
+  ],
+  "duration_seconds": 14400,
+  "max_invocations": 10,
+  "local_commit": true,
+  "r1_local_commit": false
+}

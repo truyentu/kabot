@@ -1,0 +1,1003 @@
+{
+  "schema_version": 1,
+  "project": "generic_robot_control",
+  "target_application": "repo-hmi-cobot (Avalonia .NET 8)",
+  "dossier_id": "INSPIRE-COBOT-HMI-V1",
+  "status": "APPROVED_FROZEN",
+  "created_utc": "2026-12-03T21:42:49Z",
+  "destination_layouts_approved": true,
+  "implementation_verified": false,
+  "target_resolutions": [
+    "1280x800",
+    "1920x1080"
+  ],
+  "observed_repo_baselines": {
+    "repo-hmi-cobot": "f1d363b78a29f7d6735c657d8bbb63241eff1755",
+    "repo-hmi-kuka": "545c8efe",
+    "repo-hmi-sdk": "v0.1.0 (ipc/1.1)"
+  },
+  "primary_visual_reference": {
+    "code": "R04",
+    "title": "Universal Robots PolyScope X Software Handbook (SW 10.15, 404 pp, 13 chapters, 174 TOC entries)",
+    "path": "docs/references/hmi-manuals/UR_PolyScopeX_Software_Handbook_en.pdf",
+    "bytes": 49345211,
+    "sha256": "035b83f71c389313e1d3a46ba013f1cbbccf6b67ed8f737ea66a9495e3e77ad9"
+  },
+  "peer_benchmark_references": [
+    {
+      "code": "R01",
+      "title": "ABB OmniCore Operating Manual (3HAC065036-001)",
+      "path": "docs/references/hmi-manuals/ABB_OmniCore_Operating_Manual_3HAC065036-001.pdf",
+      "bytes": 11129145,
+      "sha256": "23613f0dd7bd775d6632b505b237be5f8028fcb619d468df039450f84c6368ad"
+    },
+    {
+      "code": "R02",
+      "title": "ABB Wizard Easy Programming (3HAC073766-001)",
+      "path": "docs/references/hmi-manuals/ABB_Wizard_Easy_Programming_3HAC073766-001.pdf",
+      "bytes": 2867108,
+      "sha256": "e6f67f432539a2a4dd762884ce981754b4378dcc8e92b809535f9e532bd6e58a"
+    },
+    {
+      "code": "R03",
+      "title": "UR PolyScope 5 Software Handbook (SW 5.23)",
+      "path": "docs/references/hmi-manuals/UR_PolyScope5_Software_Handbook_SW5_23_en.pdf",
+      "bytes": 10425833,
+      "sha256": "b2d729922cd4e9503502a0217dc17da8812bb69114bc2e3e4559017d9025f9c5"
+    },
+    {
+      "code": "R05",
+      "title": "UR5e User Manual (PolyScope 5)",
+      "path": "docs/references/hmi-manuals/UR_PolyScope5_UR5e_User_Manual_en.pdf",
+      "bytes": 21189293,
+      "sha256": "7c0c6004939cfcf4e3ca15742f3d699148e554d1a9fa3efcfb87138d03b5d627"
+    },
+    {
+      "code": "R06",
+      "title": "UR10e User Manual (PolyScope 5)",
+      "path": "docs/references/hmi-manuals/UR_PolyScope5_UR10e_User_Manual_en.pdf",
+      "bytes": 21523326,
+      "sha256": "fe1e8279557281ac67ffa696af9571bd3ca89045dcfde5fcc4bce623165739bc"
+    },
+    {
+      "code": "INDEX",
+      "title": "HMI Manuals Sources Index",
+      "path": "docs/references/hmi-manuals/SOURCES_INDEX.md",
+      "bytes": 10017,
+      "sha256": "c69324a5d40d9e4f9d04e7519b409f0a22a2d6990dd0b40f23f2604411ab2117"
+    }
+  ],
+  "visual_evidence_inspection_summary": {
+    "manual_pages_visually_inspected_via_read_file": 79,
+    "breakdown_by_source": {
+      "R04_PolyScopeX": 56,
+      "R01_ABB_OmniCore": 12,
+      "R02_ABB_Wizard": 2,
+      "R03_PolyScope5": 9
+    },
+    "prototype_renders_visually_inspected_via_read_file": 12,
+    "external_network_urls_in_prototype": 0,
+    "prototype_js_syntax_check": "PASS (node Function parse rc=0, 0 external URLs)",
+    "prototype_live_cdp_audit": "PASS (29/29 interactive checks via Edge headless CDP: 16/16 F058 DISCONNECTED/STALE fail-closed checks across all sub-apps/sidebars/modals, 6x3 LogbookMessageType x LogbookUserClass bitmask 0x3FFFF->0x07FFF->0x036DB->0x00000->Reset, Safety INSIDE_STOP OBB unlock/add/apply cycle, DI/DO 1..64 & SPS submit_owned_output_pin, 17-command skill-flow/1.0 Toolbox, Touch Deadman + blur stop + 9-DOF mixed deg/mm + TCP delta, ADR-010 Operator vs Expert guards, Keypad IME/comma/NaN guard, 2-step Bead Recovery + live TOCTOU disconnect lock, 0 overlap at 1280x800 & 1920x1080, 100% visible HMI buttons >= 44x44 px, 0 console errors, 0 page exceptions)"
+  },
+  "dossier_artifacts": [
+    {
+      "path": "docs/inspire/cobot-hmi/01_BENCHMARK_UPGRADE_BEYOND_COPY.md",
+      "bytes": 25771,
+      "sha256": "e127b8b9103d070e2899a6790715555b25aa912db82ff6fadced4e067a4b4c72"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/02_ZERO_OMISSION_DISPOSITION_MATRIX.md",
+      "bytes": 53826,
+      "sha256": "77717c45c915bb448bc7944317ba653c22da5e166d013d160c548e471f01d9c4"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/03_FUNCTION_BEHAVIOR_SHEETS.md",
+      "bytes": 112648,
+      "sha256": "9eb50f5292458d1686e6349fde50ccda338bfd322a4ae9174d1c42f0d04accff"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/DISCREPANCY_LEDGER_COBOT_HMI.md",
+      "bytes": 13829,
+      "sha256": "a36c724cc445485d7ca7abb5130072119356a68bf71706939df795377bddf7b7"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/GOLDEN_COBOT_HMI_BENCHMARKS.md",
+      "bytes": 13373,
+      "sha256": "691c33977f588f4edee524a1e1030cc3bbb4d741cf5363554a14c4f9c5b093d1"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/04_IMPLEMENTATION_UNIT_SLICING.md",
+      "bytes": 7914,
+      "sha256": "b39a41ea3ee6953ac4e14305d2ce78c61b26337279578a2880f379ba0dfd89d0"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/prototype/index.html",
+      "bytes": 157082,
+      "sha256": "fa96a6d1021bb18c6690bbde78a8a1fa36637f0e7f10610f42584097ea60d612"
+    }
+  ],
+  "verified_prototype_captures": [
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_default_1280x800.png",
+      "bytes": 114523,
+      "sha256": "e4eaf0dd4a8b917d5e3006e2b87a9ebe26a6e1a2ce6584edce7d92d9ed59e5ab"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_3d_9dof_1280x800.png",
+      "bytes": 262208,
+      "sha256": "850f94f6652cf9d9bd321596774bd6cfb3c58e43ac3ff08e5ae7a141d58505d6"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_3d_closed_1280x800.png",
+      "bytes": 357956,
+      "sha256": "2437065c94fe826846062b4cde73563439e3f0d370fac707cc345f2b6d24aff8"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_app_launcher_1280x800.png",
+      "bytes": 56063,
+      "sha256": "2cc9b220c3ce7d333795ff5c6fa767de0518b3ce8aadafe38fd939b587a00324"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_operator_adr010_1280x800.png",
+      "bytes": 162234,
+      "sha256": "6c76636474ed80f08957ab92101280c366d43181b9327ba34b39f25681714058"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_safety_obb_1280x800.png",
+      "bytes": 219370,
+      "sha256": "5ca5b9e82d2e56992c852f3157ff2eb2bfe28627bd41aa82c093af4e990d1a9d"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_disconnected_f058_1280x800.png",
+      "bytes": 133467,
+      "sha256": "323ead3aa5fbc2eac6f30ecf4d266836f9744751839a4d646180503c51e65ac2"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_stale_f058_1280x800.png",
+      "bytes": 133066,
+      "sha256": "697a9a6c938202e40121bb634634edd2829f62cf407f040fcc2020d0703c2f90"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_io_sps_1280x800.png",
+      "bytes": 55082,
+      "sha256": "fc9732245ef6289492fb0ab361a43f8de09167910e737d4e97368ec3ba382adf"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_weld_1280x800.png",
+      "bytes": 48460,
+      "sha256": "95697cbca8f667d42d4c61ef57eda4b9ac0f469543d550213f08ad250ae23945"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_keypad_guard_1280x800.png",
+      "bytes": 84161,
+      "sha256": "bcb6f4e88e24092f31c1347be0f9fd3db95dff62e9c143f414a219c6f4ddbad9"
+    },
+    {
+      "path": "docs/inspire/cobot-hmi/_renders/prototype_captures/cap_1920x1080.png",
+      "bytes": 161964,
+      "sha256": "ab8697c8dd5de9820d5edd9bb6afc999e64caf7fde16cfdd64e337a7b4a5223e"
+    }
+  ],
+  "coverage_metrics": {
+    "r04_chapters_total": 13,
+    "r04_chapters_closed": 13,
+    "r04_toc_entries_total": 174,
+    "r04_toc_entries_closed": 174,
+    "silent_omissions": 0,
+    "in_scope_ids_total": 54,
+    "in_scope_adopt": 5,
+    "in_scope_upgrade": 36,
+    "in_scope_adapt_intentional": 13,
+    "deferred_contract_gaps_total": 16,
+    "excluded_items_total": 14,
+    "upgrades_defined_total": 12,
+    "golden_benchmarks_positive": 12,
+    "golden_benchmarks_negative_safety": 12,
+    "implementation_units_planned": 10,
+    "max_diff_lines_per_unit": 800
+  },
+  "upgrades_pending_approval": [
+    {
+      "id": "UP-01",
+      "name": "F058 Safety Banner & Honest [SIM]/[HW — CiA-402] Hardware Transparency",
+      "benchmark": "KUKA smartHMI + ABB OmniCore"
+    },
+    {
+      "id": "UP-02",
+      "name": "Dynamic 3..11 DOF Mixed Revolute(deg)/Prismatic(mm) & Mechanical Unit Switcher (ADR-009)",
+      "benchmark": "ABB OmniCore + KUKA smartHMI"
+    },
+    {
+      "id": "UP-03",
+      "name": "Unified QuickSet Mode/Role/Power Drawer & AUT_EXT via CONFIGURE_AUT_EXT_CELL (T2 & SET_OPERATION_MODE('EXT') B24-DEBT-01 Guard)",
+      "benchmark": "ABB OmniCore + KUKA smartHMI"
+    },
+    {
+      "id": "UP-04",
+      "name": "Touch Deadman 3-Position Hold Bar (>=68 px, 100ms HB, <50 ms JOG_STOP), PolyScope 5 Base-Frame XYZ Arrows & Increment Step (Orient RX/RY/RZ -> GAP-16)",
+      "benchmark": "ABB OmniCore + UR PolyScope 5"
+    },
+    {
+      "id": "UP-05",
+      "name": "Industrial Single-Step (#MSTEP/#ISTEP), BCO Guard, Dry-Run & Safe Backward Retrace (#BSTEP)",
+      "benchmark": "KUKA smartHMI + ABB OmniCore"
+    },
+    {
+      "id": "UP-06",
+      "name": "Active Tool/Base/Payload Pills, 3D OBB Zones (<=8+8) & 4-Point/Base/Positioner Wizards",
+      "benchmark": "ABB OmniCore + KUKA smartHMI"
+    },
+    {
+      "id": "UP-07",
+      "name": "64-ch Search/Filter Digital I/O & SPS.SUB Output Ownership Lock",
+      "benchmark": "ABB OmniCore + KUKA smartHMI"
+    },
+    {
+      "id": "UP-08",
+      "name": "Structured 6x3 Logbook (6 LogbookMessageType x 3 LogbookUserClass, 0x3FFFF, Immutable SafetyProtected, Zero Destructive Clear All) & Runtime Diagnostics",
+      "benchmark": "KUKA smartHMI + ABB OmniCore"
+    },
+    {
+      "id": "UP-09",
+      "name": "ADR-010 Two-Tier Bounded Autonomy Operator Screen (G1..G8 Gates) & 2-Step T1 Expert Bead Recovery",
+      "benchmark": "ABB OmniCore + ADR-010"
+    },
+    {
+      "id": "UP-10",
+      "name": "First-Class ITechPack Apps & Palette (Weld Assistant 1..99, Machine Tending E7 Arc-Off, Vision 6D)",
+      "benchmark": "UR PolyScope X + KUKA Welding"
+    },
+    {
+      "id": "UP-11",
+      "name": "Industrial Touch Numeric Keypad with Vietnamese IME / Comma-Decimal / NaN Fail-Closed Guard",
+      "benchmark": "UR PolyScope X + Industrial Safety"
+    },
+    {
+      "id": "UP-12",
+      "name": "Bidirectional SourceSpan.node_id Sync Across Program Tree <-> 3D Viewport <-> Inspector <-> Logbook",
+      "benchmark": "UR PolyScope X + KUKA smartHMI"
+    }
+  ],
+  "in_scope_items": [
+    {
+      "id": "M1-01",
+      "module": "M1",
+      "title": "Khung 4 Vùng PolyScope X & Bố Cục Responsive `1280×800` / `1920×1080` (`UPGRADE UP-01`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-01"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-02",
+      "module": "M1",
+      "title": "Header: Hamburger, Program Name, Safety Checksum & F058 Safety Banner (`UPGRADE UP-01`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-01"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-03",
+      "module": "M1",
+      "title": "Left Main Navigation Hub (`Application / Program / 3D / Operator`) (`UPGRADE UP-09`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-09"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-04",
+      "module": "M1",
+      "title": "Right Multitask Sidebar Rail & Split-Screen Toggle (`UPGRADE UP-03, UP-08`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-03",
+        "UP-08"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-05",
+      "module": "M1",
+      "title": "Footer Robot State, Power/Homing & `CiA-402` Popover (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-06",
+      "module": "M1",
+      "title": "Footer Execution Controls (`Play / Pause / Step / Stop / BCO / Dry-Run`) (`UPGRADE UP-05`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-05"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-07",
+      "module": "M1",
+      "title": "Footer Speed Override (`0–100%`) & T1 Speed Cap Indicator (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-08",
+      "module": "M1",
+      "title": "Mode Selection & Role Authentication Drawer (`UPGRADE UP-03`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-03"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M1-09",
+      "module": "M1",
+      "title": "F058 Watchdog (`<= 250 ms`), Sudden Disconnect & Focus-Loss Fail-Closed (`UPGRADE UP-01`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-01"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M2-01",
+      "module": "M2",
+      "title": "Application Tab 2-Row Touch Tile Launcher (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M2-02",
+      "module": "M2",
+      "title": "System Manager Modal: Programs Catalog CRUD (`ADOPT`)",
+      "disposition": "ADOPT",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M2-03",
+      "module": "M2",
+      "title": "System Manager Modal: TechPacks (`ITechPack` / URCaps) Registry (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M2-04",
+      "module": "M2",
+      "title": "Robot Model & Morphology Selector (`3..11` DOF) (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M2-05",
+      "module": "M2",
+      "title": "Controller Backup & Atomic Restore (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M2-06",
+      "module": "M2",
+      "title": "Hamburger Menu: General Settings, Reconnect & Safe Disconnect (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-01",
+      "module": "M3",
+      "title": "Program Structure Sidebar (`Main Program`, `ISR Subroutines`, Metadata) (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-02",
+      "module": "M3",
+      "title": "SkillFlow Pill-Row Tree Canvas (`UPGRADE UP-12`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-12"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-03",
+      "module": "M3",
+      "title": "Right-Edge Vertical Tree Edit Strip (`ADOPT`)",
+      "disposition": "ADOPT",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-04",
+      "module": "M3",
+      "title": "Categorized Commands Toolbox Modal (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-05",
+      "module": "M3",
+      "title": "Motion Command Nodes (`MoveJ / MoveL / Rel / Circ / Spline`) (`ADOPT`)",
+      "disposition": "ADOPT",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-06",
+      "module": "M3",
+      "title": "Logic & I/O Command Nodes (`Wait / SetOut / If / WhileBounded`) (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-07",
+      "module": "M3",
+      "title": "TechPack Command Nodes (`Arc / Weave / Vision 6D`) (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-08",
+      "module": "M3",
+      "title": "Codeless Parameter Inspector & Industrial Touch Numeric Keypad (`UPGRADE UP-11`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-11"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-09",
+      "module": "M3",
+      "title": "Compile, Whole-Burst Preflight, BCO Selection & Block Select (`UPGRADE UP-05`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-05"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M3-10",
+      "module": "M3",
+      "title": "Safe Backward Path Retrace Strip (`#BSTEP`) (`UPGRADE UP-05`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-05"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-01",
+      "module": "M4",
+      "title": "Interactive 3D Viewport (`AvaloniaOpenGlViewportAdapter`) (`UPGRADE UP-12`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-12"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-02",
+      "module": "M4",
+      "title": "3D Live HUD Overlays (`Active TCP / Payload / Cartesian / 3..11 Axes`) (`UPGRADE UP-02, UP-06`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-02",
+        "UP-06"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-03",
+      "module": "M4",
+      "title": "3D Safety OBB Zones, Weld Seam Trails & `AllowedPoseEnvelope` Layer (`UPGRADE UP-06`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-06"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-04",
+      "module": "M4",
+      "title": "End Effectors: Tool/TCP Manager & 4-Point / ABC Calibration Wizards (`UPGRADE UP-06`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-06"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-05",
+      "module": "M4",
+      "title": "End Effectors: Payload, CoG, Inertia & Payload Gate Status (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-06",
+      "module": "M4",
+      "title": "Frames (WorkObjects) & Base / Positioner Calibration Wizards (`UPGRADE UP-06`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-06"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M4-07",
+      "module": "M4",
+      "title": "Motion Profiles App (`ADOPT`)",
+      "disposition": "ADOPT",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M5-01",
+      "module": "M5",
+      "title": "Move Sidebar Container & Touch Deadman 3-Position Hold Bar (`UPGRADE UP-04`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-04"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M5-02",
+      "module": "M5",
+      "title": "Cartesian Move Tab (`Translate X/Y/Z`, Directional Arrows & Increment Step) (`UPGRADE UP-04`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-04"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M5-03",
+      "module": "M5",
+      "title": "Dynamic `3..11` DOF Mixed Revolute/Prismatic Joints Tab & Mechanical Unit (`UPGRADE UP-02`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-02"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M5-04",
+      "module": "M5",
+      "title": "TCP Pose Readout & Relative Translation Step (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M5-05",
+      "module": "M5",
+      "title": "Positioner & Coordinated RTCP Jog (`UPGRADE UP-02, UP-06`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-02",
+        "UP-06"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M5-06",
+      "module": "M5",
+      "title": "Waypoint Recording & Teach-to-Tree Quick Capture (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M6-01",
+      "module": "M6",
+      "title": "Digital I/O Bank Monitor (`DI 1..64`, `DO 1..64`) & Safe Output Toggle (`UPGRADE UP-07`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-07"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M6-02",
+      "module": "M6",
+      "title": "Safety Configurable I/O & Cell Interlock Status Panel (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M6-03",
+      "module": "M6",
+      "title": "Background Submit (`SPS.SUB`) Monitor & Output Ownership Conflict (`UPGRADE UP-07`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-07"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M6-04",
+      "module": "M6",
+      "title": "External PLC (`AUT_EXT`) Handshake Configuration & Live Monitor (`UPGRADE UP-03`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-03"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M7-01",
+      "module": "M7",
+      "title": "Safety Application Lock/Unlock Gate, Safety Overview Modal & Read-Only Kernel Limits (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M7-02",
+      "module": "M7",
+      "title": "Safety 3D Workspace Zones (`<= 8` Cartesian OBBs & `<= 8` Axis Zones) (`UPGRADE UP-06`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-06"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M7-03",
+      "module": "M7",
+      "title": "Joint Position & Velocity Limits Overview (`3..11` Axes, Mixed `deg`/`mm`) (`UPGRADE UP-02`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-02"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M7-04",
+      "module": "M7",
+      "title": "Structured Logbook & Alarm Manager (`6×3` Filter, `SafetyProtected`) (`UPGRADE UP-08, UP-12`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-08",
+        "UP-12"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M7-05",
+      "module": "M7",
+      "title": "Runtime Diagnostics (`Caller Stack`, `Interrupt Table`, `RT Qualification`) (`UPGRADE UP-08`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-08"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M7-06",
+      "module": "M7",
+      "title": "Support Bundle Export & DataPlane Telemetry Health (`ADOPT`)",
+      "disposition": "ADOPT",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M8-01",
+      "module": "M8",
+      "title": "Operator Screen (`ADR-010` Two-Tier Bounded Autonomy Console) (`UPGRADE UP-09`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-09"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M8-02",
+      "module": "M8",
+      "title": "Bead Reject Latch & 2-Step T1 Expert Recovery Modal (`UPGRADE UP-09`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-09"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M8-03",
+      "module": "M8",
+      "title": "Weld Assistant TechPack App (`1..99` Catalog, Weave 6 Kiểu, Dry-Run, Overlap Restart) (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M8-04",
+      "module": "M8",
+      "title": "Machine Tending (`E7`) TechPack App (`ARC OFF ENFORCED`) (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M8-05",
+      "module": "M8",
+      "title": "Vision 6D & Post-Weld Bead QA TechPack App (`UPGRADE UP-10`)",
+      "disposition": "UPGRADE",
+      "upgrades": [
+        "UP-10"
+      ],
+      "approval_status": "APPROVED"
+    },
+    {
+      "id": "M8-06",
+      "module": "M8",
+      "title": "Studio Handoff Compatibility (`skill-flow/1.0` & `ApprovedSkillTemplate` Read-Only) (`ADAPT_INTENTIONAL`)",
+      "disposition": "ADAPT_INTENTIONAL",
+      "upgrades": [],
+      "approval_status": "APPROVED"
+    }
+  ],
+  "deferred_contract_gaps": [
+    {
+      "id": "GAP-01",
+      "r04_ref": "`§7.2.2 p.67–69`, `§10.8.11 p.372` `[IMG]`",
+      "feature": "`Manual High Speed` (`MANUAL_T2` > 250 mm/s) & chuyển trực tiếp `SET_OPERATION_MODE(\"EXT\")`",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`B24-DEBT-01` (`MotionSimRunner.cpp:191`): `SetOperationMode` chỉ nhận `MANUAL_T1`/`AUTO` và trả `UNSUPPORTED_MODE` cho cả `MANUAL_T2` lẫn `EXT`. UI khóa cứng `T2`, còn `AUT_EXT` vận hành trung thực qua `CONFIGURE_AUT_EXT_CELL` trong `AUTO`."
+    },
+    {
+      "id": "GAP-02",
+      "r04_ref": "`§4.5 p.28`, `§7.3.3..5 p.74–81` `[TXT]`",
+      "feature": "`Freedrive`, `Constrained Freedrive`, `Backdrive` (dắt tay trực tiếp bù trọng lực)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`SURVEY-DEBT-03` (`F038`/`F039 DEFER`): Cấm port khi chưa có cảm biến mô-men/dòng tin cậy và chứng nhận phần cứng (`PENDING_LINUX_HW`)."
+    },
+    {
+      "id": "GAP-03",
+      "r04_ref": "`§8.8.1 p.248–251` `[TXT]`",
+      "feature": "`Force Mode` / `Simple Force` (điều khiển lực cảm biến F/T)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Chưa có vòng điều khiển lực/trở kháng RT và RPC F/T sensor trên `repo-core-kernel` / `repo-controller-app`."
+    },
+    {
+      "id": "GAP-04",
+      "r04_ref": "`§10.4.2..4 p.313–316` `[TXT]`",
+      "feature": "`Tool I/O` (cấp nguồn 12V/24V mặt bích), `Analog Input` & `Analog Output` (`0–10V` / `4–20mA`)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`repo-controller-app` mới có `GET_DIGITAL_IO_BANK` (64-bit DI/DO) & `SET_DIGITAL_OUTPUT_SAFE`; chưa có RPC/DTO cho Analog I/O hay Tool Power."
+    },
+    {
+      "id": "GAP-05",
+      "r04_ref": "`§10.4 p.310`, `§10.1.4 p.295–306`, `§11.1.3 p.386` `[IMG]`",
+      "feature": "Cấu hình `Modbus`, `EtherNet/IP Adapter`, `PROFINET Device`, `PROFIsafe`",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Chưa có RPC cấu hình fieldbus động trên daemon (hiện giao tiếp phần cứng định hướng qua EtherCAT / `AUT_EXT` DI/DO)."
+    },
+    {
+      "id": "GAP-06",
+      "r04_ref": "`§10.8.2 p.338–341`, `§10.8.5..6 p.351–358`, `§10.8.8..12 p.363–375` `[IMG]`",
+      "feature": "Chỉnh sửa động runtime `Power/Force/Momentum/Stopping Time/Distance`, `Tool Position Spheres`, `Tool Direction Cone`, `I/O Planes`, `Safe Home`, `Payload Range`",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`SafetyConfig` được nạp bất biến từ gói YAML đã kiểm định; `IpcDispatcher.cpp:58` chặn mọi lệnh sửa/override `SafetyShield` qua IPC. Chỉ `CONFIGURE_WORKSPACE_ZONES` (8 OBB + 8 Axis Zones) có RPC ghi thật."
+    },
+    {
+      "id": "GAP-07",
+      "r04_ref": "`§7.4.4..5 p.87–105` `[IMG]`",
+      "feature": "`Smart Skills` & `Smart Skills Application` (`Align to Plane`, `Move into Contact`, `Center`, `Retract`)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Phụ thuộc trực tiếp cảm biến lực/tiếp xúc và Freedrive (`F038/F039 DEFER`); thay thế giai đoạn này bằng `M5-06` (`Record Waypoint`)."
+    },
+    {
+      "id": "GAP-08",
+      "r04_ref": "`§8.6.2 p.215`, `§8.6.11 p.231` `[IMG]`",
+      "feature": "Nút lệnh `Switch` / `Case` trên cây chương trình",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`B21-DEBT-01`: `BurstProgramIr` và `SkillFlowFrontendCompiler.cpp` chưa hỗ trợ khối `switch`/`case`."
+    },
+    {
+      "id": "GAP-09",
+      "r04_ref": "`§7.4.9 p.125`, `§7.4.10 p.132`, `§7.4.11 p.139`, `§7.5.3 p.156`, `§8.4.1 p.174`, `§8.6.1, 8.6.5, 8.6.6, 8.6.9`, `§8.7.1..7`, `§8.9`, `§10.7`, `§12.1.1 p.399` `[IMG]`",
+      "feature": "`Shared Applications`, `Export/Import Modules`, `Logic Program` nền UR (& `§12.1.1` error log), `Global/Application Variables`, `Comment` node, `URScript` node, `Expression Editor`, `Assignment`, `Halt`, `Thread`, `Timer`, `Folder`, `Grid Iterator`, `Operator Input` popup, `Call/Function/Modules`, & cờ `\"suppressed\"` lưu trực tiếp trên daemon",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`SkillFlowFrontendCompiler.cpp` biên dịch `skill-flow/1.0` (`ptp/lin/circ/slin/arc/weave/wait/set_out/perception_call/if/while/interrupt`) và từ chối `\"comment\"`/`UNKNOWN_NODE`; chưa có interpreter URScript/biến động, đa tệp `Modules`/`Shared Applications` hay trường `\"suppressed\"` ở compiler. Background logic dùng `M6-03` (`SPS.SUB`)."
+    },
+    {
+      "id": "GAP-10",
+      "r04_ref": "`§8.11 p.266–268`, `§8.12 p.269–270` `[TXT]`",
+      "feature": "`Grids Application` (lưới palletizing) & `OptiMove` (tối ưu gia tốc UR riêng)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Chưa có RPC `Grids` và tối ưu quỹ đạo của lõi đi qua `DoubleSScalar` / `OptimizeVelocityLookAhead` nội tại."
+    },
+    {
+      "id": "GAP-11",
+      "r04_ref": "`§8.5.2 p.186–192`, `§8.5.3 p.193`, `§8.8.2..3 p.252–256` `[TXT]`",
+      "feature": "Node lệnh `Direction (Move Until)` và đổi `Frame`/`Payload`/`TCP` động giữa cây `SkillFlow`",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`SkillFlowFrontendCompiler.cpp` chưa có node `move_until_sensor` hay `set_tcp`/`set_payload` nội tuyến (đổi TCP/Payload thực hiện qua `M4-04`/`M4-05` khi `IDLE`)."
+    },
+    {
+      "id": "GAP-12",
+      "r04_ref": "`§10.3 p.73` (`Mounting`, `Sidebar Customization`) `[IMG]`",
+      "feature": "Ứng dụng `Mounting (Tilt/Rotation)` & `Sidebar Customization`",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Góc gắn robot (`gravity vector`) cố định trong `robot.yaml`; tùy biến tab Sidebar chưa có nhu cầu ưu tiên so với độ nhất quán an toàn."
+    },
+    {
+      "id": "GAP-13",
+      "r04_ref": "`§7.4.14 p.149` `[TXT]`",
+      "feature": "`Startup Program` (tự động nạp & chạy chương trình ngay khi bật tủ)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Chưa có cơ chế auto-boot execution an toàn trên daemon; ở sản xuất tự động dùng `AUT_EXT` PLC handshake (`M6-04`)."
+    },
+    {
+      "id": "GAP-14",
+      "r04_ref": "`§10.5.3 p.323` `[IMG]`",
+      "feature": "`Payload Estimation Wizard` (tự động cân tải trọng 4 tư thế bằng dòng động cơ)",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Chưa có ước lượng tải trọng từ mô-men khớp vật lý (`PENDING_LINUX_HW`); dùng `M4-05` nhập và xác thực tải trọng qua `CONFIGURE_TOOL_PAYLOAD`."
+    },
+    {
+      "id": "GAP-15",
+      "r04_ref": "`§10.1.2 p.283–285` `[TXT]`",
+      "feature": "Màn hình đổi mật khẩu Admin/Safety/Mode có băm salted bền vững",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "`B21-DEBT-01`: `AUTH_SWITCH_USER_ROLE` hiện dùng mật khẩu simulation cố định (`kuka_expert`/`kuka_admin`); màn hình đổi mật khẩu hoãn tới khi nâng cấp kho khóa salted trước phần cứng thật."
+    },
+    {
+      "id": "GAP-16",
+      "r04_ref": "`§7.4.7 p.112–119` (`Rotate RX/RY/RZ`, `View/TCP/Flange Frame Jog`, `Move -> TCP` 6D Absolute Target) `[IMG]`",
+      "feature": "Jog xoay hướng Cartesian (`RX/RY/RZ`), jog Cartesian theo hệ quy chiếu ngoài `base` (`view/flange/tcp`), đích 6D tuyệt đối `Move Here` & xem trước IK phía HMI",
+      "disposition": "DEFER (CONTRACT_GAP)",
+      "reason": "Đối chiếu thật `IpcDispatcher.cpp:447-454`, `MotionSimRunner.cpp:234` & `JogDeadmanCoordinator.cs:76`: `JOG_CARTESIAN` chỉ nhận tịnh tiến `dx_mm, dy_mm, dz_mm` hệ `base` (chưa có `drx/dry/drz`, `frame_id` hay đích 6D tuyệt đối), và `RobotHmi.Scene3D.Core/NdofKinematics3D.cs` chỉ cung cấp FK (`ComputeFk`, không có bộ giải IK phía client). UI hiển thị rõ nút `Rotate` khóa `CONTRACT_GAP` thay vì giả lập."
+    }
+  ],
+  "excluded_items": [
+    {
+      "id": "EXC-01",
+      "r04_chapter": "Ch.1 (`§1.1..1.4`)",
+      "pages": "`p.10–11`",
+      "content": "Introduction, About This Document, Related Docs, Version Requirements",
+      "disposition": "EXCLUDE",
+      "reason": "Tài liệu giới thiệu bản in của Universal Robots, không phải chức năng HMI."
+    },
+    {
+      "id": "EXC-02",
+      "r04_chapter": "Ch.2",
+      "pages": "`p.12`",
+      "content": "Safety Information (tuyên bố pháp lý chung UR)",
+      "disposition": "EXCLUDE",
+      "reason": "Quy chuẩn an toàn dự án tuân theo `.claude/rules/safety.md`, `SAFETY_MODEL.md` & `ADR-004/009/010`."
+    },
+    {
+      "id": "EXC-03",
+      "r04_chapter": "Ch.3 (`§3.1..3.4`)",
+      "pages": "`p.13–21`",
+      "content": "Boot Robot Using UR Disk Utility (`Install`, `Clone`, `Restore`, `Erase` USB image)",
+      "disposition": "EXCLUDE",
+      "reason": "Tiện ích cài OS độc quyền hộp điều khiển UR; `repo-hmi-cobot` là ứng dụng Avalonia `.NET 8` chạy trên Windows/Linux IPC."
+    },
+    {
+      "id": "EXC-04",
+      "r04_chapter": "Ch.4 (`§4.1..4.4, 4.6..4.7`)",
+      "pages": "`p.22–31`",
+      "content": "First Boot UR Arm, Insert UR Serial Number, Robot Registration & UR License File",
+      "disposition": "EXCLUDE",
+      "reason": "Quy trình kích hoạt phần cứng & máy chủ cấp phép thương mại độc quyền của Universal Robots (`System Manager -> License` cũng loại theo mục này)."
+    },
+    {
+      "id": "EXC-05",
+      "r04_chapter": "Ch.6 (`§6.1..6.2`)",
+      "pages": "`p.47–52`",
+      "content": "OS Network Interface Management (DHCP/Static NIC Linux)",
+      "disposition": "EXCLUDE",
+      "reason": "Cấu hình card mạng OS thuộc quyền quản trị hệ điều hành IPC, ngoài phạm vi HMI (`repo-hmi-cobot` chỉ cấu hình endpoint `REP`/`PUB`)."
+    },
+    {
+      "id": "EXC-06",
+      "r04_chapter": "Ch.7 (`§7.1.1`, `§7.1.5`)",
+      "pages": "`p.53–58, 61`",
+      "content": "Bảng chú giải icon in ấn & con trỏ chuột cơ bản",
+      "disposition": "EXCLUDE",
+      "reason": "Tài liệu tham chiếu ký hiệu (không phải màn hình chức năng riêng; ngôn ngữ icon được kế thừa qua `M1..M8`)."
+    },
+    {
+      "id": "EXC-07",
+      "r04_chapter": "Ch.7 (`§7.4.12`) & `§11.3.1..2`",
+      "pages": "`p.143–146, 393–394`",
+      "content": "Export to URScript / Script Files / URScript Control API",
+      "disposition": "EXCLUDE",
+      "reason": "Nền tảng dùng `skill-flow/1.0` & `burst-ir/1.0` (`ADR-008`), không sinh hoặc biên dịch mã độc quyền URScript."
+    },
+    {
+      "id": "EXC-08",
+      "r04_chapter": "Ch.9",
+      "pages": "`p.271–277`",
+      "content": "First Program (bài hướng dẫn tutorial từng bước)",
+      "disposition": "EXCLUDE",
+      "reason": "Tài liệu hướng dẫn người dùng mẫu, mọi chức năng biên tập đã phủ tại `M3`."
+    },
+    {
+      "id": "EXC-09",
+      "r04_chapter": "Ch.10 (`§10.1.3`)",
+      "pages": "`p.286–290`",
+      "content": "UR Connect (dịch vụ đám mây myUR Cloud)",
+      "disposition": "EXCLUDE",
+      "reason": "Nền tảng công nghiệp chạy cục bộ mạng xưởng (`air-gapped`), không kết nối đám mây bên thứ ba."
+    },
+    {
+      "id": "EXC-10",
+      "r04_chapter": "Ch.10 (`§10.1.4` Security: SSH, Firewall, Certificates, Services)",
+      "pages": "`p.291–294`",
+      "content": "Secure Shell (SSH), Firewall, Certificates & Linux System Services toggle",
+      "disposition": "EXCLUDE",
+      "reason": "Quản trị bảo mật & dịch vụ Linux thuộc tầng hệ điều hành / DevOps, không mở trên màn hình vận hành xưởng *(hai tiểu mục Fieldbus `Ethernet/IP Adapter` & `PROFINET Device` nằm trong `p.295–306` đã tách vào `GAP-05`)*."
+    },
+    {
+      "id": "EXC-11",
+      "r04_chapter": "Ch.11 (`§11.1.1..2`)",
+      "pages": "`p.376–385`",
+      "content": "Integration Guidelines — Đấu dây điện Ethernet & I/O phần cứng tủ UR",
+      "disposition": "EXCLUDE",
+      "reason": "Tài liệu đấu nối điện phần cứng tủ UR; phần cứng của nền tảng thuộc `repo-hardware`."
+    },
+    {
+      "id": "EXC-12",
+      "r04_chapter": "Ch.11 (`§11.2.1`)",
+      "pages": "`p.392`",
+      "content": "Robot-API (HTTP REST API riêng của UR)",
+      "disposition": "EXCLUDE",
+      "reason": "Giao thức IPC chuẩn của dự án là ZMTP 3.0 `ipc/1.1` (`RobotHmi.Protocol`), không mô phỏng REST API của UR."
+    },
+    {
+      "id": "EXC-13",
+      "r04_chapter": "Ch.13 (`§13.1`)",
+      "pages": "`p.402–404`",
+      "content": "Maintenance — Cập nhật firmware UR qua USB",
+      "disposition": "EXCLUDE",
+      "reason": "Cơ chế đóng gói/nâng cấp phần mềm của dự án nằm ở tầng triển khai gói binary & SDK ngoài HMI."
+    },
+    {
+      "id": "EXC-14",
+      "r04_chapter": "`R02` (ABB Wizard) & `R03` (`§4.9.5, 5.14` Screwdriving)",
+      "pages": "`R02 p.1–62`, `R03 p.162, 194`",
+      "content": "Blockly Puzzle Programming & Screwdriving Template",
+      "disposition": "EXCLUDE",
+      "reason": "Blockly không phù hợp quy trình hàn/tự động hóa công nghiệp chính xác; Screwdriving nằm ngoài gói công nghệ mục tiêu hiện tại (`Welding`, `Machine Tending E7`, `Vision 6D`)."
+    }
+  ],
+  "updated_utc": "2026-12-04T03:49:31Z",
+  "approved_by": "Brand (Project Owner)",
+  "approved_utc": "2026-12-04T03:49:31Z"
+}

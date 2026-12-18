@@ -1,0 +1,76 @@
+# KUKA KR 10 R1420 6-axis industrial welding robot package (ADR-005 / ADR-009).
+# Kinematic chain and visual meshes derived from ROS-Industrial kuka_kr10_support (BSD-3-Clause).
+# Exact KR 10 R1420 URDF kinematics (wrist reach 150 + 610 + 660 = 1420 mm; J1 axis [0, 0, -1]).
+# See THIRD_PARTY_NOTICES.md. Simulation profile only (hardware_validated=false).
+name: KUKA_KR10_R1420
+base_mesh: meshes/kuka_kr10r1420/base_link.stl
+kinematics:
+  convention: urdf_ndof
+  family: serial_6r
+  task_space_mask: se3_6dof
+  ik_solver: numerical
+  tcp_xyz_mm: [0, 0, 150]
+  tcp_rpy_deg: [0, 0, 0]
+  urdf:
+    flange_xyz_mm: [0, 0, 0]
+    flange_rpy_deg: [0, 90, 0]
+  joints:
+    - name: joint_a1
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/kuka_kr10r1420/link_1.stl
+      urdf: {origin_xyz_mm: [0, 0, 450], origin_rpy_deg: [0, 0, 0], axis: [0, 0, -1], sign: 1}
+      limits: {q_min_deg: -170, q_max_deg: 170, max_velocity_deg_s: 220, max_acceleration_deg_s2: 720, max_jerk_deg_s3: 3600}
+    - name: joint_a2
+      type: revolute
+      home_deg: -90.0
+      visual_mesh: meshes/kuka_kr10r1420/link_2.stl
+      urdf: {origin_xyz_mm: [150, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -185, q_max_deg: 65, max_velocity_deg_s: 210, max_acceleration_deg_s2: 600, max_jerk_deg_s3: 3000}
+    - name: joint_a3
+      type: revolute
+      home_deg: 90.0
+      visual_mesh: meshes/kuka_kr10r1420/link_3.stl
+      urdf: {origin_xyz_mm: [610, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -137, q_max_deg: 163, max_velocity_deg_s: 270, max_acceleration_deg_s2: 720, max_jerk_deg_s3: 3600}
+    - name: joint_a4
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/kuka_kr10r1420/link_4.stl
+      urdf: {origin_xyz_mm: [0, 0, 20], origin_rpy_deg: [0, 0, 0], axis: [-1, 0, 0], sign: 1}
+      limits: {q_min_deg: -185, q_max_deg: 185, max_velocity_deg_s: 381, max_acceleration_deg_s2: 900, max_jerk_deg_s3: 4500}
+    - name: joint_a5
+      type: revolute
+      home_deg: 45.0
+      visual_mesh: meshes/kuka_kr10r1420/link_5.stl
+      urdf: {origin_xyz_mm: [660, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [0, 1, 0], sign: 1}
+      limits: {q_min_deg: -120, q_max_deg: 120, max_velocity_deg_s: 311, max_acceleration_deg_s2: 900, max_jerk_deg_s3: 4500}
+    - name: joint_a6
+      type: revolute
+      home_deg: 0.0
+      visual_mesh: meshes/kuka_kr10r1420/link_6.stl
+      urdf: {origin_xyz_mm: [80, 0, 0], origin_rpy_deg: [0, 0, 0], axis: [-1, 0, 0], sign: 1}
+      limits: {q_min_deg: -350, q_max_deg: 350, max_velocity_deg_s: 492, max_acceleration_deg_s2: 1230, max_jerk_deg_s3: 6150}
+safety:
+  cycle_ns: 1000000
+  stale_feedback_ns: 5000000
+  stale_command_ns: 2000000
+  strictness: hard_reject
+  allow_seam_offset: true
+  check_velocity: true
+  check_acceleration: true
+  check_cartesian: true
+  check_singularity: true
+  check_process: true
+  workspace_x_min: -2000
+  workspace_x_max: 2000
+  workspace_y_min: -2000
+  workspace_y_max: 2000
+  workspace_z_min: -400
+  workspace_z_max: 2400
+  sigma_min_threshold: 0.005
+  jacobian_linear_scale_mm: 1000
+  torch_angle_max_deg: 135
+  travel_speed_max_mm_s: 600
+  wire_feed_max_mm_min: 12000
+  work_normal: [0, 0, -1]

@@ -1,0 +1,278 @@
+<UserControl x:Class="RobotController.UI.Hmi.AutExt.AutExtMonitorView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:RobotController.UI.Hmi.AutExt"
+ Background="#DCE5E7" FontFamily="Tahoma" FontSize="9.5"
+ AutomationProperties.Name="Automatic External CONFIG_SIM Monitor workspace">
+ <UserControl.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../../Shell/HmiTheme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <BooleanToVisibilityConverter x:Key="Visible"/>
+   <Style x:Key="AutExtMonOrangeBtn" TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+    <Setter Property="Background" Value="#F77F22"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#C45D0E"/>
+   </Style>
+  </ResourceDictionary>
+ </UserControl.Resources>
+
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="30"/>
+   <RowDefinition Height="22"/>
+   <RowDefinition Height="20"/>
+   <RowDefinition Height="24"/>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="28"/>
+   <RowDefinition Height="26"/>
+   <RowDefinition Height="44"/>
+  </Grid.RowDefinitions>
+
+  <!-- Row 0: Orange Title + Close -->
+  <Border Background="{StaticResource HmiTitle}">
+   <Grid>
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="54"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding TitleText}" Foreground="White" FontWeight="Bold" FontSize="9.6"
+     VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
+    <Button Grid.Column="1" Content="Close" Style="{StaticResource HmiSoftkey}" Margin="2,3"
+     Command="{Binding DataContext.CloseWorkspaceCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+     AutomationProperties.Name="Close Automatic External Monitor"/>
+   </Grid>
+  </Border>
+
+  <!-- Row 1: Mandatory CONFIG_SIM 0 MOTION Banner -->
+  <Border Grid.Row="1" Background="#FFF0C4" BorderBrush="#B8A464" BorderThickness="0,0,0,1" Padding="6,2">
+   <DockPanel>
+    <Border DockPanel.Dock="Right" Background="#16A34A" Padding="4,0">
+     <TextBlock Text="0 MOTION" Foreground="White" FontWeight="Bold" FontSize="7.6"/>
+    </Border>
+    <TextBlock Text="{Binding ProvenanceBanner}" FontWeight="Bold" FontSize="7.9" Foreground="#78350F"
+     VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
+
+  <!-- Row 2: Handshake Block / Ready Strip -->
+  <Border Grid.Row="2" Background="#E9F0F2" BorderBrush="#B4C4C9" BorderThickness="0,0,0,1" Padding="6,1">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Right" Text="{Binding ContextModeBadge}" FontWeight="Bold" FontSize="7.8"
+     Foreground="#0F172A" VerticalAlignment="Center" Margin="6,0,0,0"/>
+    <TextBlock Text="{Binding BlockOrReadySummary}" FontSize="7.7" Foreground="#7F1D1D"
+     VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
+
+  <!-- Row 3: KUKA Orange Window Header -->
+  <Border Grid.Row="3" Background="{StaticResource HmiTitle}" Padding="6,2">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Right" Text="motion_dispatched = FALSE" Foreground="White"
+     FontFamily="Consolas" FontWeight="Bold" FontSize="7.8" VerticalAlignment="Center"/>
+    <TextBlock Text="{Binding WindowHeaderTitle}" Foreground="White" FontWeight="Bold" FontSize="8.6"
+     VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
+
+  <!-- Row 4: Scrollable Body -->
+  <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="5,4">
+   <StackPanel>
+    <!-- TAB 1: MONITOR I/O (Figs. 4-28..4-29) -->
+    <StackPanel Visibility="{Binding IsIoTab,Converter={StaticResource Visible}}">
+     <Border Background="#2C3E47" Padding="4,2">
+      <Grid>
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="24"/>
+        <ColumnDefinition Width="32"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="106"/>
+        <ColumnDefinition Width="46"/>
+       </Grid.ColumnDefinitions>
+       <TextBlock Text="No." Foreground="White" FontWeight="Bold" FontSize="8.1"/>
+       <TextBlock Grid.Column="1" Text="St." Foreground="White" FontWeight="Bold" FontSize="8.1" TextAlignment="Center"/>
+       <TextBlock Grid.Column="2" Text="Term (Gray=FALSE, Red=TRUE)" Foreground="White" FontWeight="Bold" FontSize="8.1"/>
+       <TextBlock Grid.Column="3" Text="Name" Foreground="White" FontWeight="Bold" FontSize="8.1"
+        Visibility="{Binding DetailView,Converter={StaticResource Visible}}"/>
+       <TextBlock Grid.Column="4" Text="Ch." Foreground="White" FontWeight="Bold" FontSize="8.1"
+        Visibility="{Binding DetailView,Converter={StaticResource Visible}}"/>
+      </Grid>
+     </Border>
+
+     <ItemsControl ItemsSource="{Binding MonitorRows}">
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1" Padding="4,1.5">
+         <Grid>
+          <Grid.ColumnDefinitions>
+           <ColumnDefinition Width="24"/>
+           <ColumnDefinition Width="32"/>
+           <ColumnDefinition Width="*"/>
+           <ColumnDefinition Width="106"/>
+           <ColumnDefinition Width="46"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding No}" FontSize="8.0" Foreground="#334155"/>
+          <Grid Grid.Column="1" HorizontalAlignment="Center">
+           <TextBlock Text="{Binding StateText}" FontWeight="Bold" FontSize="8.2"/>
+           <Ellipse Width="10" Height="10" Stroke="#475569" StrokeThickness="1"
+            Visibility="{Binding IsLed,Converter={StaticResource Visible}}">
+            <Ellipse.Style>
+             <Style TargetType="Ellipse">
+              <Setter Property="Fill" Value="#94A3B8"/>
+              <Style.Triggers>
+               <DataTrigger Binding="{Binding LedOn}" Value="True">
+                <Setter Property="Fill" Value="#DC2626"/>
+               </DataTrigger>
+              </Style.Triggers>
+             </Style>
+            </Ellipse.Style>
+           </Ellipse>
+          </Grid>
+          <TextBlock Grid.Column="2" Text="{Binding Term}" FontSize="8.0" TextWrapping="Wrap"/>
+          <TextBlock Grid.Column="3" Text="{Binding Name}" FontFamily="Consolas" FontSize="8.0" FontWeight="Bold"
+           Visibility="{Binding DataContext.DetailView,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource Visible}}"/>
+          <TextBlock Grid.Column="4" Text="{Binding ChannelText}" FontSize="8.0" FontWeight="Bold"
+           Visibility="{Binding DataContext.DetailView,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource Visible}}"/>
+         </Grid>
+        </Border>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+
+     <Border Background="#F8FAFC" BorderBrush="#94A3B8" BorderThickness="1" Padding="5,3" Margin="0,4,0,0">
+      <TextBlock Text="{Binding DryRunSummaryLine}" FontSize="7.9" FontWeight="Bold" Foreground="#1E293B" TextWrapping="Wrap"/>
+     </Border>
+    </StackPanel>
+
+    <!-- TAB 2: PGNO & P00.DAT DRY-RUN -->
+    <StackPanel Visibility="{Binding IsPgnoTab,Converter={StaticResource Visible}}">
+     <Border Background="White" BorderBrush="#94A3B8" BorderThickness="1" Padding="5,4" Margin="0,0,0,5">
+      <StackPanel>
+       <DockPanel Margin="0,0,0,4">
+        <Border DockPanel.Dock="Right" Background="{Binding DecodeStatusBg}" Padding="5,1">
+         <TextBlock Text="{Binding DecodeStatusBadge}" Foreground="{Binding DecodeStatusFg}" FontWeight="Bold" FontSize="8.0"/>
+        </Border>
+        <TextBlock Text="Scratch IOManager PGNO &amp; Parity Dry-Run" FontWeight="Bold" FontSize="8.6"/>
+       </DockPanel>
+       <ItemsControl ItemsSource="{Binding PgnoBits}">
+        <ItemsControl.ItemsPanel>
+         <ItemsPanelTemplate>
+          <WrapPanel/>
+         </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <Button Content="{Binding Label}" FontSize="7.8" Height="23" Padding="5,0" Margin="0,0,3,3"
+           Command="{Binding DataContext.TogglePgnoBitCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+           CommandParameter="{Binding Channel}" Style="{StaticResource HmiSoftkey}"/>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+       <DockPanel Margin="0,3,0,0">
+        <Button DockPanel.Dock="Right" Content="Decode Dry-Run" Style="{StaticResource AutExtMonOrangeBtn}"
+         FontSize="8.1" Height="24" Padding="8,0" Command="{Binding DecodeDryRunCommand}"/>
+        <TextBlock Text="{Binding DecodeMetaSummary}" FontSize="7.8" Foreground="#334155" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       </DockPanel>
+      </StackPanel>
+     </Border>
+
+     <Border Background="White" BorderBrush="#94A3B8" BorderThickness="1" Padding="5,4">
+      <StackPanel>
+       <TextBlock Text="{Binding ErrHeaderText}" FontWeight="Bold" FontSize="8.5" Margin="0,0,0,3"/>
+       <ItemsControl ItemsSource="{Binding ErrRows}">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <Border BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="2,2">
+           <Grid>
+            <Grid.ColumnDefinitions>
+             <ColumnDefinition Width="32"/>
+             <ColumnDefinition Width="34"/>
+             <ColumnDefinition Width="134"/>
+             <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Seq,StringFormat=#\{0\}}" FontSize="7.8"/>
+            <TextBlock Grid.Column="1" Text="{Binding Code}" FontWeight="Bold" FontSize="7.9"/>
+            <TextBlock Grid.Column="2" Text="{Binding Symbol}" FontFamily="Consolas" FontWeight="Bold" FontSize="7.8"/>
+            <TextBlock Grid.Column="3" Text="{Binding Detail}" FontSize="7.8" TextWrapping="Wrap"/>
+           </Grid>
+          </Border>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+
+    <!-- TAB 3: 6 TIMING DIAGRAMS -->
+    <local:AutExtWaveformsSubView/>
+   </StackPanel>
+  </ScrollViewer>
+
+  <!-- Row 5: Bottom 3-Tab Selector -->
+  <UniformGrid Grid.Row="5" Rows="1" Columns="3" Background="#CBD5E1">
+   <Button Content="Monitor I/O" FontSize="8.5" Margin="2,2"
+    Command="{Binding SelectTabCommand}" CommandParameter="io">
+    <Button.Style>
+     <Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsIoTab}" Value="True">
+        <Setter Property="Background" Value="#C4EDF2"/>
+        <Setter Property="BorderBrush" Value="#F77F22"/>
+        <Setter Property="BorderThickness" Value="1,1,1,3"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Button.Style>
+   </Button>
+   <Button Content="PGNO &amp; P00.DAT" FontSize="8.5" Margin="2,2"
+    Command="{Binding SelectTabCommand}" CommandParameter="pgno">
+    <Button.Style>
+     <Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsPgnoTab}" Value="True">
+        <Setter Property="Background" Value="#C4EDF2"/>
+        <Setter Property="BorderBrush" Value="#F77F22"/>
+        <Setter Property="BorderThickness" Value="1,1,1,3"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Button.Style>
+   </Button>
+   <Button Content="6 Diagrams" FontSize="8.5" Margin="2,2"
+    Command="{Binding SelectTabCommand}" CommandParameter="diagrams">
+    <Button.Style>
+     <Style TargetType="Button" BasedOn="{StaticResource HmiSoftkey}">
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsDiagramsTab}" Value="True">
+        <Setter Property="Background" Value="#C4EDF2"/>
+        <Setter Property="BorderBrush" Value="#F77F22"/>
+        <Setter Property="BorderThickness" Value="1,1,1,3"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Button.Style>
+   </Button>
+  </UniformGrid>
+
+  <!-- Row 6: Live Notice Strip -->
+  <Border Grid.Row="6" Background="#E9F0F2" BorderBrush="#9EB1B7" BorderThickness="0,1" Padding="6,1">
+   <TextBlock Text="{Binding Notice}" FontSize="7.9" FontWeight="Bold" Foreground="#17353D"
+    VerticalAlignment="Center" TextWrapping="Wrap" MaxHeight="24" TextTrimming="CharacterEllipsis"/>
+  </Border>
+
+  <!-- Row 7: Softkey Footer (all <= 14 chars) -->
+  <UniformGrid x:Name="AutExtMonitorFooter" Grid.Row="7" Rows="1" Columns="5" Background="#C7D3D6">
+   <Button Content="Config (§6.17)" Style="{StaticResource AutExtMonOrangeBtn}" FontSize="8.5" Margin="2,4"
+    Command="{Binding OpenConfigCommand}" AutomationProperties.Name="Open AutExt Config"/>
+   <Button Content="{Binding DetailToggleLabel}" Style="{StaticResource HmiSoftkey}" FontSize="8.5" Margin="2,4"
+    Command="{Binding ToggleDetailViewCommand}" AutomationProperties.Name="Toggle Details View"/>
+   <Button Content="Decode PGNO" Style="{StaticResource HmiSoftkey}" FontSize="8.5" Margin="2,4"
+    Command="{Binding DecodeDryRunCommand}" AutomationProperties.Name="Run PGNO Decode Dry-Run"/>
+   <Button Content="Signal Charts" Style="{StaticResource HmiSoftkey}" FontSize="8.5" Margin="2,4"
+    Command="{Binding OpenDiagramsTabCommand}" AutomationProperties.Name="Open Signal Charts"/>
+   <Button Content="Sync SIM" Style="{StaticResource HmiSoftkey}" FontSize="8.5" Margin="2,4"
+    Command="{Binding SyncCommand}" AutomationProperties.Name="Sync AutExt Monitor"/>
+  </UniformGrid>
+ </Grid>
+</UserControl>

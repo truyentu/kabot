@@ -1,0 +1,17 @@
+# Checkpoint: E4-U6-HMI-WELD-E2E
+
+- **Trạng thái:** COMPLETED_ON_BRANCH (`R3` — `PENDING_HUMAN_SAFETY_REVIEW_R3`, giữ `PENDING_LINUX_HW`)
+- **Date:** 2026-11-24
+- **Repo / Worktree:** `repo-hmi` tại `debug_output/E4-WELD-B8-V4/u6-hmi-weld-wt/repo-hmi`
+- **Branch / Commit:** `e4/hmi-weld-e2e` @ `1b6b27847752559367c0bd1cadebfb8bda69760f` (parent `27269abbee3f9d796298bda7db49053a48cd45a4`, `dirty = 0`)
+
+## Phạm vi & Diff (`6` files theo ngoại lệ XAML WPF đã duyệt, `+576 / -140 = 716 <= 800`, `0` NuGet ngoài BCL, `0` xóa file)
+1. `src/RobotHmi.Protocol/IpcContractsDto.cs` (`271` dòng): mở rộng tương thích ngược `IoStateSnapshotDto` (`DriveFaultPinActive`, `DriveFaultLatched`) và thêm `WeldStateSnapshotDto` + `IpcCodec.TryReadWeldState` fail-closed.
+2. `src/RobotHmi.Protocol/WeldSupervisionModel.cs` (`73` dòng, mới): `WeldSupervisionFormatter` phân tách tường minh `REQ:` vs `MEAS:` (`mm/min`, `V`, `A`, `mm/s`, `mm`), cảnh báo dính công-tắc-tơ `WELD FAULT (ARC ON!)`, khóa chống an toàn giả `F058` (`ARC: UNKNOWN` / `WELD: UNKNOWN` khi offline/stale/unconfigured) và tiền kiểm biên đầu vào recipe/weave.
+3. `src/RobotHmi.Protocol/PendantViewModel.cs` (`480` dòng): tích hợp `PUB` + `GET_WELD_STATE` poll với cơ chế fail-closed `_weldPollFailed`, hợp nhất `AnyDriveFault`, tách `CanModifyModeOrOverride` khỏi `IsSystemSafeReady` (hạ `IsSystemSafeReady = false` khi `IsWeldFaultLatched`), khóa `StartJob(allowT1DryRun: true)` chỉ trong `MANUAL_T1`, bổ sung `SetWeldRecipe`, `ConfigureWeave`, `ImportWeldJob`, `ManualArcStop`, và khôi phục 2 bước cho E-stop, servo pin-vs-latch (`E3-DEBT-01`) cùng weld fault latch.
+4. `src/RobotHmi.App/MainWindow.xaml` (`270` dòng) & `src/RobotHmi.App/MainWindow.xaml.cs` (`294` dòng): thêm khu vực `4. WELD RECIPE & CYPWELD IMPORT`, ô hiển thị `WELD PROCESS TELEMETRY (REQ vs MEAS)` phân tầng màu lỗi nguồn/khí/hồ quang, tiền kiểm toàn vẹn recipe + weave trước IPC, và mở rộng `--sta-smoke` kiểm chứng đủ 3 pha `Disconnected -> Connected -> Disconnected` cho `F058`.
+5. `tests/RobotHmi.Tests/CrossProcessDaemonE2eTests.cs` (`367` dòng): bảo toàn toàn bộ assertion hồi quy của `E3-U10` và mở rộng E2E 2 tiến trình đối đầu `robotcontroller_daemon.exe` (`E4-U5` @ `33e9d86f`) kiểm chứng: [a] nạp `packages_dir` tiếng Việt `gói_robot_việt` (`E3-DEBT-02`) + khôi phục 2 bước đầy đủ `estop_assert -> estop_release -> IDLE` và `fault_assert -> fault_release -> IDLE` (`E3-DEBT-01`); [b] `ImportWeldJob` (`weld-job/0.1`) -> `SetWeldRecipe` -> `ConfigureWeave` -> `MANUAL_T1` dry-run `ArcOn == false` 100% -> `AUTO` live weld (`Req` vs `Meas`) -> `0%` feed-hold cắt lửa tức thời & khôi phục -> `weld_arc_loss` dừng khẩn & khôi phục -> `COMPLETED` + hậu kiểm `weld_process.jsonl` (`D3`), `weld_session_report.json` và `D7/D8/D10`.
+
+## Bằng chứng kiểm chứng & Subagent Review
+- TDD RED (`debug_output/E4-WELD-B8-V4/u6_tdd_red.log`), clean rebuild `-warnaserror` (`u6_clean_build.log`), toàn bộ suite `U8 + U9 + [STA_WPF_SMOKE_PASS] + E4 2-Process E2E` PASS (`u6_tests.log`, `p50 = 4.28 ms`, `p99 = 5.31 ms`), `0` core/PInvoke/unsafe/NuGet leaks trên `95` files toàn cây `repo-hmi` (`u6_checks.json`, `F059`), `./scripts/gate_local.sh --strict` PASS (`u6_gate_strict.log`).
+- Dual Read-Only Review Vòng 2: `brand-spec-reviewer` (`71e12b57-ece9-4562-8220-5600ebae56b8`) **VERDICT: PASS** (`0/0/0`) & `brand-code-reviewer` (`7f8a8aa2-1d1c-4e38-ae76-376bd286f4fb`) **VERDICT: PASS** (`0/0/0`).

@@ -1,0 +1,46 @@
+{
+  "schema_version": "skill-catalog/1.0",
+  "catalog_id": "welding_mvp",
+  "revision": 1,
+  "skills": [
+    {
+      "skill_id": "SelectSeam",
+      "version": "1.0",
+      "input_schema": "SelectSeamArgs",
+      "output_schema": "SeamBinding",
+      "required_capabilities": ["SEMANTIC_WORLD"],
+      "resource_footprint": ["WORLD_READ"],
+      "preconditions": ["WORLD_VALID", "SEAM_EXISTS", "RECIPE_APPROVED"],
+      "expected_effects": ["SEAM_BOUND"],
+      "preview_required": true,
+      "timeout_ms": 1000,
+      "recovery_policy": "STOP_AND_REPORT"
+    },
+    {
+      "skill_id": "MoveToApprovedPose",
+      "version": "1.0",
+      "input_schema": "MovePoseArgs",
+      "output_schema": "PoseResult",
+      "required_capabilities": ["CARTESIAN_LIN", "COLLISION_PREFLIGHT"],
+      "resource_footprint": ["WORLD_READ", "SIM_ARM_EXCLUSIVE"],
+      "preconditions": ["WORLD_VALID", "POSE_APPROVED"],
+      "expected_effects": ["POSE_REACHED"],
+      "preview_required": true,
+      "timeout_ms": 10000,
+      "recovery_policy": "STOP_AND_REPORT"
+    },
+    {
+      "skill_id": "FollowSeam",
+      "version": "1.0",
+      "input_schema": "FollowSeamArgs",
+      "output_schema": "SeamTrace",
+      "required_capabilities": ["CARTESIAN_LIN", "WELD_TRACE", "COLLISION_PREFLIGHT"],
+      "resource_footprint": ["WORLD_READ", "SIM_ARM_EXCLUSIVE", "SIM_WELD_PROCESS_EXCLUSIVE"],
+      "preconditions": ["SEAM_SELECTED", "AT_SEAM_ENTRY", "RECIPE_APPROVED"],
+      "expected_effects": ["SEAM_TRACE_GENERATED"],
+      "preview_required": true,
+      "timeout_ms": 30000,
+      "recovery_policy": "STOP_AND_REPORT"
+    }
+  ]
+}

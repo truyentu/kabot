@@ -1,0 +1,12 @@
+RobotHmi.SdkTests.ProtocolV11Tests.RunAll();
+RobotHmi.SdkTests.MockServerV11Tests.RunAll();
+RobotHmi.SdkTests.Scene3DHeadlessTests.RunAll();
+RobotHmi.SdkTests.AbstractionsAndGuardTests.RunAll();
+RobotHmi.SdkTests.AutonomyAndCanarySdkTests.RunAll();
+RobotHmi.SdkTests.HmiSdk011HardeningTests.RunAll();
+RobotHmi.SdkTests.RealRobotSdk012Tests.RunAll();
+RobotHmi.SdkTests.StudioBridgeSdk014Tests.RunAll();
+RobotHmi.SdkTests.ControllerCapabilitiesSdk015Tests.RunAll();
+RobotHmi.SdkTests.ControlAuthoritySdk016Tests.RunAll();
+Console.WriteLine("[B23-SDK-TESTS] ALL PASSED");
+return 0;

@@ -1,0 +1,23 @@
+# Commercial-clean Linux GPU dependencies for Wave 3 V6-U7B / V6-U8 (Machine 2: RTX 4090 / A10G)
+# Policy: MIT / Apache-2.0 / BSD only. ZERO AGPL-3.0, ZERO CC BY-NC asset packs, ZERO vendored weights.
+torch>=2.3.0,<2.7.0             # BSD-3-Clause
+torchvision>=0.18.0,<0.22.0     # BSD-3-Clause (imported by DP3 pointnet_extractor.py)
+numpy>=1.26.0,<2.3.0            # BSD-3-Clause
+scipy>=1.11.0                   # BSD-3-Clause
+pyarrow>=15.0.0                 # Apache-2.0
+pyzmq>=25.1.0                   # BSD-3-Clause
+PyYAML>=6.0.1                   # MIT
+Pillow>=10.0.0                  # MIT-CMU
+imageio-ffmpeg>=0.5.1           # BSD-2-Clause
+einops>=0.7.0                   # MIT
+termcolor>=2.4.0                # MIT (imported by DP3 policy/unet)
+zarr>=2.16.0,<3.0.0             # MIT (imported by DP3 LinearNormalizer)
+diffusers>=0.28.0               # Apache-2.0 (DDIM/DDPM scheduler for DP3 MIT)
+hydra-core>=1.3.2               # MIT
+lerobot>=0.4.0,<0.5.0           # Apache-2.0 (LeRobotDataset v3.0 + SmolVLA 450M native loader)
+transformers>=4.46.0,<5.0.0     # Apache-2.0 (SmolVLM-2 backbone for SmolVLA 450M)
+accelerate>=0.34.0              # Apache-2.0 (SmolVLA GPU training)
+safetensors>=0.4.5              # Apache-2.0 (safe weight deserialization)
+huggingface-hub>=0.26.0         # Apache-2.0 (fetch lerobot/smolvla_base Apache-2.0 into scratch)
+sapien>=3.0.0b0                 # Apache-2.0 (Vulkan/PhysX runtime; load ONLY clean-room GRC URDF)
+mani-skill>=3.0.0b20            # Apache-2.0 ENGINE CODE ONLY (NEVER download CC BY-NC asset packs!)

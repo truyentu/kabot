@@ -1,0 +1,110 @@
+<UserControl x:Class="RobotController.UI.Hmi.Welding.Subviews.WeldInlineDeckSubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible"/>
+  </UserControl.Resources>
+
+  <Border Background="#E7ECEE" BorderBrush="#8C9CA1" BorderThickness="1" Padding="6">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Active B01+B02 Inline Form -->
+      <StackPanel Visibility="{Binding InlineOpen, Converter={StaticResource Visible}}">
+        <Border Background="#D8E0E4" BorderBrush="#96A4AB" BorderThickness="1" Padding="5,4">
+          <WrapPanel VerticalAlignment="Center">
+            <Border Background="#234251" CornerRadius="2" Padding="7,4" Margin="0,0,5,3">
+              <TextBlock Text="{Binding InlineBadgeText}" Foreground="White" FontWeight="Bold" FontSize="11"/>
+            </Border>
+
+            <Border Background="White" BorderBrush="#758A90" BorderThickness="1" Padding="6,4" Margin="0,0,2,3" MinWidth="46"
+                    Visibility="{Binding InlineShowsJobPicker, Converter={StaticResource Visible}}">
+              <TextBlock Text="{Binding InlineJobLabel}" FontWeight="Bold"/>
+            </Border>
+            <Button Content="➜" Style="{DynamicResource WeldActionBtn}" Width="28" Margin="0,0,5,3"
+                    Visibility="{Binding InlineShowsJobPicker, Converter={StaticResource Visible}}"
+                    Command="{Binding OpenJobCatalogCommand}" IsEnabled="{Binding CanPickInlineJob}"
+                    AutomationProperties.Name="Welding open job catalog"/>
+
+            <ComboBox Width="154" Height="25" Padding="4,1" Margin="0,0,5,3" FontSize="10"
+                      Visibility="{Binding InlineShowsWeaveMode, Converter={StaticResource Visible}}"
+                      ItemsSource="{Binding InlineWeaveModeOptions}"
+                      SelectedValue="{Binding SelectedInlineWeaveModeBox}"
+                      SelectedValuePath="Value" DisplayMemberPath="Label"
+                      IsEnabled="{Binding CanMutate}"
+                      AutomationProperties.Name="Welding inline weave mode"/>
+
+            <Button Content="{Binding InlineWeaveLabel}" Style="{DynamicResource WeldActionBtn}" Margin="0,0,5,3"
+                    Visibility="{Binding InlineShowsWeavePicker, Converter={StaticResource Visible}}"
+                    Command="{Binding OpenWeavePickerCommand}" IsEnabled="{Binding CanPickInlineWeave}"
+                    AutomationProperties.Name="Welding inline pick weave"/>
+
+            <Border Background="#FFE099" BorderBrush="#BFA054" BorderThickness="1" Padding="5,3" Margin="0,0,5,3">
+              <TextBlock Text="{Binding InlinePlacementLabel}" FontSize="9.5" FontWeight="Bold" Foreground="#5C3A00"/>
+            </Border>
+
+            <Border Background="#DCE5E8" BorderBrush="#8A9BA3" BorderThickness="1" Padding="5,3" Margin="0,0,5,3">
+              <TextBlock Text="Seam1" FontSize="9.5" FontWeight="Bold" Foreground="#1B3A45"/>
+            </Border>
+
+            <Button Content="Parameters ➜" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,3"
+                    Command="{Binding InspectParametersCommand}"
+                    AutomationProperties.Name="Welding inspect inline parameters"/>
+          </WrapPanel>
+        </Border>
+
+        <Border Background="White" BorderBrush="#9AA7AD" BorderThickness="1" Padding="6,4" Margin="0,4,0,3">
+          <TextBlock Text="{Binding InlineKrlPreviewText}" FontFamily="Consolas" FontWeight="Bold" FontSize="10.5"
+                     Foreground="#7D161E" TextWrapping="Wrap"/>
+        </Border>
+        <TextBlock Text="{Binding InlineSummaryText}" FontSize="9" Foreground="#2F464E" TextWrapping="Wrap" Margin="0,0,0,3"/>
+        <WrapPanel Margin="0,0,0,2">
+          <Button Content="Arc Switch…" Style="{DynamicResource WeldActionBtn}" MinHeight="22" FontSize="9" Margin="0,0,4,2"
+                  Command="{Binding BeginArcSwitchCommand}" AutomationProperties.Name="Welding inline quick ArcSwitch"/>
+          <Button Content="Weave Start…" Style="{DynamicResource WeldActionBtn}" MinHeight="22" FontSize="9" Margin="0,0,4,2"
+                  Command="{Binding BeginWeaveStartCommand}" AutomationProperties.Name="Welding inline quick WeaveStart"/>
+          <Button Content="Weave End" Style="{DynamicResource WeldActionBtn}" MinHeight="22" FontSize="9" Margin="0,0,4,2"
+                  Command="{Binding BeginWeaveEndCommand}" AutomationProperties.Name="Welding inline quick WeaveEnd"/>
+          <Button Content="Monitor ➜" Style="{DynamicResource WeldActionBtn}" MinHeight="22" FontSize="9" Margin="0,0,0,2"
+                  Command="{Binding OpenProcessMonitorCommand}" AutomationProperties.Name="Welding inline quick monitor"/>
+        </WrapPanel>
+        <TextBlock Text="{Binding DisabledReason}" FontSize="9.5" Foreground="#8C1D15" TextWrapping="Wrap"/>
+      </StackPanel>
+
+      <!-- Idle Multi-Segment Seam Command Strip -->
+      <StackPanel Style="{DynamicResource CollapsedWhenInlineActive}">
+        <TextBlock Text="KRL Welding v2 workflow (ArcStart / ArcSwitch / ArcEnd / WeaveStart / WeaveEnd)"
+                   FontWeight="Bold" FontSize="10.5" Foreground="#102D35"/>
+        <WrapPanel Margin="0,5,0,4">
+          <Button Content="Arc Start…" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,3" Command="{Binding BeginArcStartCommand}" AutomationProperties.Name="Welding begin ArcStart"/>
+          <Button Content="Arc Switch…" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,3" Command="{Binding BeginArcSwitchCommand}" AutomationProperties.Name="Welding begin ArcSwitch"/>
+          <Button Content="Arc End…" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,3" Command="{Binding BeginArcEndCommand}" AutomationProperties.Name="Welding begin ArcEnd"/>
+          <Button Content="Weave Start…" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,3" Command="{Binding BeginWeaveStartCommand}" AutomationProperties.Name="Welding begin WeaveStart"/>
+          <Button Content="Weave End" Style="{DynamicResource WeldActionBtn}" Margin="0,0,4,3" Command="{Binding BeginWeaveEndCommand}" AutomationProperties.Name="Welding begin WeaveEnd"/>
+          <Button Content="Monitor ➜" Style="{DynamicResource WeldActionBtn}" Margin="0,0,0,3" Command="{Binding OpenProcessMonitorCommand}" AutomationProperties.Name="Welding open process monitor"/>
+        </WrapPanel>
+        <Border Background="White" BorderBrush="#9AA7AD" BorderThickness="1" Padding="5,3" Margin="0,0,0,3">
+          <TextBlock Text="{Binding InlineKrlPreviewText}" FontFamily="Consolas" FontSize="9.5" Foreground="#7D161E" TextWrapping="Wrap"/>
+        </Border>
+        <TextBlock Text="{Binding InlineSummaryText}" FontSize="9.5" Foreground="#495E65"/>
+        <TextBlock Text="{Binding DisabledReason}" FontSize="9.5" Foreground="#8C1D15" TextWrapping="Wrap"/>
+      </StackPanel>
+
+      <!-- LIN Speed Strip -->
+      <Border Grid.Row="1" BorderBrush="#C5D1D5" BorderThickness="0,1,0,0" Padding="0,5,0,0" Margin="0,3,0,0">
+        <WrapPanel VerticalAlignment="Center">
+          <TextBlock Text="LIN speed [mm/s]:" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="10"/>
+          <TextBox Width="58" Height="25" Padding="4,2" VerticalContentAlignment="Center"
+                   Text="{Binding LinSpeedInput, UpdateSourceTrigger=PropertyChanged}"
+                   IsEnabled="{Binding CanEditLinSpeed}" AutomationProperties.Name="Welding LIN speed input"/>
+          <Button Content="Set draft" Style="{DynamicResource WeldActionBtn}" Margin="5,0,6,0"
+                  Command="{Binding SetLinSpeedCommand}" AutomationProperties.Name="Welding set LIN speed draft"/>
+          <TextBlock Text="{Binding VelCpPreviewText}" FontWeight="Bold" FontSize="10" VerticalAlignment="Center"/>
+        </WrapPanel>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>
