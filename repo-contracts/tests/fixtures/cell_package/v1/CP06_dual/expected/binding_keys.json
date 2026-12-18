@@ -1,0 +1,18 @@
+{
+  "golden_math_vector": {
+    "robot_instance_id": "A",
+    "hardware_serial_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "mount_revision": 1,
+    "binding_key_sha256": "995483d164554a6ee66d4e3041faee97b6ad72eb5de25a084d0b78b22212633e"
+  },
+  "robot_bindings": [
+    {
+      "robot_instance_id": "robot_A",
+      "physical": null
+    },
+    {
+      "robot_instance_id": "robot_B",
+      "physical": null
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # Data Model — Dữ liệu của hệ thống
 
 **Trạng thái:** `[TARGET]` — chưa implement
-**Last updated:** 2026-11-20
+**Last updated:** 2026-12-07
 **Milestone:** [M1](../roadmap/M1_core_data_plane/M1_PLAN.md)
 
 ---
@@ -284,7 +284,8 @@ data/                                       ← KHÔNG commit (gitignore)
 │  • MỌI sự can thiệp được ghi: D7 (OperatorEvent)                │
 │  • MỌI dữ liệu sensor ghi đồng bộ (D1-D6)                        │
 │  • Camera ghi RGB-D song song với joint state                    │
-│  + UMI rig (cầm tay) → thu data từ thợ thủ công                 │
+│  + Force-GELLO (<$600) → thu data hàn/tiếp xúc (cấm UMI 6.1 mm) │
+│  + HIL-UMI (Quest 3) → chỉ dùng cho OOD machine tending thô     │
 └─────────────────────────────┬───────────────────────────────────┘
                               │
                               ▼
@@ -373,4 +374,4 @@ data/                                       ← KHÔNG commit (gitignore)
 - Process model: [PROCESS_MODEL.md](PROCESS_MODEL.md) (Data Plane cắt ngang)
 - background source: [tài liệu nội bộ] (Data Flywheel nguyên tắc)
 - Playbook: [../ops/DATA_COLLECTION_PLAYBOOK.md](../ops/DATA_COLLECTION_PLAYBOOK.md)
-- ADR: [../decisions/](../decisions/) (sẽ có ADR cho format selection)
+- ADR: [../decisions/](../decisions/) (gồm [ADR-011](../decisions/ADR-011-hybrid-vla-rnd-bridge-and-flywheel-v3.md) cho `LeRobotDataset v3.0` & quy trình thu mẫu `Force-GELLO`)

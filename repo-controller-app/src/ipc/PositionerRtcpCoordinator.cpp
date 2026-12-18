@@ -103,7 +103,7 @@ void PositionerRtcpCoordinator::OnPostCommandAccepted(const std::string& req_typ
         else if (req_type == "SELECT_ROBOT_MODEL") { synced_model_id_.clear(); ClearRtcpJob(); }
         else if ((req_type == "SELECT_ACTIVE_TOOL" || req_type == "UPSERT_TOOL" || req_type == "LOAD_JOB" || req_type == "IMPORT_WELD_JOB" ||
                   req_type == "PLAN_CONTINUOUS_WELD_JOB" || req_type == "SCAN_START" || req_type == "REVIEW_SEAM_PROPOSAL" ||
-                  req_type == "CALIBRATE_TCP_ORIENTATION_ABC" || req_type == "CALIBRATE_BASE_INDIRECT_4PT" ||
+                  req_type == "CALIBRATE_TCP_ORIENTATION_ABC" || req_type == "CALIBRATE_BASE_INDIRECT_4PT" || req_type == "PUBLISH_CALIBRATION_SET" ||
                   req_type == "LOCATE_WORKPIECE_6D" || req_type == "REVIEW_WORKPIECE_POSE" || req_type == "EXTRACT_CAD_WELD_SEAMS" || req_type == "REVIEW_CAD_SEAM_PROPOSALS" || req_type == "ANALYZE_CURVED_WELD_GROOVE" || req_type == "REVIEW_CURVED_GROOVE_PROPOSAL" || (req_type == "WEAVE_CONFIG" && (multi_seam_armed_ || spline_multipass_armed_))) && !IsRtcpJobActive()) ClearRtcpJob();
     } catch (...) {}
 }

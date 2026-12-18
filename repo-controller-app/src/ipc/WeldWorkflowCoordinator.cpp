@@ -26,6 +26,34 @@ bool OptFinite(const nlohmann::json& j, const char* k, double def, double& out) 
 bool OptBool(const nlohmann::json& j, const char* k, bool def, bool& out) noexcept {
     const auto it = j.find(k); return (it == j.end()) ? (out = def, true) : (it->is_boolean() && (out = it->get<bool>(), true));
 }
+bool OptU53(const nlohmann::json& j, const char* k, uint64_t& out) noexcept {
+    const auto it = j.find(k); if (it == j.end()) return (out = 0ULL, true);
+    if (!it->is_number_integer()) return false;
+    if (it->is_number_unsigned()) return (out = it->get<uint64_t>()) <= 9007199254740991ULL;
+    const int64_t v = it->get<int64_t>(); return v >= 0 && static_cast<uint64_t>(v) <= 9007199254740991ULL && (out = static_cast<uint64_t>(v), true);
+}
+IpcErrorCode MapStageStoreErr(StageStoreStatus s, const std::string& det) noexcept {
+    if (s == StageStoreStatus::STALE_CELL_BINDING || s == StageStoreStatus::PREPARED_STAGE_NOT_FOUND ||
+        s == StageStoreStatus::PREPARED_STAGE_EXPIRED || s == StageStoreStatus::PREPARED_STAGE_DIGEST_MISMATCH ||
+        s == StageStoreStatus::CROSS_OLP_CONFLICT || s == StageStoreStatus::START_CANCELLED) return IpcErrorCode::PREFLIGHT_STALE;
+    if (s == StageStoreStatus::ARTIFACT_VERIFICATION_FAILED) return IpcErrorCode::PREFLIGHT_FAILED;
+    if (s == StageStoreStatus::BUSY || s == StageStoreStatus::IN_PROGRESS) return IpcErrorCode::BUSY;
+    if (s == StageStoreStatus::MASTERSHIP_HELD) return IpcErrorCode::CONTROL_AUTHORITY_DENIED;
+    if (s == StageStoreStatus::NOT_FOUND) return IpcErrorCode::NOT_READY;
+    if (s == StageStoreStatus::IO_ERROR || s == StageStoreStatus::CORRUPT_JOURNAL || s == StageStoreStatus::NOT_RECOVERED) return IpcErrorCode::IO_ERROR;
+    std::string low = det;
+    for (char& c : low) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
+    if (low.find("mode_forbidden") != std::string::npos) return IpcErrorCode::MODE_FORBIDDEN;
+    if (low.find("invalid_embedded_weave") != std::string::npos || low.find("invalid weave_ownership") != std::string::npos ||
+        low.find("invalid trajectory_contains_weave") != std::string::npos) return IpcErrorCode::INVALID_PAYLOAD;
+    if (low.find("preflight_failed") != std::string::npos || low.find("tool_mismatch") != std::string::npos ||
+        low.find("robot_mismatch") != std::string::npos || low.find("unsupported_frame") != std::string::npos ||
+        low.find("unsupported_version") != std::string::npos || low.find("unsupported ") != std::string::npos ||
+        low.find("ik") != std::string::npos || low.find("mismatch") != std::string::npos ||
+        low.find("safety") != std::string::npos || low.find("weave") != std::string::npos ||
+        low.find("review_status") != std::string::npos) return IpcErrorCode::PREFLIGHT_FAILED;
+    return IpcErrorCode::INVALID_PAYLOAD;
+}
 template <std::size_t N>
 bool ReqFiniteArr(const nlohmann::json& j, const char* k, std::array<double, N>& out) noexcept {
     const auto it = j.find(k); if (it == j.end() || !it->is_array() || it->size() != N) return false;
@@ -111,8 +139,22 @@ bool ReadBoundedFileUtf8(const std::filesystem::path& path, std::string& out) {
 
 WeldWorkflowCoordinator::WeldWorkflowCoordinator(jobs::MotionSimRunner& runner, jobs::JobManager& jobs, welding::IWeldProcessPort& weld_port,
                                                  IpcWorkspaceConfig workspace, dataplane::SessionEventLogger* logger)
-    : runner_(runner), jobs_(jobs), workspace_(std::move(workspace)), logger_(logger), weld_ctrl_(weld_port) {
+    : runner_(runner), jobs_(jobs), workspace_(std::move(workspace)), logger_(logger), weld_ctrl_(weld_port),
+      stage_store_(workspace_.jobs_dir.empty() ? std::filesystem::path{} : (workspace_.jobs_dir / "stage_tx")) {
     if (logger_ != nullptr && logger_->IsOpen() && !logger_->SessionDir().empty()) d3_logger_ = std::make_unique<dataplane::WeldProcessLogger>(logger_->SessionDir());
+}
+void WeldWorkflowCoordinator::BindBootIdentity(const std::string& boot_id) noexcept {
+    if (boot_id.empty() || bound_boot_id_ == boot_id) return;
+    bound_boot_id_ = boot_id; cell_tokens_.controller_boot_id = boot_id;
+    if (!workspace_.jobs_dir.empty()) (void)stage_store_.Recover(boot_id);
+}
+void WeldWorkflowCoordinator::SyncDispatcherContext(const CellBindingTokens& tokens, uint64_t now_mono_ns) noexcept {
+    if (!tokens.controller_boot_id.empty() && bound_boot_id_ != tokens.controller_boot_id) BindBootIdentity(tokens.controller_boot_id);
+    cell_tokens_ = tokens; mono_now_ns_ = now_mono_ns;
+}
+void WeldWorkflowCoordinator::InvalidateTransactionalStage(const char* reason) noexcept {
+    stage_store_.InvalidateOnCellOrConfigChange(reason);
+    if (has_transactional_stage_) ClearImportedJob(runner_.State() == jobs::RunnerState::IDLE && !IsActiveJob(jobs_.State()));
 }
 uint64_t WeldWorkflowCoordinator::AdvanceWeldClockNs(uint64_t delta_ns) noexcept {
     return (weld_clock_ns_ = std::max(weld_clock_ns_ + std::max<uint64_t>(1ULL, delta_ns), runner_.CurrentTimeNs()));
@@ -132,9 +174,13 @@ bool WeldWorkflowCoordinator::IsHoldingMotionForSeamEnd() const noexcept {
 }
 void WeldWorkflowCoordinator::ClearImportedJob(bool reset_job_mgr) noexcept {
     try {
-        has_imported_job_ = false; has_continuous_job_ = false; has_cont_scene_ = false; active_weld_run_ = false; manual_arc_inhibited_ = false; seam_end_dwell_ = false;
+        const bool was_tx = has_transactional_stage_;
+        has_imported_job_ = false; has_transactional_stage_ = false; has_continuous_job_ = false; has_cont_scene_ = false;
+        active_weld_run_ = false; active_dry_run_ = false; manual_arc_inhibited_ = false; seam_end_dwell_ = false;
         imported_job_ = {}; imported_raw_json_.clear(); cont_job_req_ = {}; cont_scene_ = {}; pub_dirty_ = true;
-        if (reset_job_mgr && runner_.State() == jobs::RunnerState::IDLE && jobs_.State() == jobs::JobState::PREFLIGHT_OK) (void)jobs_.LoadAndPreflightJob({}, "clear");
+        stage_store_.InvalidateOnCellOrConfigChange("clear");
+        if (reset_job_mgr && runner_.State() == jobs::RunnerState::IDLE &&
+            (jobs_.State() == jobs::JobState::PREFLIGHT_OK || (was_tx && !IsActiveJob(jobs_.State())))) jobs_.ClearLoadedJob();
     } catch (...) { d3_log_faulted_ = true; }
 }
 bool WeldWorkflowCoordinator::AppendD3Now(uint64_t sim_now_ns, bool force, uint64_t log_ts_hint_ns) noexcept {
@@ -160,6 +206,10 @@ bool WeldWorkflowCoordinator::HandleLatchedWeldFault(const std::string& corr_id,
         active_weld_run_ = false; manual_arc_active_ = false; seam_end_dwell_ = false; pub_dirty_ = true;
         const auto jst = jobs_.State();
         if ((IsActiveJob(jst) || jst == jobs::JobState::PREFLIGHT_OK) && jobs_.StopJob("weld_process_fault") == jobs::JobStatus::LOG_ERROR) d3_log_faulted_ = true;
+        if (!active_attempt_id_.empty()) {
+            stage_store_.RecordExecutionAttemptState(active_attempt_id_, active_stage_rcpt_id_, jobs_.Progress().job_id, jobs::ToString(jobs_.State()), jobs::ToString(runner_.State()), active_op_gen_, true, static_cast<int64_t>(sim_now_ns / 1000000ULL));
+            active_attempt_id_.clear();
+        }
         const auto fc = weld_ctrl_.LastFaultCode();
         if (logger_ != nullptr && logger_->IsOpen() && fc != welding::WeldFaultCode::NONE &&
             logger_->LogSafetyEvent({0, "ERROR", welding::ToString(fc), "ABORT_ARC_AND_STOP_JOB", "Verify gas/power/torch safety, clear fault source, then acknowledge",
@@ -170,7 +220,7 @@ bool WeldWorkflowCoordinator::HandleLatchedWeldFault(const std::string& corr_id,
 }
 void WeldWorkflowCoordinator::ExtinguishArcControlled(bool flush_postflow) noexcept {
     try {
-        manual_arc_active_ = false; seam_end_dwell_ = false;
+        manual_arc_active_ = false; seam_end_dwell_ = false; if (!active_weld_run_) active_dry_run_ = false;
         const auto prev = weld_ctrl_.State();
         if (prev == welding::WeldState::IDLE || prev == welding::WeldState::FAULT_LATCHED) return;
         uint64_t t = AdvanceWeldClockNs();
@@ -321,6 +371,7 @@ bool WeldWorkflowCoordinator::ApplyWeaveConfig(const welding::WeaveConfig& wv, c
     if (runner_.State() == jobs::RunnerState::FAULT_LATCHED || IsWeldFaultLatched()) return fail(IpcErrorCode::FAULT_LATCHED, "FAULT_LATCHED");
     if (!weld_ctrl_.IsRecipeConfigured()) return fail(IpcErrorCode::NOT_READY, "weld_recipe_not_configured");
     if (runner_.State() != jobs::RunnerState::IDLE || IsActiveJob(jobs_.State())) return fail(IpcErrorCode::BUSY, "motion_or_job_active");
+    if (has_transactional_stage_ && !stage_store_.ActiveStage().stale) return fail(IpcErrorCode::PREFLIGHT_STALE, "transactional_stage_process_immutable_restage_required");
     const auto prev_wv = weld_ctrl_.ActiveWeave();
     if (const auto ws = weld_ctrl_.ConfigureWeave(wv, runner_.Package().safety); ws != welding::WeldStatus::OK) return fail(MapWeldErr(ws), welding::ToString(ws));
     try {
@@ -334,10 +385,27 @@ bool WeldWorkflowCoordinator::ApplyWeaveConfig(const welding::WeaveConfig& wv, c
 bool WeldWorkflowCoordinator::TryInterceptCommand(const IpcEnvelope& req, const std::string& active_model_id, int64_t ts_ms, IpcEnvelope& out_resp, IpcErrorCode& out_err) {
     const auto& p = req.payload; const auto& cid = req.correlation_id;
     auto fail = [&](IpcErrorCode c, const std::string& d) { out_err = c; out_resp = {"ipc/1.0", "ERROR", cid, ts_ms, {{"ok", false}, {"error_code", ToString(c)}, {"detail", d}}}; return true; };
+    auto fail_stage = [&](StageStoreStatus st, const std::string& d) {
+        out_err = MapStageStoreErr(st, d);
+        nlohmann::json body = {{"ok", false}, {"error_code", ToString(out_err)}, {"stage_status", ToString(st)}, {"detail", d}};
+        if (st == StageStoreStatus::STALE_CELL_BINDING) body["active_cell_snapshot"] = stage_store_.BuildActiveCellSnapshotPayload(cell_tokens_);
+        out_resp = {"ipc/1.0", "ERROR", cid, ts_ms, std::move(body)};
+        return true;
+    };
     auto ok_env = [&](const char* t, nlohmann::json body) { out_err = IpcErrorCode::NONE; body["ok"] = true; out_resp = {"ipc/1.0", t, cid, ts_ms, std::move(body)}; return true; };
     auto log_op = [&](const char* ev, const char* act, const std::string& rsn) {
         return logger_ == nullptr || !logger_->IsOpen() || logger_->LogOperatorEvent({0, ev, "", has_imported_job_ ? imported_job_.waypoint_job.job_id : "", act, rsn, cid, -1, 0.0}) == dataplane::LogStatus::OK;
     };
+    if (req.type == "QUERY_STAGE_RECEIPT" || req.type == "GET_STAGE_RECEIPT") {
+        nlohmann::json rcpt{}; std::string det;
+        const auto st = stage_store_.QueryStageReceipt(p, jobs::ToString(jobs_.State()), rcpt, det);
+        return (st == StageStoreStatus::OK) ? ok_env("STAGE_RECEIPT", std::move(rcpt)) : fail_stage(st, det);
+    }
+    if (req.type == "QUERY_EXECUTION_RECEIPT" || req.type == "GET_EXECUTION_RECEIPT") {
+        nlohmann::json rcpt{}; std::string det;
+        const auto st = stage_store_.QueryExecutionReceipt(p, rcpt, det);
+        return (st == StageStoreStatus::OK) ? ok_env("EXECUTION_RECEIPT", std::move(rcpt)) : fail_stage(st, det);
+    }
     if (d3_log_faulted_) return fail(IpcErrorCode::LOG_ERROR, "weld_log_faulted");
     if (req.type == "GET_WELD_STATE") { out_err = IpcErrorCode::NONE; out_resp = BuildWeldStateEnvelope(cid, ts_ms); return true; }
     if (req.type == "GET_STAGED_WELD_JOB") { out_err = IpcErrorCode::NONE; out_resp = BuildStagedWeldJobEnvelope(cid, active_model_id, ts_ms); return true; }
@@ -357,16 +425,28 @@ bool WeldWorkflowCoordinator::TryInterceptCommand(const IpcEnvelope& req, const 
         pub_dirty_ = true;
         return ok_env("FAULT_ACKNOWLEDGED", {{"runner_state", jobs::ToString(runner_.State())}, {"job_state", jobs::ToString(jobs_.State())}, {"is_homed", runner_.IsHomed()}, {"weld_state", welding::ToString(weld_ctrl_.State())}});
     }
-    const bool is_weld_cmd = (req.type == "SET_WELD_RECIPE" || req.type == "WEAVE_CONFIG" || req.type == "IMPORT_WELD_JOB" || req.type == "PLAN_CONTINUOUS_WELD_JOB" || req.type == "WELD_ARC_START");
+    const bool is_weld_cmd = (req.type == "STAGE_PREPARE" || req.type == "SET_WELD_RECIPE" || req.type == "WEAVE_CONFIG" ||
+                              req.type == "IMPORT_WELD_JOB" || req.type == "PLAN_CONTINUOUS_WELD_JOB" || req.type == "WELD_ARC_START");
     const bool block_faulted_job = IsWeldFaultLatched() && (req.type == "START_JOB" || req.type == "RESUME_JOB");
-    if (!is_weld_cmd && !block_faulted_job && !(req.type == "START_JOB" && has_imported_job_)) return false;
+    if (!is_weld_cmd && !block_faulted_job && !(req.type == "START_JOB" && has_imported_job_ && jobs_.State() != jobs::JobState::EMPTY)) return false;
     if (!runner_.IsConfigured() || active_model_id.empty()) return fail(IpcErrorCode::NOT_READY, "unconfigured");
     if (runner_.State() == jobs::RunnerState::IDLE) {
         if (const auto hw = runner_.StepCycle(); hw != jobs::MotionStatus::OK) { SyncFaultLatchToJobs(runner_, jobs_); return fail((hw == jobs::MotionStatus::LOG_ERROR) ? IpcErrorCode::LOG_ERROR : IpcErrorCode::FAULT_LATCHED, jobs::ToString(hw)); }
     }
     if (runner_.State() == jobs::RunnerState::FAULT_LATCHED || IsWeldFaultLatched()) return fail(IpcErrorCode::FAULT_LATCHED, "FAULT_LATCHED");
+    if (req.type == "STAGE_PREPARE") {
+        if (runner_.State() != jobs::RunnerState::IDLE || IsActiveJob(jobs_.State()) || weld_ctrl_.State() != welding::WeldState::IDLE) return fail(IpcErrorCode::BUSY, "motion_or_job_active");
+        jobs::PreflightSnapshot pf{};
+        if (const auto ps = jobs_.CapturePreflightSnapshot(pf); ps != jobs::JobStatus::OK) return fail(MapJobError(ps), jobs::ToString(ps));
+        const uint64_t now_ns = (mono_now_ns_ > 0ULL) ? mono_now_ns_ : ((logger_ != nullptr) ? logger_->NowNs() : dataplane::DefaultMonotonicNowNs());
+        StagePrepareOutput out{}; std::string det;
+        const auto st = stage_store_.PrepareStage(p, cell_tokens_, pf, runner_.Package().safety, now_ns, out, det);
+        if (st != StageStoreStatus::OK) return fail_stage(st, std::string(ToString(st)) + ":" + det);
+        return ok_env("STAGE_PREPARED", std::move(out.response_payload));
+    }
     if (req.type == "SET_WELD_RECIPE") {
         if (IsActiveJob(jobs_.State())) return fail(IpcErrorCode::BUSY, "job_active");
+        if (has_transactional_stage_ && !stage_store_.ActiveStage().stale) return fail(IpcErrorCode::PREFLIGHT_STALE, "transactional_stage_process_immutable_restage_required");
         welding::WeldRecipe r{};
         if (!ReqStr(p, "recipe_id", r.recipe_id) || !IsSafeIpcId(r.recipe_id) || !ReqFinite(p, "wire_feed_mm_min", r.wire_feed_mm_min) ||
             !ReqFinite(p, "voltage_v", r.voltage_v) || !ReqFinite(p, "current_a", r.current_a) || !ReqFinite(p, "travel_speed_mm_s", r.travel_speed_mm_s) ||
@@ -395,15 +475,45 @@ bool WeldWorkflowCoordinator::TryInterceptCommand(const IpcEnvelope& req, const 
     }
     if (req.type == "PLAN_CONTINUOUS_WELD_JOB") {
         if (runner_.State() != jobs::RunnerState::IDLE || IsActiveJob(jobs_.State())) return fail(IpcErrorCode::BUSY, "motion_or_job_active");
-        ClearImportedJob(true);
+        std::string leg_det; if (!stage_store_.CanLegacyImportProceed(leg_det)) return fail_stage(StageStoreStatus::CROSS_OLP_CONFLICT, leg_det);
         IpcErrorCode pe = IpcErrorCode::NONE; std::string pd; nlohmann::json ack{};
         if (!BuildAndLoadContinuousJob(p, weld_ctrl_.ActiveWeave(), cid, false, pe, pd, &ack)) return fail(pe, pd);
+        has_transactional_stage_ = false;
         if (!log_op("continuous_weld_planned", "plan_continuous_weld", imported_job_.waypoint_job.job_id)) { ClearImportedJob(true); return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed"); }
         return ok_env("CONTINUOUS_WELD_JOB_PLANNED", std::move(ack));
     }
     if (req.type == "IMPORT_WELD_JOB") {
-        if (runner_.State() != jobs::RunnerState::IDLE || IsActiveJob(jobs_.State())) return fail(IpcErrorCode::BUSY, "motion_or_job_active");
-        ClearImportedJob(true);
+        if (runner_.State() != jobs::RunnerState::IDLE || IsActiveJob(jobs_.State()) || weld_ctrl_.State() != welding::WeldState::IDLE) return fail(IpcErrorCode::BUSY, "motion_or_job_active");
+        const bool is_tx = p.is_object() && (p.contains("prepared_stage_id") || (p.contains("schema") && p["schema"].is_string() && p["schema"].get<std::string>() == "robotcontroller.stage_commit/1"));
+        if (is_tx) {
+            jobs::PreflightSnapshot pf{};
+            if (const auto ps = jobs_.CapturePreflightSnapshot(pf); ps != jobs::JobStatus::OK) return fail(MapJobError(ps), jobs::ToString(ps));
+            if (!planning::MatchesCertifiedSafetyTcp(pf.active_tool.tcp_xyz_mm, pf.active_tool.tcp_rpy_rad, runner_.Package().safety)) return fail(IpcErrorCode::PREFLIGHT_FAILED, "TOOL_MISMATCH");
+            const uint64_t now_ns = (mono_now_ns_ > 0ULL) ? mono_now_ns_ : ((logger_ != nullptr) ? logger_->NowNs() : dataplane::DefaultMonotonicNowNs());
+            bool is_replay = false; StageCommitMaterial mat{}; std::string det;
+            const auto st = stage_store_.CommitStage(p, cell_tokens_, pf, runner_.Package().safety, now_ns, ts_ms, is_replay, mat, det);
+            if (st != StageStoreStatus::OK) return fail_stage(st, (st == StageStoreStatus::MASTERSHIP_HELD) ? "CONTROL_AUTHORITY_MASTERSHIP_HELD" : (std::string(ToString(st)) + ":" + det));
+            if (!is_replay) {
+                const auto& sc = runner_.Package().safety;
+                if (weld_ctrl_.ActiveWeave().pattern != welding::WeavePattern::NONE) {
+                    auto safe_r = mat.recipe;
+                    safe_r.travel_speed_mm_s = std::max(1.0e-3, std::min(mat.recipe.travel_speed_mm_s, sc.travel_speed_max_mm_s / 256.0));
+                    (void)weld_ctrl_.ConfigureRecipe(safe_r, sc);
+                    (void)weld_ctrl_.ConfigureWeave(welding::WeaveConfig{}, sc);
+                }
+                (void)weld_ctrl_.ConfigureRecipe(mat.recipe, sc);
+                (void)weld_ctrl_.ConfigureWeave(mat.weave, sc);
+                const auto cs = jobs_.CommitPreparedJob(std::move(mat.prepared_job), true, cid);
+                imported_job_ = std::move(mat.converted_job); imported_raw_json_ = std::move(mat.raw_weld_job_json);
+                cont_job_req_ = {}; cont_scene_ = {}; has_continuous_job_ = false; has_cont_scene_ = false;
+                has_imported_job_ = true; has_transactional_stage_ = true; active_weld_run_ = false; manual_arc_inhibited_ = false; seam_end_dwell_ = false; pub_dirty_ = true;
+                const std::string rcpt_id = mat.receipt_payload.value("stage_receipt_id", std::string{});
+                if (cs == jobs::JobStatus::LOG_ERROR) stage_store_.MarkReceiptAuditDegraded(rcpt_id, "job_event_log_failed", mat.receipt_payload);
+                else if (!log_op("weld_job_imported", "stage_commit", rcpt_id)) stage_store_.MarkReceiptAuditDegraded(rcpt_id, "operator_event_log_failed", mat.receipt_payload);
+            }
+            return ok_env("WELD_JOB_IMPORTED", std::move(mat.receipt_payload));
+        }
+        std::string leg_det; if (!stage_store_.CanLegacyImportProceed(leg_det)) return fail_stage(StageStoreStatus::CROSS_OLP_CONFLICT, leg_det);
         std::string raw_json, jid;
         if (p.contains("job_id") && !p.contains("weld_job") && !p.contains("weld_job_json")) {
             if (!ReqStr(p, "job_id", jid) || !IsSafeIpcId(jid)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_job_id");
@@ -416,9 +526,15 @@ bool WeldWorkflowCoordinator::TryInterceptCommand(const IpcEnvelope& req, const 
         adapters::ConvertedWeldJob conv{};
         const auto ims = adapters::ImportCypWeldJobJson(raw_json, runner_.Package().kinematics.name, jobs_.ActiveToolSnapshot().tcp_id, runner_.Package().safety, weld_ctrl_.ActiveWeave(), jobs::RequiresT1SpeedCap(runner_.Mode()), conv);
         if (ims != adapters::WeldJobImportStatus::OK) return fail(MapImportErr(ims), conv.diagnostic);
-        if (const auto js = jobs_.LoadAndPreflightJob(conv.waypoint_job, cid); js != jobs::JobStatus::OK) return fail(MapJobError(js), jobs::ToString(js));
+        jobs::PreflightSnapshot pf{};
+        if (const auto ps = jobs_.CapturePreflightSnapshot(pf); ps != jobs::JobStatus::OK) return fail(MapJobError(ps), jobs::ToString(ps));
+        jobs::PreparedJobArtifact prep_job{};
+        if (const auto js = jobs::JobManager::PrepareJob(conv.waypoint_job, pf, &conv.segment_weld_active, prep_job); js != jobs::JobStatus::OK) return fail(MapJobError(js), jobs::ToString(js));
+        if (const auto cs = jobs_.CommitPreparedJob(std::move(prep_job), false, cid); cs != jobs::JobStatus::OK) return fail(MapJobError(cs), jobs::ToString(cs));
         const std::size_t w_segs = static_cast<std::size_t>(std::count(conv.segment_weld_active.begin(), conv.segment_weld_active.end(), true));
-        imported_job_ = std::move(conv); imported_raw_json_ = std::move(raw_json); has_imported_job_ = true; pub_dirty_ = true;
+        imported_job_ = std::move(conv); imported_raw_json_ = std::move(raw_json);
+        cont_job_req_ = {}; cont_scene_ = {}; has_continuous_job_ = false; has_cont_scene_ = false;
+        has_imported_job_ = true; has_transactional_stage_ = false; active_weld_run_ = false; manual_arc_inhibited_ = false; seam_end_dwell_ = false; pub_dirty_ = true;
         if (!log_op("weld_job_imported", "import_weld_job", imported_job_.provenance.content_hash)) { ClearImportedJob(true); return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed"); }
         return ok_env("WELD_JOB_IMPORTED", {{"job_id", imported_job_.waypoint_job.job_id}, {"total_segments", jobs_.Progress().total_segments}, {"weld_segments", w_segs},
                                             {"content_hash", imported_job_.provenance.content_hash}, {"scan_revision", imported_job_.provenance.scan_revision}, {"upstream_ik_checked", imported_job_.provenance.upstream_ik_checked},
@@ -426,6 +542,7 @@ bool WeldWorkflowCoordinator::TryInterceptCommand(const IpcEnvelope& req, const 
     }
     if (req.type == "WELD_ARC_START") {
         bool dry_run = false; if (!OptBool(p, "dry_run", false, dry_run)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_dry_run_flag");
+        if ((has_transactional_stage_ || jobs_.IsCommittedDryRunOnly() || (active_weld_run_ && active_dry_run_)) && !dry_run) return fail(IpcErrorCode::MODE_FORBIDDEN, "transactional_stage_dry_run_only");
         if (!weld_ctrl_.IsRecipeConfigured()) return fail(IpcErrorCode::NOT_READY, "weld_recipe_not_configured");
         if (!runner_.IsModeMotionPermitted()) return fail(IpcErrorCode::MODE_FORBIDDEN, "weld_mode_forbidden");
         const uint64_t t_st = AdvanceWeldClockNs();
@@ -437,21 +554,52 @@ bool WeldWorkflowCoordinator::TryInterceptCommand(const IpcEnvelope& req, const 
         if (!AppendD3Now(t_st, true) || !log_op("weld_arc_started", "arc_start", dry_run ? "dry_run" : "live")) { ExtinguishArcControlled(true); d3_log_faulted_ = true; return fail(IpcErrorCode::LOG_ERROR, "operator_event_log_failed"); }
         out_err = IpcErrorCode::NONE; out_resp = BuildWeldStateEnvelope(cid, ts_ms); return true;
     }
-    bool dry_run = false;
-    if (!OptBool(p, "allow_t1_dry_run", false, dry_run)) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_allow_t1_dry_run");
+    bool t1_dr = false, exp_dr = false; const bool has_dr = p.contains("dry_run");
+    if (!OptBool(p, "allow_t1_dry_run", false, t1_dr) || (has_dr && !OptBool(p, "dry_run", false, exp_dr))) return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_allow_t1_dry_run");
+    const bool dry_run = has_dr ? (exp_dr && (!p.contains("allow_t1_dry_run") || t1_dr)) : t1_dr;
+    std::string att_id, t_det; uint64_t op_gen = 0ULL;
+    if ((p.contains("execution_attempt_id") && (!ReqStr(p, "execution_attempt_id", att_id) || !IsSafeIpcId(att_id))) || !OptU53(p, "operation_generation", op_gen))
+        return fail(IpcErrorCode::INVALID_PAYLOAD, "invalid_start_attempt_metadata");
+    if (stage_store_.IsStartCancelledByTombstone(cell_tokens_.controller_boot_id, att_id, op_gen, t_det)) return fail(IpcErrorCode::PREFLIGHT_STALE, t_det);
     if (!weld_ctrl_.IsRecipeConfigured()) return fail(IpcErrorCode::NOT_READY, "weld_recipe_not_configured");
     if (runner_.State() != jobs::RunnerState::IDLE || IsActiveJob(jobs_.State())) return fail(IpcErrorCode::BUSY, "motion_or_job_active");
+    if (has_transactional_stage_ && !dry_run) return fail(IpcErrorCode::MODE_FORBIDDEN, "transactional_stage_dry_run_only");
     if (!jobs::AllowsJobStart(runner_.Mode(), dry_run, runner_.Interlocks()) || !runner_.IsModeMotionPermitted() || (!dry_run && !jobs::AllowsLiveWeldArc(runner_.Mode()))) return fail(IpcErrorCode::MODE_FORBIDDEN, "weld_mode_forbidden");
-    IpcErrorCode re_err = IpcErrorCode::NONE; std::string re_det;
-    if (!RevalidateImportedJob(weld_ctrl_.ActiveWeave(), cid, false, re_err, re_det)) return fail(re_err, re_det);
-    if (const auto js = jobs_.StartJob(dry_run, cid); js != jobs::JobStatus::OK) return fail(MapJobError(js), jobs::ToString(js));
+    if (has_transactional_stage_) {
+        if (!stage_store_.ActiveStage().active || stage_store_.ActiveStage().stale) return fail(IpcErrorCode::PREFLIGHT_STALE, "transactional_stage_stale");
+    } else {
+        IpcErrorCode re_err = IpcErrorCode::NONE; std::string re_det;
+        if (!RevalidateImportedJob(weld_ctrl_.ActiveWeave(), cid, false, re_err, re_det)) return fail(re_err, re_det);
+    }
+    if (const auto js = jobs_.StartJob(dry_run, cid); js != jobs::JobStatus::OK) {
+        if (js == jobs::JobStatus::PREFLIGHT_STALE || jobs_.State() == jobs::JobState::EMPTY) InvalidateTransactionalStage("PREFLIGHT_STALE");
+        return fail(MapJobError(js), jobs::ToString(js));
+    }
+    active_attempt_id_ = att_id; active_op_gen_ = op_gen; active_stage_rcpt_id_ = has_transactional_stage_ ? stage_store_.ActiveStage().stage_receipt_id : "";
+    if (!att_id.empty()) stage_store_.RecordExecutionAttemptState(att_id, active_stage_rcpt_id_, jobs_.Progress().job_id, jobs::ToString(jobs_.State()), jobs::ToString(runner_.State()), op_gen, false, ts_ms);
     active_weld_run_ = true; active_dry_run_ = dry_run; manual_arc_active_ = false; manual_arc_inhibited_ = false; seam_end_dwell_ = false; pub_dirty_ = true;
-    return ok_env("JOB_STARTED", {{"job_id", jobs_.Progress().job_id}});
+    return has_transactional_stage_
+               ? ok_env("JOB_STARTED", {{"job_id", jobs_.Progress().job_id}, {"stage_receipt_id", active_stage_rcpt_id_}, {"execution_attempt_id", att_id}, {"dry_run", true}})
+               : ok_env("JOB_STARTED", {{"job_id", jobs_.Progress().job_id}});
 }
-bool WeldWorkflowCoordinator::OnPostCommandAccepted(const std::string& req_type, const nlohmann::json&, int64_t) noexcept {
+bool WeldWorkflowCoordinator::OnPostCommandAccepted(const std::string& req_type, const nlohmann::json& payload, int64_t ts_ms) noexcept {
     try {
-        if (req_type == "LOAD_JOB" || req_type == "SELECT_ROBOT_MODEL") { ClearImportedJob(false); ExtinguishArcControlled(false); }
-        else if (req_type == "STOP_JOB" || req_type == "JOG_STOP" || req_type == "PAUSE_JOB") { if (req_type != "PAUSE_JOB") active_weld_run_ = false; ExtinguishArcControlled(false); }
+        const bool cat_act = (req_type == "WELD_RECIPE_CATALOG_UPSERT" && payload.is_object() &&
+                              payload.contains("activate") && payload["activate"].is_boolean() && payload["activate"].get<bool>());
+        if (cat_act || req_type == "RESTORE_CONTROLLER_BACKUP" || req_type == "PUBLISH_CALIBRATION_SET") InvalidateTransactionalStage(req_type.c_str());
+        if (req_type == "LOAD_JOB" || req_type == "SELECT_ROBOT_MODEL" ||
+            (has_imported_job_ && jobs_.State() == jobs::JobState::EMPTY)) { ClearImportedJob(false); ExtinguishArcControlled(false); }
+        else if (req_type == "STOP_JOB" || req_type == "JOG_STOP" || req_type == "PAUSE_JOB") {
+            if (req_type != "PAUSE_JOB") {
+                active_weld_run_ = false;
+                if (!active_attempt_id_.empty()) {
+                    const auto jst = jobs_.State(); const bool term = (jst == jobs::JobState::COMPLETED || jst == jobs::JobState::ABORTED || jst == jobs::JobState::FAULTED);
+                    stage_store_.RecordExecutionAttemptState(active_attempt_id_, active_stage_rcpt_id_, jobs_.Progress().job_id, jobs::ToString(jst), jobs::ToString(runner_.State()), active_op_gen_, term, ts_ms);
+                    if (term) active_attempt_id_.clear();
+                }
+            }
+            ExtinguishArcControlled(false);
+        }
         else if (req_type == "RESUME_JOB" && has_imported_job_) { active_weld_run_ = true; manual_arc_inhibited_ = false; seam_end_dwell_ = false; }
         else if (req_type == "ACKNOWLEDGE_SAFETY_FAULT" && IsWeldFaultLatched()) {
             const uint64_t t_ack = AdvanceWeldClockNs();
@@ -466,7 +614,9 @@ dataplane::LogStatus WeldWorkflowCoordinator::StepWeldCycle(uint64_t log_ts_hint
     try {
         const uint64_t now_ns = AdvanceWeldClockNs();
         const auto prev_st = weld_ctrl_.State(); const auto prog = jobs_.Progress(); const bool job_running = (prog.state == jobs::JobState::RUNNING);
-        const bool dry = (prev_st != welding::WeldState::IDLE && prev_st != welding::WeldState::FAULT_LATCHED) ? weld_ctrl_.IsDryRunActive() : active_dry_run_;
+        const bool dry = (prev_st != welding::WeldState::IDLE && prev_st != welding::WeldState::FAULT_LATCHED)
+                             ? (weld_ctrl_.IsDryRunActive() || has_transactional_stage_ || jobs_.IsCommittedDryRunOnly())
+                             : (active_dry_run_ || has_transactional_stage_ || jobs_.IsCommittedDryRunOnly());
         auto ctx = CurrentMotionContext(dry);
         if (manual_arc_active_ && ctx.runner_state != jobs::RunnerState::TRAJECTORY_ACTIVE) manual_arc_active_ = false;
         const bool il_ok = runner_.IsModeMotionPermitted(), want_weld = il_ok && !manual_arc_inhibited_ && ((active_weld_run_ && job_running && IsJobSegmentWeld(prog.current_segment)) || (manual_arc_active_ && ctx.runner_state == jobs::RunnerState::TRAJECTORY_ACTIVE));
@@ -480,6 +630,10 @@ dataplane::LogStatus WeldWorkflowCoordinator::StepWeldCycle(uint64_t log_ts_hint
         const auto cur_st = weld_ctrl_.State();
         if (cur_st != welding::WeldState::CRATER_FILL && cur_st != welding::WeldState::POSTFLOW) seam_end_dwell_ = false;
         if (!job_running && prog.state != jobs::JobState::PAUSING && prog.state != jobs::JobState::PAUSED && !seam_end_dwell_) active_weld_run_ = false;
+        if (!active_attempt_id_.empty() && (prog.state == jobs::JobState::COMPLETED || prog.state == jobs::JobState::ABORTED || prog.state == jobs::JobState::FAULTED)) {
+            stage_store_.RecordExecutionAttemptState(active_attempt_id_, active_stage_rcpt_id_, prog.job_id, jobs::ToString(prog.state), jobs::ToString(runner_.State()), active_op_gen_, true, static_cast<int64_t>(now_ns / 1000000ULL));
+            active_attempt_id_.clear();
+        }
         if (cur_st == welding::WeldState::FAULT_LATCHED && prev_st != welding::WeldState::FAULT_LATCHED) return HandleLatchedWeldFault("weld-cycle", now_ns, log_ts_hint_ns) ? dataplane::LogStatus::OK : dataplane::LogStatus::IO_ERROR;
         if (cur_st != prev_st) pub_dirty_ = true;
         return AppendD3Now(now_ns, cur_st != prev_st, log_ts_hint_ns) ? dataplane::LogStatus::OK : dataplane::LogStatus::IO_ERROR;

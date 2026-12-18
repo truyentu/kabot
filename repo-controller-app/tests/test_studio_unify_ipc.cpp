@@ -189,6 +189,14 @@ nlohmann::json WaitForPubJointTelemetry(zmq::socket_t& sub, int max_tries = 120)
     return {};
 }
 
+nlohmann::json StripG07PubTelemetryStamps(nlohmann::json p) {
+    for (const char* k : {"controller_boot_id", "telemetry_epoch", "epoch", "topic_sequence", "seq",
+                          "sample_timestamp_ns", "robot_config_revision", "cell_revision", "cell_context_sha256"}) {
+        p.erase(k);
+    }
+    return p;
+}
+
 TEST(StudioUnifyIpcTest, PubJointTelemetryEmitsStudioAliases6DofAnd9Dof) {
     struct Case { const char* tag; const char* model; std::size_t exp_ext; };
     for (const Case c : {Case{"pub6", "robot_package_e2_valid", 0u}, Case{"pub9", "ndof_workcell_6r_track_pos_9dof", 3u}}) {
@@ -225,7 +233,8 @@ TEST(StudioUnifyIpcTest, PubJointTelemetryEmitsStudioAliases6DofAnd9Dof) {
         req.connect(h.host->BoundRepEndpoint());
         const auto jp_rep = SendReq(req, MakeReq("GET_JOINT_POSITIONS", "jp-par", 500));
         ASSERT_EQ(jp_rep.value("type", ""), "JOINT_POSITIONS");
-        EXPECT_EQ(jp_rep["payload"], p);
+        EXPECT_TRUE(p.contains("controller_boot_id") && p.contains("topic_sequence") && p.contains("sample_timestamp_ns"));
+        EXPECT_EQ(jp_rep["payload"], StripG07PubTelemetryStamps(p));
     }
 }
 
@@ -358,17 +367,17 @@ TEST(StudioUnifyIpcTest, GetStagedWeldJobRoundTripNested4x4DryRunFaultAndInvalid
     EXPECT_FALSE(after_tool.value("has_staged_job", true));
     EXPECT_EQ(after_tool.value("weld_segments", -1), 0);
 
-    // Re-import -> failed LOAD_JOB resets JobManager -> GET_STAGED_WELD_JOB MUST fail-close
+    // Re-import -> failed candidate LOAD_JOB preserves committed JobManager stage (G-06 08-D §4.2)
     ASSERT_TRUE(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp3", ts++, {{"weld_job", weld_doc}}))["payload"].value("ok", false));
     EXPECT_FALSE(SendReq(req, MakeReq("LOAD_JOB", "lj_bad", ts++, {{"job_id", "nonexistent_job_xyz"}}))["payload"].value("ok", true));
     const auto after_bad_load = SendReq(req, MakeReq("GET_STAGED_WELD_JOB", "st4", ts++))["payload"];
-    EXPECT_FALSE(after_bad_load.value("has_staged_job", true));
-    EXPECT_EQ(after_bad_load.value("weld_segments", -1), 0);
+    EXPECT_TRUE(after_bad_load.value("has_staged_job", false));
+    EXPECT_EQ(after_bad_load.value("weld_segments", -1), 1);
 
-    // Re-import -> invalid IMPORT_WELD_JOB and SELECT_ROBOT_MODEL both clear staged job
+    // Re-import -> invalid IMPORT_WELD_JOB preserves previously staged job (FI-01), while SELECT_ROBOT_MODEL clears it
     ASSERT_TRUE(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp4", ts++, {{"weld_job", weld_doc}}))["payload"].value("ok", false));
     EXPECT_FALSE(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp_bad", ts++, {{"weld_job", {{"schema_version", "bad"}}}}))["payload"].value("ok", true));
-    EXPECT_FALSE(SendReq(req, MakeReq("GET_STAGED_WELD_JOB", "st5", ts++))["payload"].value("has_staged_job", true));
+    EXPECT_TRUE(SendReq(req, MakeReq("GET_STAGED_WELD_JOB", "st5", ts++))["payload"].value("has_staged_job", false));
 
     ASSERT_TRUE(SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp5", ts++, {{"weld_job", weld_doc}}))["payload"].value("ok", false));
     ASSERT_TRUE(SendReq(req, MakeReq("SELECT_ROBOT_MODEL", "sel1", ts++, {{"model_id", "robot_package_e2_valid"}}))["payload"].value("ok", false));
@@ -613,7 +622,8 @@ TEST(StudioUnifyIpcTest, KabotIpcCapsU1_Morphology6RVs5DofPlusE1CatalogActiveJoi
     ASSERT_TRUE(pub5.is_object()) << "Did not receive 5-DOF+E1 JOINT_TELEMETRY PUB";
     const auto jp5_rep = SendReq(req, MakeReq("GET_JOINT_POSITIONS", "jp5", ts++));
     ASSERT_EQ(jp5_rep.value("type", ""), "JOINT_POSITIONS");
-    EXPECT_EQ(jp5_rep["payload"], pub5["payload"]);
+    EXPECT_TRUE(pub5["payload"].contains("controller_boot_id") && pub5["payload"].contains("topic_sequence"));
+    EXPECT_EQ(jp5_rep["payload"], StripG07PubTelemetryStamps(pub5["payload"]));
 
     const auto& p5 = jp5_rep["payload"];
     EXPECT_EQ(p5.value("active_joints", -1), 6);

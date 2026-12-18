@@ -449,7 +449,8 @@ TEST(C02SilU2PubJointAndWeaveGuardTest, WeaveOwnershipDaemonIpcPreflightAndWeave
         const auto e1 = SendReq(req, MakeReq("IMPORT_WELD_JOB", "imp-pre-blk", ts++, {{"weld_job", pre_doc}}));
         ASSERT_EQ(e1["type"], "ERROR");
         EXPECT_EQ(e1["payload"].value("error_code", ""), "PREFLIGHT_FAILED");
-        EXPECT_FALSE(SendReq(req, MakeReq("GET_WELD_STATE", "ws-clr1", ts++))["payload"].value("has_weld_job", true));
+        // G-06 / FI-01: failed candidate IMPORT_WELD_JOB preserves prior staged job c02_param_01
+        EXPECT_TRUE(SendReq(req, MakeReq("GET_WELD_STATE", "ws-clr1", ts++))["payload"].value("has_weld_job", false));
 
         auto none_doc = base_doc;
         none_doc["weave_ownership"] = "none";
@@ -703,7 +704,14 @@ TEST(C02SilU2PubJointAndWeaveGuardTest, ZmqIpcServerPublishJointTelemetryUnitAnd
     EXPECT_EQ(pub_env.value("type", ""), "JOINT_TELEMETRY");
     EXPECT_EQ(pub_env.value("correlation_id", ""), "pub-joint-unit-1");
     EXPECT_GT(pub_env.value("ts_ms", int64_t{0}), 0);
-    EXPECT_EQ(pub_env["payload"], jp_rep["payload"]);
+    EXPECT_TRUE(pub_env["payload"].contains("controller_boot_id") && pub_env["payload"].contains("topic_sequence") &&
+                pub_env["payload"].contains("sample_timestamp_ns") && pub_env["payload"].contains("cell_context_sha256"));
+    nlohmann::json pub_kin = pub_env["payload"];
+    for (const char* k : {"controller_boot_id", "telemetry_epoch", "epoch", "topic_sequence", "seq",
+                          "sample_timestamp_ns", "robot_config_revision", "cell_revision", "cell_context_sha256"}) {
+        pub_kin.erase(k);
+    }
+    EXPECT_EQ(pub_kin, jp_rep["payload"]);
 
     // Empty / invalid-char / >128B correlation_ids all fall back cleanly to wire-valid "pub-joint".
     for (const std::string& bad_cid : {std::string(""), std::string("bad cid"), std::string("bad\ncid"), std::string(129u, 'a')}) {

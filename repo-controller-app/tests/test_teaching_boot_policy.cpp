@@ -154,6 +154,7 @@ ControllerDaemonConfig MakeBaseDaemonCfg(const std::filesystem::path& base) {
     cfg.operator_id = "op_sh04";
     cfg.cycle_sleep_us = 500u;
     cfg.pub_heartbeat_cycles = 20u;
+    cfg.disk_probe_fn = [](const std::filesystem::path&) noexcept -> dataplane::DiskSpaceSample { return {100ULL << 30, 50ULL << 30, true}; };
     std::error_code ec;
     std::filesystem::create_directories(cfg.jobs_dir, ec);
     return cfg;

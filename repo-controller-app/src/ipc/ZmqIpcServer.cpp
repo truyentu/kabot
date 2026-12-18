@@ -31,10 +31,13 @@ bool ZmqIpcServer::Start(const std::string& rep_endpoint, const std::string& pub
         rep_.set(zmq::sockopt::linger, 0); pub_.set(zmq::sockopt::linger, 0);
         rep_.set(zmq::sockopt::maxmsgsize, kZmqMaxTransportBytes);
         rep_.set(zmq::sockopt::sndtimeo, 50); pub_.set(zmq::sockopt::sndtimeo, 0);
+        pub_.set(zmq::sockopt::sndhwm, 64);
         rep_.bind(rep_endpoint); pub_.bind(pub_endpoint);
         bound_rep_ep_ = TrimNullSuffix(rep_.get(zmq::sockopt::last_endpoint));
         bound_pub_ep_ = TrimNullSuffix(pub_.get(zmq::sockopt::last_endpoint));
         dispatcher_.ResetBroadcastTracking();
+        joint_topic_seq_ = 0ULL; status_topic_seq_ = 0ULL; weld_topic_seq_ = 0ULL;
+        last_stamped_epoch_ = 0ULL; last_stamped_boot_id_.clear(); dropped_stale_count_ = 0ULL;
         fault_broadcasted_ = false; broadcasted_violation_ = RT_V_NONE; running_ = true;
         return true;
     } catch (const zmq::error_t&) { Stop(); return false; }
@@ -44,17 +47,60 @@ void ZmqIpcServer::Stop() noexcept {
     try { rep_.close(); } catch (...) {}
     try { pub_.close(); } catch (...) {}
 }
+uint64_t ZmqIpcServer::NowNs() const noexcept {
+    return (clock_fn_ != nullptr) ? clock_fn_() : dispatcher_.NowMonotonicNs();
+}
+void ZmqIpcServer::SyncEpochCountersIfNeeded() noexcept {
+    try {
+        const uint64_t cur_ep = dispatcher_.TelemetryEpoch();
+        const std::string& cur_boot = dispatcher_.ControllerBootId();
+        if (cur_ep != last_stamped_epoch_ || cur_boot != last_stamped_boot_id_) {
+            joint_topic_seq_ = 0ULL; status_topic_seq_ = 0ULL; weld_topic_seq_ = 0ULL;
+            last_stamped_epoch_ = cur_ep; last_stamped_boot_id_ = cur_boot;
+        }
+    } catch (...) {}
+}
 bool ZmqIpcServer::PublishEnvelope(const IpcEnvelope& env) noexcept {
     if (!running_) return false;
     try { const std::string raw = SerializeEnvelope(env); return pub_.send(zmq::buffer(raw), zmq::send_flags::dontwait).has_value(); }
     catch (...) { return false; }
 }
-bool ZmqIpcServer::PublishStatusSnapshot(const std::string& cid) noexcept { return PublishEnvelope(dispatcher_.BuildStatusEnvelope(cid)); }
+bool ZmqIpcServer::PublishStampedTelemetry(IpcEnvelope& env, uint64_t& topic_seq_counter, uint64_t sample_ts_ns) noexcept {
+    if (!running_) return false;
+    const uint64_t publish_now_ns = NowNs();
+    if (sample_ts_ns == 0ULL || (publish_now_ns > sample_ts_ns && (publish_now_ns - sample_ts_ns) > kMaxTelemetryPublishDelayNs)) {
+        ++dropped_stale_count_;
+        return false;
+    }
+    SyncEpochCountersIfNeeded();
+    const uint64_t next_seq = topic_seq_counter + 1ULL;
+    if (!dispatcher_.StampTelemetryPayload(env.payload, next_seq, sample_ts_ns)) return false;
+    if (env.type == "WELD_STATE") {
+        try { env.payload["producer_epoch"] = dispatcher_.TelemetryEpoch(); } catch (...) { return false; }
+    }
+    topic_seq_counter = next_seq;
+    return PublishEnvelope(env);
+}
+bool ZmqIpcServer::PublishStatusSnapshot(const std::string& cid) noexcept {
+    if (!running_) return false;
+    const uint64_t sample_ts_ns = NowNs();
+    IpcEnvelope env = dispatcher_.BuildStatusEnvelope(IsPrintableCorrId(cid) ? cid : std::string("pub-status"));
+    uint64_t& seq_ref = (env.type == "WELD_STATE") ? weld_topic_seq_ : status_topic_seq_;
+    return PublishStampedTelemetry(env, seq_ref, sample_ts_ns);
+}
+bool ZmqIpcServer::PublishWeldStateSnapshot(const std::string& cid) noexcept {
+    if (!running_) return false;
+    const uint64_t sample_ts_ns = NowNs();
+    IpcEnvelope env = dispatcher_.BuildWeldStatePubEnvelope(IsPrintableCorrId(cid) ? cid : std::string("pub-weld"));
+    uint64_t& seq_ref = (env.type == "WELD_STATE") ? weld_topic_seq_ : status_topic_seq_;
+    return PublishStampedTelemetry(env, seq_ref, sample_ts_ns);
+}
 bool ZmqIpcServer::PublishJointTelemetrySnapshot(const std::string& cid) noexcept {
     if (!running_ || !dispatcher_.HasActiveModel()) return false;
     try {
         auto& runner = dispatcher_.Runner();
         if (!runner.IsConfigured()) return false;
+        const uint64_t sample_ts_ns = NowNs();
         const auto q11 = runner.CurrentAllJointPositions();
         const auto qd11 = runner.CurrentAllJointVelocities();
         const auto& act_tool = dispatcher_.Jobs().ActiveToolSnapshot();
@@ -67,8 +113,9 @@ bool ZmqIpcServer::PublishJointTelemetrySnapshot(const std::string& cid) noexcep
         for (double v : tcp_rpy) if (!std::isfinite(v)) return false;
         auto body = planning::BuildJointPositionsPayloadJson(runner.Package(), act_tool, q11, qd11, tcp_xyz, tcp_rpy, jobs::ToString(runner.State()));
         body["ok"] = true;
-        return PublishEnvelope({kIpcSchemaV11, "JOINT_TELEMETRY", IsPrintableCorrId(cid) ? cid : std::string("pub-joint"),
-                                dispatcher_.NextMonotonicMs(), std::move(body)});
+        IpcEnvelope env{kIpcSchemaV11, "JOINT_TELEMETRY", IsPrintableCorrId(cid) ? cid : std::string("pub-joint"),
+                        dispatcher_.NextMonotonicMs(), std::move(body)};
+        return PublishStampedTelemetry(env, joint_topic_seq_, sample_ts_ns);
     } catch (...) { return false; }
 }
 void ZmqIpcServer::EmitTransitions(jobs::RunnerState prev_runner, const jobs::JobProgress& prev_prog) noexcept {
@@ -91,7 +138,7 @@ void ZmqIpcServer::EmitTransitions(jobs::RunnerState prev_runner, const jobs::Jo
         cur_prog.job_id != prev_prog.job_id || cur_prog.total_segments != prev_prog.total_segments) {
         PublishEnvelope(dispatcher_.BuildJobProgressEnvelope("evt-job-" + std::to_string(++pub_seq_)));
     }
-    if (runner.State() != prev_runner) PublishEnvelope(dispatcher_.BuildStatusEnvelope("evt-stat-" + std::to_string(++pub_seq_)));
+    if (runner.State() != prev_runner) (void)PublishStatusSnapshot("evt-stat-" + std::to_string(++pub_seq_));
 }
 bool ZmqIpcServer::PollOnce(int timeout_ms) noexcept {
     if (!running_) return false;

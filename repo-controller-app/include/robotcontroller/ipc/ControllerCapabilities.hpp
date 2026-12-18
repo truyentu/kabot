@@ -25,6 +25,10 @@ struct BackendDescriptor {
     ControllerBackendKind backend_kind = ControllerBackendKind::SIMULATED;
     ExecutionModelKind execution_model = ExecutionModelKind::CYCLIC_SETPOINT;
     bool hardware_validated = false;
+    bool backend_verified = true;
+    bool local_sil_only = false;
+    std::string controller_boot_id{};
+    std::string simulator_instance_id{};
 };
 
 struct ControllerCapabilitiesInput {
@@ -39,9 +43,11 @@ struct ControllerCapabilitiesInput {
 const char* ToString(ControllerBackendKind kind) noexcept;
 const char* ToString(ExecutionModelKind model) noexcept;
 const char* DriverFamilyForBackend(ControllerBackendKind kind) noexcept;
+bool IsKnownBackendKind(ControllerBackendKind kind) noexcept;
+bool IsPositiveLocalSilBackend(const BackendDescriptor& desc) noexcept;
 
-// Enforces fail-closed invariants: unknown enum -> SIMULATED; SIMULATED -> CYCLIC_SETPOINT;
-// SMC606_STREAM -> SEGMENT_STREAM; hardware_validated remains false under PENDING_LINUX_HW.
+// Enforces fail-closed invariants: unknown enum -> SIMULATED with backend_verified=false & local_sil_only=false;
+// SIMULATED -> CYCLIC_SETPOINT; SMC606_STREAM -> SEGMENT_STREAM; hardware_validated=false under PENDING_LINUX_HW.
 BackendDescriptor NormalizeBackendDescriptor(const BackendDescriptor& desc) noexcept;
 
 // Maps validated major-1 client schema ("ipc/1.<digits>") to "ipc/1.0", "ipc/1.1", or "ipc/1.2".

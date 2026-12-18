@@ -1,0 +1,898 @@
+{
+  "schema": "robotcontroller.cell_package/1",
+  "cell_id": "CP03_rz",
+  "cell_revision": 1,
+  "content_sha256": "fe9656009b272b22a6438ddd934bddd2bac69b1d50bf4a8b4f6dc7a9a0c5e43e",
+  "units": {
+    "handedness": "RH",
+    "cartesian_length": "mm",
+    "linear_joint_unit": "mm",
+    "angular_unit": "rad",
+    "quaternion": "xyzw",
+    "transform": "T_parent_from_child"
+  },
+  "models": [
+    {
+      "model_id": "mdl_pedestal",
+      "model_digest": "4cae454edba6b6cd817286624b9c2073e2a72d22623ecdcebbb57b64be94eee5",
+      "source_descriptor_path": null,
+      "kind": "pedestal"
+    },
+    {
+      "model_id": "mdl_arm_6r",
+      "model_digest": "41f05d622952a7dac492a35ea2845a9cd4c81a8f927ecaa62ea9691e5a3e7f49",
+      "source_descriptor_path": null,
+      "kind": "robot"
+    },
+    {
+      "model_id": "mdl_torch",
+      "model_digest": "bf9d3b40e72bd346aa06fc53f37e8c68e4664256ab0a667b8c70af74f966af54",
+      "source_descriptor_path": null,
+      "kind": "tool"
+    },
+    {
+      "model_id": "mdl_bench",
+      "model_digest": "a2e91f125afd6685b9b1d18245b929ff99783396f807bf27c5a1dd33b0b5a662",
+      "source_descriptor_path": null,
+      "kind": "bench"
+    },
+    {
+      "model_id": "mdl_fixture",
+      "model_digest": "ca14d3bd493a13720dbc2d25baa29307c3508d52891daa57298541dc8193016b",
+      "source_descriptor_path": null,
+      "kind": "fixture"
+    },
+    {
+      "model_id": "mdl_workpiece",
+      "model_digest": "593efc0e2af0d6ffb0508d48084f02c7af079c497e1126c154ec6c891ce824a0",
+      "source_descriptor_path": null,
+      "kind": "workpiece"
+    },
+    {
+      "model_id": "mdl_cam",
+      "model_digest": "d70b30fa255b9df9dd0fe9bf4acca574e592554b39bb22b63ba6010b8ecc73f1",
+      "source_descriptor_path": null,
+      "kind": "camera"
+    },
+    {
+      "model_id": "mdl_pos_rz",
+      "model_digest": "da87898088360cc6258b8ce176f6b22bae86b31b925332d46f3393ed82d7edcd",
+      "source_descriptor_path": null,
+      "kind": "positioner"
+    }
+  ],
+  "instances": [
+    {
+      "instance_id": "pedestal_A",
+      "model_id": "mdl_pedestal",
+      "root_frame": "pedestal_A"
+    },
+    {
+      "instance_id": "robot_A",
+      "model_id": "mdl_arm_6r",
+      "root_frame": "robot_A_base"
+    },
+    {
+      "instance_id": "torch_A",
+      "model_id": "mdl_torch",
+      "root_frame": "torch_A_mount"
+    },
+    {
+      "instance_id": "bench_1",
+      "model_id": "mdl_bench",
+      "root_frame": "bench_1"
+    },
+    {
+      "instance_id": "fixture_1",
+      "model_id": "mdl_fixture",
+      "root_frame": "fixture_1"
+    },
+    {
+      "instance_id": "workpiece_1",
+      "model_id": "mdl_workpiece",
+      "root_frame": "workpiece_1"
+    },
+    {
+      "instance_id": "cam_eih",
+      "model_id": "mdl_cam",
+      "root_frame": "cam_eih_mount"
+    },
+    {
+      "instance_id": "cam_eth",
+      "model_id": "mdl_cam",
+      "root_frame": "cam_eth_mount"
+    },
+    {
+      "instance_id": "pos_1",
+      "model_id": "mdl_pos_rz",
+      "root_frame": "pos_base"
+    }
+  ],
+  "frames": [
+    {
+      "frame_id": "world",
+      "owner": null
+    },
+    {
+      "frame_id": "pedestal_A",
+      "owner": "pedestal_A"
+    },
+    {
+      "frame_id": "robot_A_base",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "robot_A_link1",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "robot_A_link2",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "robot_A_link3",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "robot_A_link4",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "robot_A_link5",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "flange_A",
+      "owner": "robot_A"
+    },
+    {
+      "frame_id": "torch_A_mount",
+      "owner": "torch_A"
+    },
+    {
+      "frame_id": "tcp_A",
+      "owner": "torch_A"
+    },
+    {
+      "frame_id": "cam_eih_mount",
+      "owner": "cam_eih"
+    },
+    {
+      "frame_id": "cam_eih_optical",
+      "owner": "cam_eih"
+    },
+    {
+      "frame_id": "cam_eth_mount",
+      "owner": "cam_eth"
+    },
+    {
+      "frame_id": "cam_eth_optical",
+      "owner": "cam_eth"
+    },
+    {
+      "frame_id": "bench_1",
+      "owner": "bench_1"
+    },
+    {
+      "frame_id": "pos_base",
+      "owner": "pos_1"
+    },
+    {
+      "frame_id": "pos_faceplate",
+      "owner": "pos_1"
+    },
+    {
+      "frame_id": "fixture_1",
+      "owner": "fixture_1"
+    },
+    {
+      "frame_id": "workpiece_1",
+      "owner": "workpiece_1"
+    }
+  ],
+  "edges": [
+    {
+      "parent_frame": "world",
+      "child_frame": "pedestal_A",
+      "joint_id": "j_ped_A",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          100.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "pedestal_A",
+      "child_frame": "robot_A_base",
+      "joint_id": "j_rob_A_base",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "robot_A_base",
+      "child_frame": "robot_A_link1",
+      "joint_id": "j_A1",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          100.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "robot_A_link1",
+      "child_frame": "robot_A_link2",
+      "joint_id": "j_A2",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          200.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "robot_A_link2",
+      "child_frame": "robot_A_link3",
+      "joint_id": "j_A3",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          300.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "robot_A_link3",
+      "child_frame": "robot_A_link4",
+      "joint_id": "j_A4",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          250.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "robot_A_link4",
+      "child_frame": "robot_A_link5",
+      "joint_id": "j_A5",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "robot_A_link5",
+      "child_frame": "flange_A",
+      "joint_id": "j_A6",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "flange_A",
+      "child_frame": "torch_A_mount",
+      "joint_id": "j_torch_A_mount",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "torch_A_mount",
+      "child_frame": "tcp_A",
+      "joint_id": "j_tcp_A",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          -100.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "flange_A",
+      "child_frame": "cam_eih_mount",
+      "joint_id": "j_cam_eih_m",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          50.0,
+          -20.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "cam_eih_mount",
+      "child_frame": "cam_eih_optical",
+      "joint_id": "j_cam_eih_opt",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          -30.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "world",
+      "child_frame": "cam_eth_mount",
+      "joint_id": "j_cam_eth_m",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          500.0,
+          -500.0,
+          1200.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "cam_eth_mount",
+      "child_frame": "cam_eth_optical",
+      "joint_id": "j_cam_eth_opt",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          -50.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "world",
+      "child_frame": "bench_1",
+      "joint_id": "j_bench_1",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          1000.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "bench_1",
+      "child_frame": "pos_base",
+      "joint_id": "j_pos_base",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "pos_base",
+      "child_frame": "pos_faceplate",
+      "joint_id": "j_pos_rz",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "pos_faceplate",
+      "child_frame": "fixture_1",
+      "joint_id": "j_fixture_1",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          100.0,
+          0.0,
+          50.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "parent_frame": "fixture_1",
+      "child_frame": "workpiece_1",
+      "joint_id": "j_workpiece_1",
+      "T_parent_from_joint": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "joints": [
+    {
+      "joint_id": "j_ped_A",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_rob_A_base",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_A1",
+      "kind": "revolute",
+      "role": "arm",
+      "coordinate_unit": "rad",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "sign": 1,
+      "home_rad": 0.0,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_A2",
+      "kind": "revolute",
+      "role": "arm",
+      "coordinate_unit": "rad",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "sign": 1,
+      "home_rad": 0.0,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_A3",
+      "kind": "revolute",
+      "role": "arm",
+      "coordinate_unit": "rad",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "sign": 1,
+      "home_rad": 0.0,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_A4",
+      "kind": "revolute",
+      "role": "arm",
+      "coordinate_unit": "rad",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "sign": 1,
+      "home_rad": 0.0,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_A5",
+      "kind": "revolute",
+      "role": "arm",
+      "coordinate_unit": "rad",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "sign": 1,
+      "home_rad": 0.0,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_A6",
+      "kind": "revolute",
+      "role": "arm",
+      "coordinate_unit": "rad",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "sign": 1,
+      "home_rad": 0.0,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_torch_A_mount",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_tcp_A",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_cam_eih_m",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_cam_eih_opt",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_cam_eth_m",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_cam_eth_opt",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_bench_1",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_pos_base",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_pos_rz",
+      "kind": "revolute",
+      "role": "positioner",
+      "coordinate_unit": "rad",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "sign": 1,
+      "home_rad": 1.5707963267948966,
+      "limits": {
+        "min_rad": -3.141592653589793,
+        "max_rad": 3.141592653589793,
+        "velocity_rad_s": 3.0,
+        "acceleration_rad_s2": 10.0,
+        "jerk_rad_s3": 20.0
+      }
+    },
+    {
+      "joint_id": "j_fixture_1",
+      "kind": "fixed"
+    },
+    {
+      "joint_id": "j_workpiece_1",
+      "kind": "fixed"
+    }
+  ],
+  "robot_bindings": [
+    {
+      "robot_instance_id": "robot_A",
+      "flange_frame": "flange_A",
+      "mount_revision": 1,
+      "physical": null
+    }
+  ],
+  "motion_groups": [
+    {
+      "group_id": "group_A",
+      "robot_instance_id": "robot_A",
+      "station_id": "station_1",
+      "arm_joint_ids": [
+        "j_A1",
+        "j_A2",
+        "j_A3",
+        "j_A4",
+        "j_A5",
+        "j_A6"
+      ],
+      "track_joint_ids": [],
+      "positioner_group_id": "pg_1",
+      "shared_joint_ids": [],
+      "task_space": "SE3_6DOF"
+    }
+  ],
+  "positioner_groups": [
+    {
+      "positioner_group_id": "pg_1",
+      "instance_id": "pos_1",
+      "base_frame": "pos_base",
+      "faceplate_frame": "pos_faceplate",
+      "layout": "RZ",
+      "joint_ids": [
+        "j_pos_rz"
+      ]
+    }
+  ],
+  "controller_bindings": [
+    {
+      "group_id": "group_A",
+      "joint_id": "j_A1",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_A1",
+      "logical_axis_id": null,
+      "slot": 0,
+      "wire_unit": "rad"
+    },
+    {
+      "group_id": "group_A",
+      "joint_id": "j_A2",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_A2",
+      "logical_axis_id": null,
+      "slot": 1,
+      "wire_unit": "rad"
+    },
+    {
+      "group_id": "group_A",
+      "joint_id": "j_A3",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_A3",
+      "logical_axis_id": null,
+      "slot": 2,
+      "wire_unit": "rad"
+    },
+    {
+      "group_id": "group_A",
+      "joint_id": "j_A4",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_A4",
+      "logical_axis_id": null,
+      "slot": 3,
+      "wire_unit": "rad"
+    },
+    {
+      "group_id": "group_A",
+      "joint_id": "j_A5",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_A5",
+      "logical_axis_id": null,
+      "slot": 4,
+      "wire_unit": "rad"
+    },
+    {
+      "group_id": "group_A",
+      "joint_id": "j_A6",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_A6",
+      "logical_axis_id": null,
+      "slot": 5,
+      "wire_unit": "rad"
+    },
+    {
+      "group_id": "group_A",
+      "joint_id": "j_pos_rz",
+      "controller_id": "ctrl_A",
+      "controller_joint_name": "j_pos_rz",
+      "logical_axis_id": null,
+      "slot": 6,
+      "wire_unit": "rad"
+    }
+  ],
+  "stations": [
+    {
+      "station_id": "station_1",
+      "bench_id": "bench_1",
+      "positioner_group_id": "pg_1",
+      "fixture_ids": [
+        "fixture_1"
+      ],
+      "workpiece_ids": [
+        "workpiece_1"
+      ],
+      "workpiece_mount_frame": "workpiece_1"
+    }
+  ],
+  "tools": [
+    {
+      "instance_id": "torch_A",
+      "robot_instance_id": "robot_A",
+      "tcp_id": "tcp_A",
+      "tcp_frame": "tcp_A",
+      "payload": null
+    }
+  ],
+  "sensors": [
+    {
+      "instance_id": "cam_eih",
+      "mode": "eye_in_hand",
+      "mount_frame": "cam_eih_mount",
+      "optical_frame": "cam_eih_optical",
+      "device_profile_sha256": "d45b7d81e1f3e5134dd0d304fef1e67c5f3ee2d3f0c3ec07703eccde42b3dccb",
+      "fov_sha256": "489a8950ae27cef22fba5c8b76eebedf73abe85c8f8d1c60583ff53179c2cc7a"
+    },
+    {
+      "instance_id": "cam_eth",
+      "mode": "eye_to_hand",
+      "mount_frame": "cam_eth_mount",
+      "optical_frame": "cam_eth_optical",
+      "device_profile_sha256": "d45b7d81e1f3e5134dd0d304fef1e67c5f3ee2d3f0c3ec07703eccde42b3dccb",
+      "fov_sha256": "489a8950ae27cef22fba5c8b76eebedf73abe85c8f8d1c60583ff53179c2cc7a"
+    }
+  ],
+  "geometries": [
+    {
+      "geometry_id": "geo_cell_col",
+      "frame_id": "world",
+      "role": "collision",
+      "path": "assets/col_bounds.json",
+      "sha256": "6f026631f7cbb9d5a5536ebe0fefc13337b3af73cac68ee1030d3987605636b6",
+      "source_length_unit": "mm",
+      "local_transform": {
+        "translation_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "format": "primitive"
+    }
+  ],
+  "calibration_sets": [],
+  "zones": []
+}

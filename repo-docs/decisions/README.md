@@ -1,7 +1,7 @@
 # Decisions — Architecture Decision Records
 
 **Trạng thái:** Active
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-18
 
 ---
 
@@ -63,14 +63,29 @@ Hệ quả tích cực + tiêu cực dự kiến.
 | [ADR-009](ADR-009-ndof-mixed-revolute-prismatic-units.md) | Hình thái nối tiếp `3..11` trục & quy ước đơn vị khớp hỗn hợp `Revolute (rad)` + `Prismatic (SI m)` | `ADR-005, 006` | `Accepted` | 2026-11-29 |
 | [ADR-010](ADR-010-two-tier-bounded-autonomy.md) | Quyền tự chủ có biên 2 tầng (Design-Time SHA-256 Human Gate + Run-Time 8-Gate Bounded Autonomy) | `ADR-004` | `Accepted` | 2026-11-29 |
 
+### 2026-Q4 — Hybrid VLA R&D & Data Flywheel v3.0 (`ADR-011`)
+
+| ADR | Tiêu đề | Mở rộng từ | Status | Ngày |
+|---|---|---|---|---|
+| [ADR-011](ADR-011-hybrid-vla-rnd-bridge-and-flywheel-v3.md) | Kiến trúc lai cho Prototype R&D (`SERVO_STREAM_VLA` + Leaf Skill sạch bản quyền + Data Flywheel `LeRobotDataset v3.0`) | `ADR-004, 006, 008, 009, 010` | `Accepted` | 2026-12-07 |
+
+### 2026-Q4 — Shared Avalonia 3D SDK Package (`ADR-012`), Single PC Studio (`ADR-013`), AI-TEACH-01 Gemini LLM Provider (`ADR-014`) & Multi-Domain OLP (`ADR-015`)
+
+| ADR | Tiêu đề | Mở rộng / Thay thế | Status | Ngày |
+|---|---|---|---|---|
+| [ADR-012](ADR-012-avalonia-scene3d-sdk-package.md) | Bổ sung gói SDK thứ 5 dùng chung `RobotHmi.Scene3D.Avalonia` (`v0.1.3+`) cho các UI Avalonia đa nền tảng (`Studio`, `Cobot`, `KUKA-Linux`) | `Extends: ADR-007` | `Accepted` | 2026-12-11 |
+| [ADR-013](ADR-013-single-studio-two-hmi-product-line.md) | Chốt 1 PC Studio duy nhất (`RobotController.Studio.exe`) ➔ 1 Controller (`ipc/1.1` + `weld-job/0.1`) ➔ 1 HMI/máy (`KUKA` hoặc `Cobot`) & đánh dấu `repo-hmi-studio` `DEPRECATED / ARCHIVED` (`CROSS_REPO_2UI`) | `Supersedes: repo-hmi-studio / CROSS_REPO_3UI in ADR-007, ADR-012` | `Accepted` | 2026-12-13 |
+| [ADR-014](ADR-014-ai-teach-gemini-llm-provider.md) | Chốt dùng chính Antigravity (Gemini) làm MCP Host / LLM cho `AI-TEACH-01` gọi `PER/teaching/` MCP Server (`stdio`, 8 tools), không dùng Local LLM hay Gemini API rời; bảo toàn 100% bất biến `R3`, projection zero-leak & fail-closed | `Extends: ADR-004, 008, 010, 013; Supersedes: Local LLM proposal in up_grade_LLM/04_tech_spec_AI_TEACH_01_part2.md` | `Accepted` | 2026-12-17 |
+| [ADR-015](ADR-015-multi-domain-olp-and-shared-cell-contract.md) | Kiến trúc Multi-Domain OLP (`WeldStudio` Scan-to-Weld + `RobotController.Studio.exe` CAD/CAM) dùng chung HMI SDK `0.1.6+`, hợp đồng `robotcontroller.cell_package/1`, giao dịch Staging 4-CAS (`G-06`) & Calibration Dual CAS (`06-E`) + cổng `CROSS_REPO_OLP_CONTRACT` | `Extends: ADR-007, 009, 012, 013, 014; Supersedes: exclusive single-Studio clause (lines 44–45) in ADR-013` | `Accepted` | 2026-12-18 |
+
 ### Backlog (Sẽ viết khi đến ngưỡng kích hoạt thực tế)
 
 | Mã dự kiến | Tiêu đề quyết định tương lai | Trigger kích hoạt |
 |---|---|---|
-| ADR-011 | Nền tảng CI/CD & Artifact Feed cho binary SDK / `.nupkg` | Khi thiết lập hạ tầng phát hành cho nhà thầu ngoài |
-| ADR-012 | Lựa chọn cảm biến 3D thương mại & giao thức driver GigE/USB3 | Khi chốt BOM phần cứng buồng máy đầu tiên |
-| ADR-013 | Định dạng lưu trữ dài hạn Data Lakehouse (Parquet vs MCAP vs Zarr) | Khi mở rộng pipeline huấn luyện ngoại tuyến quy mô lớn |
-| ADR-014 | Kiến trúc `abi_rt_v2.h` cho cơ cấu song song Delta & Dual-Arm `> 11` trục | Khi bước sang Milestone `M6` |
+| ADR-016 | Nền tảng CI/CD & Artifact Feed cho binary SDK / `.nupkg` | Khi thiết lập hạ tầng phát hành cho nhà thầu ngoài |
+| ADR-017 | Lựa chọn cảm biến 3D thương mại & giao thức driver GigE/USB3 | Khi chốt BOM phần cứng buồng máy đầu tiên |
+| ADR-018 | Định dạng lưu trữ dài hạn Data Lakehouse (Parquet vs MCAP vs Zarr) | Khi mở rộng pipeline huấn luyện ngoại tuyến quy mô lớn ngoài pha R&D v3.0 |
+| ADR-019 | Kiến trúc `abi_rt_v2.h` cho cơ cấu song song Delta & Dual-Arm `> 11` trục | Khi bước sang Milestone `M6` |
 
 ---
 

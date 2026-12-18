@@ -316,6 +316,7 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
     const uint64_t tick_ns = static_cast<uint64_t>(cfg_.cycle_sleep_us) * 1000ULL;
     const auto t_start = Clock::now();
     auto last_tick = t_start;
+    auto last_weld_hb = t_start;
     uint64_t hb_seq = 0, joint_pub_seq = 0, cycles = 0;
 
     auto* pos_coord_ = cell_ctx_ ? cell_ctx_->Positioner() : nullptr; auto* seam_coord_ = cell_ctx_ ? cell_ctx_->Seam() : nullptr;
@@ -364,9 +365,9 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
                 (void)server_->PublishStatusSnapshot(std::string(apfx) + std::to_string(++weld_pub_seq_));
         }
         if (weld_coord_ && weld_coord_->ConsumePubBroadcastNeeded()) {
-            dispatcher_->ArmNextStatusAsWeldStatePub(true);
-            (void)server_->PublishStatusSnapshot("evt-weld-" + std::to_string(++weld_pub_seq_));
-            dispatcher_->ArmNextStatusAsWeldStatePub(false);
+            if (server_->PublishWeldStateSnapshot("evt-weld-" + std::to_string(++weld_pub_seq_))) {
+                last_weld_hb = Clock::now();
+            }
         }
         const auto now = Clock::now();
         const uint64_t dt_ns = static_cast<uint64_t>(
@@ -435,9 +436,9 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
                     log_faulted_ = true; stop_requested_.store(true, std::memory_order_release); break;
                 }
                 if (weld_coord_->ConsumePubBroadcastNeeded()) {
-                    dispatcher_->ArmNextStatusAsWeldStatePub(true);
-                    (void)server_->PublishStatusSnapshot("evt-weld-" + std::to_string(++weld_pub_seq_));
-                    dispatcher_->ArmNextStatusAsWeldStatePub(false);
+                    if (server_->PublishWeldStateSnapshot("evt-weld-" + std::to_string(++weld_pub_seq_))) {
+                        last_weld_hb = Clock::now();
+                    }
                 }
             }
             if (runner_->IsConfigured() && seam_coord_) {
@@ -465,6 +466,21 @@ void ControllerDaemonHost::RunCoordinatorLoop() {
             if (cfg_.pub_joint_telemetry_cycles > 0u && runner_ && runner_->IsConfigured() &&
                 (cycles % cfg_.pub_joint_telemetry_cycles) == 0ULL) {
                 if (server_->PublishJointTelemetrySnapshot("pub-joint-" + std::to_string(joint_pub_seq + 1ULL))) ++joint_pub_seq;
+            }
+        }
+        if (weld_coord_ && cfg_.pub_heartbeat_cycles > 0u) {
+            const auto js = jobs_ ? jobs_->State() : jobs::JobState::EMPTY;
+            const bool weld_exec_active =
+                (js == jobs::JobState::RUNNING || js == jobs::JobState::PAUSING || js == jobs::JobState::STOPPING) ||
+                (weld_coord_->ProcessController().State() != welding::WeldState::IDLE) ||
+                (cell_ctx_ && cell_ctx_->IsBurstSteppingActive()) ||
+                (pos_coord_ && pos_coord_->IsRtcpJobActive());
+            const auto hb_period = weld_exec_active ? std::chrono::milliseconds(100) : std::chrono::milliseconds(1000);
+            const auto hb_now = Clock::now();
+            if (hb_now - last_weld_hb >= hb_period) {
+                if (server_->PublishWeldStateSnapshot("hb-weld-" + std::to_string(++weld_pub_seq_))) {
+                    last_weld_hb = hb_now;
+                }
             }
         }
     }

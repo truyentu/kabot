@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grc:ipc:stage-prepare:1.0",
+  "title": "StagePrepare v1.0 (G-06 Phase 1 STAGE_PREPARE / DA-08-03..05)",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "U53": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "Hex64": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "OptHex64": { "oneOf": [{ "$ref": "#/$defs/Hex64" }, { "type": "null" }] },
+    "Id128": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+    "BootId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$" },
+    "Slug64": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+    "OptPath1024": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\u0000-\\u001f\\u007f]+$" },
+        { "type": "null" }
+      ]
+    },
+    "DirVec3": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number", "minimum": -1.000001, "maximum": 1.000001 }
+        },
+        { "type": "null" }
+      ]
+    },
+    "EmbeddedRecipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipe_id", "wire_feed_mm_min", "voltage_v", "current_a", "travel_speed_mm_s"],
+      "properties": {
+        "recipe_id": { "$ref": "#/$defs/Id128" },
+        "wire_feed_mm_min": { "type": "number", "minimum": 0.0, "maximum": 100000.0 },
+        "voltage_v": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+        "current_a": { "type": "number", "minimum": 0.0, "maximum": 1000.0 },
+        "travel_speed_mm_s": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 5000.0 },
+        "preflow_ms": { "type": "number", "minimum": 0.0, "maximum": 60000.0 },
+        "postflow_ms": { "type": "number", "minimum": 0.0, "maximum": 60000.0 },
+        "crater_fill_ms": { "type": "number", "minimum": 0.0, "maximum": 60000.0 },
+        "crater_wire_feed_mm_min": { "type": "number", "minimum": 0.0, "maximum": 100000.0 },
+        "crater_voltage_v": { "type": "number", "minimum": 0.0, "maximum": 100.0 },
+        "ignition_timeout_ms": { "type": "number", "minimum": 0.0, "maximum": 60000.0 },
+        "arc_loss_timeout_ms": { "type": "number", "minimum": 0.0, "maximum": 60000.0 },
+        "stale_feedback_ms": { "type": "number", "minimum": 0.0, "maximum": 60000.0 }
+      }
+    },
+    "EmbeddedWeave": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "pattern", "amplitude_mm", "wavelength_mm"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "pattern": {
+          "type": "string",
+          "enum": ["NONE", "TRIANGULAR", "SINUSOIDAL", "LINEAR", "CIRCULAR", "FIGURE8", "CRESCENT"]
+        },
+        "amplitude_mm": { "type": "number", "minimum": 0.0, "maximum": 50.0 },
+        "wavelength_mm": { "type": "number", "minimum": 0.0, "maximum": 500.0 },
+        "figure8_ratio": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "lateral_dir_base": { "$ref": "#/$defs/DirVec3" },
+        "dwell_left_ms": { "type": "number", "minimum": 0.0, "maximum": 5000.0 },
+        "dwell_right_ms": { "type": "number", "minimum": 0.0, "maximum": 5000.0 },
+        "weave_ownership": {
+          "type": "string",
+          "enum": ["none", "upstream_preexpanded", "controller_parametric"]
+        }
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "request_id",
+    "producer_app_id",
+    "process_domain",
+    "controller_boot_id",
+    "expected_staging_revision",
+    "expected_binding_key_sha256",
+    "expected_cell_context_sha256",
+    "execution_manifest_sha256",
+    "wire_payload_sha256",
+    "job_id",
+    "embedded_recipe",
+    "execution_intent",
+    "hardware_validated",
+    "live_arc_execution_authorized"
+  ],
+  "dependentRequired": {
+    "display_mesh_manifest_sha256": ["stl_sha256"],
+    "stl_sha256": ["display_mesh_manifest_sha256"]
+  },
+  "properties": {
+    "schema": { "const": "robotcontroller.stage_prepare/1" },
+    "request_id": { "$ref": "#/$defs/Id128" },
+    "producer_app_id": { "$ref": "#/$defs/Slug64" },
+    "process_domain": { "$ref": "#/$defs/Slug64" },
+    "controller_boot_id": { "$ref": "#/$defs/BootId" },
+    "expected_staging_revision": { "$ref": "#/$defs/U53" },
+    "expected_binding_key_sha256": { "$ref": "#/$defs/Hex64" },
+    "expected_cell_context_sha256": { "$ref": "#/$defs/Hex64" },
+    "execution_manifest_sha256": { "$ref": "#/$defs/Hex64" },
+    "wire_payload_sha256": { "$ref": "#/$defs/Hex64" },
+    "job_id": { "$ref": "#/$defs/Id128" },
+    "batch_id": { "$ref": "#/$defs/Id128" },
+    "weld_job_json": {
+      "oneOf": [
+        { "type": "string", "minLength": 2, "maxLength": 61440 },
+        { "type": "null" }
+      ]
+    },
+    "artifact_root": { "$ref": "#/$defs/OptPath1024" },
+    "artifact_set_sha256": { "$ref": "#/$defs/OptHex64" },
+    "frame_binding_sha256": { "$ref": "#/$defs/OptHex64" },
+    "display_mesh_manifest_sha256": { "$ref": "#/$defs/OptHex64" },
+    "stl_sha256": { "$ref": "#/$defs/OptHex64" },
+    "ttl_ms": { "type": "integer", "minimum": 1000, "maximum": 300000 },
+    "embedded_recipe": { "$ref": "#/$defs/EmbeddedRecipe" },
+    "embedded_weave": { "$ref": "#/$defs/EmbeddedWeave" },
+    "execution_intent": { "const": "DRY_RUN" },
+    "hardware_validated": { "const": false },
+    "live_arc_execution_authorized": { "const": false }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "required": ["weld_job_json"],
+          "properties": { "weld_job_json": { "type": "string" } }
+        },
+        {
+          "required": ["artifact_root", "artifact_set_sha256"],
+          "properties": {
+            "artifact_root": { "type": "string" },
+            "artifact_set_sha256": { "$ref": "#/$defs/Hex64" }
+          }
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        {
+          "required": ["display_mesh_manifest_sha256", "stl_sha256"],
+          "properties": {
+            "display_mesh_manifest_sha256": { "type": "string" },
+            "stl_sha256": { "type": "string" }
+          }
+        },
+        {
+          "properties": {
+            "display_mesh_manifest_sha256": { "type": "null" },
+            "stl_sha256": { "type": "null" }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -218,7 +218,13 @@ IpcEnvelope WeldWorkflowCoordinator::BuildStagedWeldJobEnvelope(const std::strin
     const bool job_loaded = prog.state != jobs::JobState::EMPTY &&
                             !imported_job_.waypoint_job.job_id.empty() &&
                             prog.job_id == imported_job_.waypoint_job.job_id;
-    const bool staged = model_ready && has_imported_job_ && job_loaded;
+    const auto& act_tx = stage_store_.ActiveStage();
+    const bool tx_stale = has_transactional_stage_ && (!act_tx.active || act_tx.stale);
+    const bool staged = model_ready && has_imported_job_ && job_loaded && !tx_stale;
+    const bool has_tx = staged && has_transactional_stage_ && act_tx.active && !act_tx.stale;
+    auto opt_j = [](bool cond, const std::string& s) -> nlohmann::json {
+        return (cond && !s.empty()) ? nlohmann::json(s) : nlohmann::json(nullptr);
+    };
     const bool fault_free = runner_.State() != jobs::RunnerState::FAULT_LATCHED && !IsWeldFaultLatched();
     const char* src_kind = !staged ? "NONE" : (has_continuous_job_ ? "CONTINUOUS_WELD_JOB" : "WELD_JOB_V01");
     const std::size_t weld_segs = (staged && prog.total_segments > 0u)
@@ -271,6 +277,22 @@ IpcEnvelope WeldWorkflowCoordinator::BuildStagedWeldJobEnvelope(const std::strin
         {"weld_state", welding::ToString(weld_ctrl_.State())},
         {"recipe_configured", weld_ctrl_.IsRecipeConfigured()},
         {"active_recipe_id", weld_ctrl_.IsRecipeConfigured() ? weld_ctrl_.ActiveRecipe().recipe_id : std::string{}},
+        {"transactional_stage", has_tx},
+        {"controller_boot_id", cell_tokens_.controller_boot_id},
+        {"staging_revision", stage_store_.StagingRevision()},
+        {"frame_revision", has_tx ? act_tx.frame_revision : cell_tokens_.frame_revision},
+        {"stage_receipt_id", has_tx ? act_tx.stage_receipt_id : std::string{}},
+        {"execution_manifest_sha256", has_tx ? act_tx.execution_manifest_sha256 : std::string{}},
+        {"binding_key_sha256", has_tx ? act_tx.binding_key_sha256 : cell_tokens_.binding_key_sha256},
+        {"cell_context_sha256", has_tx ? act_tx.cell_context_sha256 : cell_tokens_.cell_context_sha256},
+        {"resolved_joint_path_digest", has_tx ? act_tx.resolved_joint_path_digest : std::string{}},
+        {"motion_plan_digest", has_tx ? act_tx.motion_plan_digest : std::string{}},
+        {"artifact_root", opt_j(has_tx, act_tx.artifact_root)},
+        {"artifact_set_sha256", opt_j(has_tx, act_tx.artifact_set_sha256)},
+        {"frame_binding_sha256", opt_j(has_tx, act_tx.frame_binding_sha256)},
+        {"display_mesh_manifest_sha256", opt_j(has_tx, act_tx.display_mesh_manifest_sha256)},
+        {"stl_sha256", opt_j(has_tx, act_tx.stl_sha256)},
+        {"execution_intent", has_tx ? act_tx.execution_intent : std::string{"DRY_RUN"}},
         {"workpiece_frame", nullptr},
         {"seams", nlohmann::json::array()},
         {"geometry_truncated", false}};

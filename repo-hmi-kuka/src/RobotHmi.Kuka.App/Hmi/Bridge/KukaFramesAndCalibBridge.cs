@@ -20,7 +20,9 @@ public sealed class KukaFramesAndCalibBridge
     private const double MinToolDistMm = 10.0, MinBaseDistMm = 20.0, MinAngleDeg = 15.0, MaxErrMm = 2.0;
     private static readonly HashSet<string> DosNames = new(["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"], StringComparer.OrdinalIgnoreCase);
 
-    internal sealed record ToolRecord(string Id, string Name, string FrameId, string Revision, string Provenance, double[] XyzMm, double[] RpyRad, double[] PoseXyzAbc, bool XyzKnown, bool AbcKnown);
+    internal sealed record ToolRecord(
+        string Id, string Name, string FrameId, string Revision, string Provenance, double[] XyzMm, double[] RpyRad,
+        double[] PoseXyzAbc, bool XyzKnown, bool AbcKnown, ulong ToolRevision = 0UL, string ToolContentSha256 = "", string OrientationSourceSha256 = "");
     internal sealed record BaseRecord(string Id, string Name, string ParentId, string Revision, string Provenance, RigidTransform3d Transform, double[] PoseXyzAbc, bool XyzKnown, bool AbcKnown);
     private sealed record CapturedPoint(string Id, string Source, string Frame, double[] PoseXyzAbc, double[]? QRad, double[]? PointBaseMm, double[]? CadPointMm);
 
@@ -28,12 +30,18 @@ public sealed class KukaFramesAndCalibBridge
     {
         public required string Token, Kind, Method, TargetId, PreSessionRevision;
         public ToolRecord? PreSessionTool; public BaseRecord? PreSessionBase;
-        public double[]? PreservedTcpXyzMm, SolvedXyzMm, SolvedRpyRad;
+        public double[]? PreservedTcpXyzMm, SolvedXyzMm, SolvedRpyRad, PreservedRpyRad;
         public double MaxRmsMm = MaxErrMm;
         public List<CapturedPoint> Samples = [];
         public bool SolvedPendingSave, SolvedGood;
-        public string? ResultToken; public JsonObject? ResultJson;
-        public void ClearSolve() { SolvedPendingSave = SolvedGood = false; ResultJson = null; ResultToken = null; SolvedXyzMm = SolvedRpyRad = null; }
+        public string? ResultToken, ProposalId, ProposalContentSha256, CalibrationKind, MountFrame, BaseToolSha256;
+        public JsonObject? ResultJson, ProposalPayload;
+        public void ClearSolve()
+        {
+            SolvedPendingSave = SolvedGood = false; ResultJson = null; ResultToken = null;
+            SolvedXyzMm = SolvedRpyRad = PreservedRpyRad = null;
+            ProposalId = ProposalContentSha256 = CalibrationKind = MountFrame = BaseToolSha256 = null; ProposalPayload = null;
+        }
     }
 
     private readonly object _stateSync = new();
@@ -42,11 +50,14 @@ public sealed class KukaFramesAndCalibBridge
     private readonly List<ToolRecord> _tools = [];
     private readonly List<BaseRecord> _bases = [];
     private readonly HashSet<string> _xyzOnlyToolIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _toolDisplayNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _baseDisplayNames = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Kind, string Id), JsonObject> _calibReports = [];
     private readonly string _policyRevisionHex;
     private long _stateEpoch;
-    private bool _toolsLoaded, _basesLoaded;
+    private bool _toolsLoaded, _basesLoaded, _hasDualCasCatalogTokens;
+    private ulong _toolCatalogRevision;
+    private string _toolCatalogContentSha256 = "", _bindingKeySha256 = "";
     private string _lastObservedTcpId = "", _activeToolRev = "", _activeToolName = "", _activeBaseRev = "", _activeBaseName = "World";
     private CalibSession? _session;
 
@@ -62,10 +73,11 @@ public sealed class KukaFramesAndCalibBridge
     {
         lock (_stateSync)
         {
-            _stateEpoch++; _toolsLoaded = _basesLoaded = false; _session = null;
+            _stateEpoch++; _toolsLoaded = _basesLoaded = _hasDualCasCatalogTokens = false; _session = null;
+            _toolCatalogRevision = 0UL; _toolCatalogContentSha256 = _bindingKeySha256 = "";
             _activeToolRev = _activeToolName = _activeBaseRev = ""; _activeBaseName = "World";
             if (!full) return;
-            _tools.Clear(); _bases.Clear(); _xyzOnlyToolIds.Clear(); _baseDisplayNames.Clear(); _calibReports.Clear(); _lastObservedTcpId = "";
+            _tools.Clear(); _bases.Clear(); _xyzOnlyToolIds.Clear(); _toolDisplayNames.Clear(); _baseDisplayNames.Clear(); _calibReports.Clear(); _lastObservedTcpId = "";
         }
     }
 
@@ -223,9 +235,12 @@ public sealed class KukaFramesAndCalibBridge
 
         double[] xyz = nameOnly ? existing!.XyzMm : [pose[0], pose[1], pose[2]];
         double[] rpy = nameOnly ? existing!.RpyRad : [HmiUnits.DegToRad(pose[5]), HmiUnits.DegToRad(pose[4]), HmiUnits.DegToRad(pose[3])];
-        if (!TryUpsertToolIo(id, existing?.FrameId ?? "base", name, xyz, rpy, "TOOL_SAVE_REJECTED", out var err)) return FailClosedError(err);
+        bool orientKnown = nameOnly ? (existing?.AbcKnown ?? true) : true;
+        string orientSrc = nameOnly && orientKnown ? (existing?.OrientationSourceSha256 ?? "") : "";
+        if (!TryUpsertToolIo(id, existing?.FrameId ?? "base", name, xyz, rpy, orientKnown, orientSrc, existing?.ToolContentSha256, "TOOL_SAVE_REJECTED", out var err))
+            return FailClosedError(err);
 
-        lock (_stateSync) { if (!nameOnly) _xyzOnlyToolIds.Remove(id); _calibReports.Remove(("tool", id)); }
+        lock (_stateSync) { if (!nameOnly) _xyzOnlyToolIds.Remove(id); _toolDisplayNames.Remove(id); _calibReports.Remove(("tool", id)); }
         if (!TryRefreshToolsIo(activeTcp)) return _owner.Error("TOOL_SAVE_READBACK_UNAVAILABLE");
         ToolRecord? saved; lock (_stateSync) saved = FindToolLocked(id);
         return saved is null ? _owner.Error("TOOL_SAVE_READBACK_MISSING")
@@ -256,7 +271,7 @@ public sealed class KukaFramesAndCalibBridge
         string activeTcp = _adapter.LastSnapshot.JointPositions?.TcpId ?? "";
         if (!TryRefreshToolsIo(activeTcp) || !TryRefreshBasesIo()) return _owner.Error("CALIB_CATALOG_UNAVAILABLE");
 
-        ToolRecord? staleRb = null; string? beginLockErr = null;
+        string? beginLockErr = null;
         lock (_stateSync)
         {
             ToolRecord? effTool = kind == "tool" ? GetEffectiveToolsLocked(activeTcp).FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal)) : null;
@@ -264,16 +279,9 @@ public sealed class KukaFramesAndCalibBridge
             string effRev = kind == "tool" ? (effTool?.Revision ?? "") : (effBase?.Revision ?? "");
             if (expectedRev is not null && !string.Equals(effRev, expectedRev, StringComparison.Ordinal)) beginLockErr = "REVISION_CONFLICT";
             else if (method == "ABC_2POINT" && explicitPx is null && effTool is not { XyzKnown: true }) beginLockErr = "TOOL_XYZ_REQUIRED_FOR_ABC";
-            else if (_session is { SolvedPendingSave: true, Kind: "tool", PreSessionTool: { } st }) staleRb = st;
+            else _session = null; // 06-E R3-D2: Solve writes 0 bytes to disk; replacing an unapproved draft never overwrites daemon state!
         }
         if (beginLockErr is not null) return _owner.Error(beginLockErr);
-        if (staleRb is not null)
-        {
-            if (!TryUpsertToolIo(staleRb.Id, staleRb.FrameId, staleRb.Name, staleRb.XyzMm, staleRb.RpyRad, "CALIB_TOOL_ROLLBACK_FAILED", out var rbErr)) return _owner.Error(rbErr);
-            lock (_stateSync) _session = null;
-            if (!TryRefreshToolsIo(activeTcp)) return _owner.Error("TOOL_CATALOG_UNAVAILABLE");
-        }
-        else lock (_stateSync) _session = null;
 
         ToolRecord? preTool; BaseRecord? preBase; string preRev; long beginEpoch;
         lock (_stateSync) { beginEpoch = _stateEpoch; preTool = kind == "tool" ? FindToolLocked(id) : null; preBase = kind == "base" ? FindBaseLocked(id) : null; preRev = kind == "tool" ? (preTool?.Revision ?? "") : (preBase?.Revision ?? ""); }
@@ -281,14 +289,6 @@ public sealed class KukaFramesAndCalibBridge
         if (method == "ABC_2POINT" && preservedXyz is null)
         {
             if (preTool is { XyzKnown: true }) preservedXyz = [.. preTool.XyzMm]; else return _owner.Error("TOOL_XYZ_REQUIRED_FOR_ABC");
-        }
-
-        if (method is "XYZ_4PT" or "BASE_3PT")
-        {
-            bool isTcp = method == "XYZ_4PT";
-            var env = _adapter.Client.SendRaw(isTcp ? "START_TCP_CALIBRATION" : "START_BASE_CALIBRATION",
-                isTcp ? new JsonObject { ["tcp_id"] = id, ["max_rms_mm"] = maxRms } : new JsonObject { ["frame_id"] = id }, _adapter.PollTimeoutMs);
-            if (!env.IsOk) return _owner.Error(ExtractDaemonError(env, isTcp ? "START_TCP_CALIBRATION_REJECTED" : "START_BASE_CALIBRATION_REJECTED"));
         }
 
         string token = "cal-" + Guid.NewGuid().ToString("N")[..12];
@@ -327,17 +327,11 @@ public sealed class KukaFramesAndCalibBridge
         if (sess.Method == "XYZ_4PT")
         {
             if (qRad is null && !hasLiveQ6) return _owner.Error("JOINT_POSITIONS_UNAVAILABLE");
-            var req = new JsonObject(); if (qRad is not null) req["q_rad"] = HmiSimOpTranslator.ToJsonArray(qRad);
-            var env = _adapter.Client.SendRaw("RECORD_CALIBRATION_POINT", req, _adapter.PollTimeoutMs);
-            if (!env.IsOk) return _owner.Error(ExtractDaemonError(env, "RECORD_TCP_POINT_REJECTED"));
             qRad ??= liveQ6;
         }
         else if (sess.Method == "BASE_3PT")
         {
-            var req = new JsonObject(); if (ptBase is not null) req["point_base_mm"] = HmiSimOpTranslator.ToJsonArray(ptBase);
-            var env = _adapter.Client.SendRaw("RECORD_BASE_POINT", req, _adapter.PollTimeoutMs);
-            if (!env.IsOk) return _owner.Error(ExtractDaemonError(env, "RECORD_BASE_POINT_REJECTED"));
-            ptBase ??= (env.Payload["point_base_mm"] is JsonArray a && TryReadDoubles(a, 3, out var dp)) ? dp : [jp.TcpXyzMm[0], jp.TcpXyzMm[1], jp.TcpXyzMm[2]];
+            ptBase ??= [jp.TcpXyzMm[0], jp.TcpXyzMm[1], jp.TcpXyzMm[2]];
         }
         else if (sess.Method == "ABC_2POINT")
         {
@@ -372,30 +366,8 @@ public sealed class KukaFramesAndCalibBridge
         if (CheckFrameMutationPreconditionsIo(requireT1AndHomed: true) is { } preErr) return preErr;
         if (ValidateSessionToken(el, out var sess) is { } tokErr) return tokErr;
         if (!HmiSimOpTranslator.TryInt(el, "index", out var index) || index < 0 || index >= sess.Samples.Count) return _owner.Error("INVALID_RETAKE_INDEX");
-        if (sess.SolvedPendingSave && sess.Kind == "tool" && sess.PreSessionTool is { } prev)
-        {
-            if (!TryUpsertToolIo(prev.Id, prev.FrameId, prev.Name, prev.XyzMm, prev.RpyRad, "CALIB_TOOL_ROLLBACK_FAILED", out var rbErr)) return _owner.Error(rbErr);
-            lock (_stateSync) sess.ClearSolve();
-            TryRefreshToolsIo(_adapter.LastSnapshot.JointPositions?.TcpId ?? "");
-        }
-
+        // 06-E R3-D2: Solve is pure 0-disk-write, so Retake simply truncates local draft samples without touching daemon registries.
         var kept = sess.Samples.Take(index).ToList();
-        if (sess.Method is "XYZ_4PT" or "BASE_3PT")
-        {
-            bool isTcp = sess.Method == "XYZ_4PT";
-            var st = _adapter.Client.SendRaw(isTcp ? "START_TCP_CALIBRATION" : "START_BASE_CALIBRATION",
-                isTcp ? new JsonObject { ["tcp_id"] = sess.TargetId, ["max_rms_mm"] = sess.MaxRmsMm } : new JsonObject { ["frame_id"] = sess.TargetId }, _adapter.PollTimeoutMs);
-            if (!st.IsOk) return _owner.Error(ExtractDaemonError(st, "RETAKE_RESTART_FAILED"));
-            var replayed = new List<CapturedPoint>(kept.Count);
-            foreach (var pt in kept)
-            {
-                var r = _adapter.Client.SendRaw(isTcp ? "RECORD_CALIBRATION_POINT" : "RECORD_BASE_POINT",
-                    isTcp ? new JsonObject { ["q_rad"] = HmiSimOpTranslator.ToJsonArray(pt.QRad!) } : new JsonObject { ["point_base_mm"] = HmiSimOpTranslator.ToJsonArray(pt.PointBaseMm!) }, _adapter.PollTimeoutMs);
-                if (!r.IsOk) { lock (_stateSync) { sess.Samples = replayed; sess.ClearSolve(); } return _owner.Error(ExtractDaemonError(r, "RETAKE_REPLAY_FAILED")); }
-                replayed.Add(pt);
-            }
-            kept = replayed;
-        }
         bool active; int count = 0;
         lock (_stateSync)
         {
@@ -418,10 +390,10 @@ public sealed class KukaFramesAndCalibBridge
         string resultToken = "res-" + Guid.NewGuid().ToString("N")[..12];
         IpcEnvelopeDto env = sess.Method switch
         {
-            "XYZ_4PT" => _adapter.Client.SendRaw("FINISH_CALIBRATION", new JsonObject(), _adapter.PollTimeoutMs),
-            "BASE_3PT" => _adapter.Client.SendRaw("FINISH_BASE_CALIBRATION", new JsonObject(), _adapter.PollTimeoutMs),
-            "ABC_2POINT" => SendAbc2PointIo(sess),
-            _ => SendBaseIndirectIo(sess)
+            "XYZ_4PT" => SendTcpXyzProposalIo(sess),
+            "BASE_3PT" => SendBase3PtProposalIo(sess),
+            "ABC_2POINT" => SendAbc2PointProposalIo(sess),
+            _ => SendBase4PtProposalIo(sess)
         };
 
         if (!env.IsOk)
@@ -433,42 +405,122 @@ public sealed class KukaFramesAndCalibBridge
             return activeBad ? _owner.Ok(new JsonObject { ["token"] = sess.Token, ["result"] = bad.DeepClone() }) : _owner.Error("CALIB_SESSION_RESET");
         }
 
+        // Fail-closed: proposal-only RPC MUST explicitly report persisted == false and valid proposal fields.
+        if (env.Payload["persisted"] is not JsonValue pv || !pv.TryGetValue<bool>(out var persisted) || persisted ||
+            !HmiSimOpTranslator.TryJsonString(env.Payload["proposal_id"], out var propId) || string.IsNullOrWhiteSpace(propId) ||
+            !HmiSimOpTranslator.TryJsonString(env.Payload["proposal_content_sha256"], out var propSha) || !IsHex64(propSha) ||
+            !HmiSimOpTranslator.TryJsonString(env.Payload["calibration_kind"], out var calKind) || string.IsNullOrWhiteSpace(calKind) ||
+            env.Payload["proposal_payload"] is not JsonObject propPayload)
+        {
+            return _owner.Error("MALFORMED_CALIB_PROPOSAL_RESPONSE");
+        }
+        string mountFrame = HmiSimOpTranslator.TryJsonString(env.Payload["mount_frame"], out var mf) && !string.IsNullOrWhiteSpace(mf) ? mf : "flange";
+        string? baseToolSha = HmiSimOpTranslator.TryJsonString(env.Payload["base_tool_sha256"], out var bts) && IsHex64(bts) ? bts : null;
+        double[]? preservedRpy = env.Payload["preserved_tcp_rpy_rad"] is JsonArray prArr && TryReadDoubles(prArr, 3, out var prRpy) ? prRpy : null;
+
         var good = BuildGoodSolveResult(sess, env.Payload, resultToken, out var solvedXyz, out var solvedRpy);
-        if (good is null) { lock (_stateSync) { if (ReferenceEquals(_session, sess)) { sess.SolvedPendingSave = true; sess.SolvedGood = false; } } return _owner.Error("MALFORMED_CALIB_SOLVE_RESPONSE"); }
-        bool activeGood; lock (_stateSync) { activeGood = ReferenceEquals(_session, sess); if (activeGood) { sess.SolvedPendingSave = sess.SolvedGood = true; sess.ResultToken = resultToken; sess.ResultJson = good; sess.SolvedXyzMm = solvedXyz; sess.SolvedRpyRad = solvedRpy; } }
+        if (good is null) { lock (_stateSync) { if (ReferenceEquals(_session, sess)) { sess.SolvedPendingSave = false; sess.SolvedGood = false; } } return _owner.Error("MALFORMED_CALIB_SOLVE_RESPONSE"); }
+        good["proposal_id"] = propId;
+        good["proposal_content_sha256"] = propSha;
+        good["persisted"] = false;
+        bool activeGood;
+        lock (_stateSync)
+        {
+            activeGood = ReferenceEquals(_session, sess);
+            if (activeGood)
+            {
+                sess.SolvedPendingSave = sess.SolvedGood = true; sess.ResultToken = resultToken; sess.ResultJson = good;
+                sess.SolvedXyzMm = solvedXyz; sess.SolvedRpyRad = solvedRpy; sess.PreservedRpyRad = preservedRpy;
+                sess.ProposalId = propId; sess.ProposalContentSha256 = propSha; sess.CalibrationKind = calKind;
+                sess.MountFrame = mountFrame; sess.BaseToolSha256 = baseToolSha; sess.ProposalPayload = (JsonObject)propPayload.DeepClone();
+            }
+        }
         return activeGood ? _owner.Ok(new JsonObject { ["token"] = sess.Token, ["result"] = good.DeepClone() }) : _owner.Error("CALIB_SESSION_RESET");
     }
 
-    private IpcEnvelopeDto SendAbc2PointIo(CalibSession s)
+    private IpcEnvelopeDto SendTcpXyzProposalIo(CalibSession s)
+    {
+        var qArr = new JsonArray(); foreach (var pt in s.Samples) qArr.Add(HmiSimOpTranslator.ToJsonArray(pt.QRad!));
+        return _adapter.Client.SendRaw("SOLVE_TCP_XYZ_PROPOSAL", new JsonObject { ["tcp_id"] = s.TargetId, ["joint_samples_rad"] = qArr, ["max_rms_mm"] = s.MaxRmsMm }, _adapter.PollTimeoutMs);
+    }
+
+    private IpcEnvelopeDto SendBase3PtProposalIo(CalibSession s)
+    {
+        var pts = new JsonArray(); foreach (var pt in s.Samples) pts.Add(HmiSimOpTranslator.ToJsonArray(pt.PointBaseMm!));
+        return _adapter.Client.SendRaw("SOLVE_BASE_3PT_PROPOSAL", new JsonObject { ["frame_id"] = s.TargetId, ["points_base_mm"] = pts }, _adapter.PollTimeoutMs);
+    }
+
+    private IpcEnvelopeDto SendAbc2PointProposalIo(CalibSession s)
     {
         var pl = new JsonObject { ["tcp_id"] = s.TargetId, ["q_ref_rad"] = HmiSimOpTranslator.ToJsonArray(s.Samples[0].QRad!), ["q_negx_rad"] = HmiSimOpTranslator.ToJsonArray(s.Samples[1].QRad!), ["q_negy_rad"] = HmiSimOpTranslator.ToJsonArray(s.Samples[2].QRad!), ["min_baseline_mm"] = MinToolDistMm, ["min_xy_angle_deg"] = MinAngleDeg };
         if (s.PreservedTcpXyzMm is { Length: 3 } px) pl["preserved_tcp_xyz_mm"] = HmiSimOpTranslator.ToJsonArray(px);
-        return _adapter.Client.SendRaw("CALIBRATE_TCP_ORIENTATION_ABC", pl, _adapter.PollTimeoutMs);
+        return _adapter.Client.SendRaw("SOLVE_TCP_ABC_PROPOSAL", pl, _adapter.PollTimeoutMs);
     }
 
-    private IpcEnvelopeDto SendBaseIndirectIo(CalibSession s)
+    private IpcEnvelopeDto SendBase4PtProposalIo(CalibSession s)
     {
         var cadArr = new JsonArray(); foreach (var pt in s.Samples) cadArr.Add(HmiSimOpTranslator.ToJsonArray(pt.CadPointMm!));
         var pl = new JsonObject { ["frame_id"] = s.TargetId, ["cad_points_wp_mm"] = cadArr, ["max_error_mm"] = MaxErrMm, ["min_pairwise_distance_mm"] = MinBaseDistMm };
         bool useQ = s.Samples.All(p => p.QRad is { Length: 6 });
         var seq = new JsonArray(); foreach (var pt in s.Samples) seq.Add(HmiSimOpTranslator.ToJsonArray(useQ ? pt.QRad! : pt.PointBaseMm!));
         pl[useQ ? "joint_samples_rad" : "tcp_points_base_mm"] = seq;
-        return _adapter.Client.SendRaw("CALIBRATE_BASE_INDIRECT_4PT", pl, _adapter.PollTimeoutMs);
+        return _adapter.Client.SendRaw("SOLVE_BASE_4PT_PROPOSAL", pl, _adapter.PollTimeoutMs);
     }
 
     private JsonObject HandleCalSaveIo(JsonElement el)
     {
         if (CheckFrameMutationPreconditionsIo(requireT1AndHomed: true) is { } preErr) return preErr;
         if (ValidateSessionToken(el, out var sess) is { } tokErr) return tokErr;
-        if (!sess.SolvedPendingSave || !sess.SolvedGood || sess.ResultToken is null || sess.ResultJson is null) return _owner.Error("CALIB_NOT_SOLVED_GOOD");
+        if (!sess.SolvedPendingSave || !sess.SolvedGood || sess.ResultToken is null || sess.ResultJson is null ||
+            sess.ProposalId is null || sess.ProposalContentSha256 is null || sess.CalibrationKind is null || sess.ProposalPayload is null)
+            return _owner.Error("CALIB_NOT_SOLVED_GOOD");
         if (!TryOptStrictStr(el, "result_token", out var rt) || !string.Equals(rt, sess.ResultToken, StringComparison.Ordinal)) return _owner.Error("CALIB_RESULT_TOKEN_MISMATCH");
         if (!TryOptStrictStr(el, "name", out var name, trim: false) || name is null || name.Length > 256) return _owner.Error("INVALID_FRAME_NAME");
 
-        if (sess.Kind == "tool")
+        var auth = _adapter.ControlAuthority;
+        ulong leaseEpoch = _adapter.Client.ActiveMastershipLease?.LeaseEpoch ?? auth.LeaseEpoch;
+        if (auth.Supported && auth.IdentityAwareTransport && leaseEpoch == 0UL) return FailClosedError("CONTROL_AUTHORITY_DENIED:mastership_required");
+        string leaseId = "lease-epoch-" + (leaseEpoch > 0UL ? leaseEpoch : 1UL).ToString(CultureInfo.InvariantCulture);
+
+        var snapEnv = _adapter.Client.SendRaw("GET_ACTIVE_CELL_SNAPSHOT", new JsonObject(), _adapter.PollTimeoutMs);
+        if (!snapEnv.IsOk ||
+            !HmiSimOpTranslator.TryJsonString(snapEnv.Payload["binding_key_sha256"], out var bindKey) || !IsHex64(bindKey) ||
+            !TryReadUInt64(snapEnv.Payload["calibration_revision"], out var expCalRev) ||
+            !HmiSimOpTranslator.TryJsonString(snapEnv.Payload["calibration_digest"], out var expCalDig) || !IsHex64(expCalDig) ||
+            !TryReadUInt64(snapEnv.Payload["tool_catalog_revision"], out var expTcRev) ||
+            !HmiSimOpTranslator.TryJsonString(snapEnv.Payload["tool_catalog_sha256"], out var expTcSha) || !IsHex64(expTcSha) ||
+            !HmiSimOpTranslator.TryJsonString(snapEnv.Payload["cell_digest"], out var expCellDig) || !IsHex64(expCellDig) ||
+            !TryReadUInt64(snapEnv.Payload["setup_revision"], out var expSetupRev) ||
+            !TryReadUInt64(snapEnv.Payload["maintenance_revision"], out var expMaintRev))
         {
-            double[] rpy = sess.Method == "XYZ_4PT" ? (sess.PreSessionTool?.RpyRad ?? [0.0, 0.0, 0.0]) : sess.SolvedRpyRad!;
-            if (!TryUpsertToolIo(sess.TargetId, sess.PreSessionTool?.FrameId ?? "base", name, sess.SolvedXyzMm!, rpy, "CALIB_SAVE_UPSERT_TOOL_REJECTED", out var err)) return FailClosedError(err);
+            return FailClosedError(snapEnv.IsOk ? "MALFORMED_ACTIVE_CELL_SNAPSHOT" : ExtractDaemonError(snapEnv, "ACTIVE_CELL_SNAPSHOT_UNAVAILABLE"));
         }
+
+        string cmdId = "kuka-pub-" + Guid.NewGuid().ToString("N")[..16];
+        var pubPayload = new JsonObject
+        {
+            ["schema"] = "robotcontroller.calibration_publish/1",
+            ["command_id"] = cmdId,
+            ["proposal_id"] = sess.ProposalId,
+            ["proposal_content_sha256"] = sess.ProposalContentSha256,
+            ["binding_key_sha256"] = bindKey,
+            ["calibration_kind"] = sess.CalibrationKind,
+            ["mount_frame"] = sess.MountFrame ?? "flange",
+            ["expected_revision"] = expCalRev,
+            ["expected_content_sha256"] = expCalDig,
+            ["expected_tool_catalog_revision"] = expTcRev,
+            ["expected_tool_catalog_sha256"] = expTcSha,
+            ["expected_cell_digest"] = expCellDig,
+            ["expected_setup_revision"] = expSetupRev,
+            ["expected_maintenance_revision"] = expMaintRev,
+            ["mastership_lease_id"] = leaseId,
+            ["proposal_payload"] = sess.ProposalPayload.DeepClone(),
+            ["hardware_validated"] = false,
+            ["live_arc_execution_authorized"] = false,
+            ["physical_metrology_qualified"] = false
+        };
+        var pubEnv = _adapter.Client.SendRaw("PUBLISH_CALIBRATION_SET", pubPayload, _adapter.PollTimeoutMs);
+        if (!pubEnv.IsOk) return FailClosedError(ExtractDaemonError(pubEnv, "PUBLISH_CALIBRATION_SET_REJECTED"));
 
         string savedKind = sess.Kind, savedId = sess.TargetId;
         bool activeSave;
@@ -477,7 +529,12 @@ public sealed class KukaFramesAndCalibBridge
             activeSave = ReferenceEquals(_session, sess);
             if (activeSave)
             {
-                if (savedKind == "tool") { if (sess.Method == "XYZ_4PT") _xyzOnlyToolIds.Add(savedId); else _xyzOnlyToolIds.Remove(savedId); }
+                if (savedKind == "tool")
+                {
+                    if (sess.Method == "XYZ_4PT" && sess.PreSessionTool is not { AbcKnown: true }) _xyzOnlyToolIds.Add(savedId);
+                    else if (sess.Method != "XYZ_4PT") _xyzOnlyToolIds.Remove(savedId);
+                    _toolDisplayNames[savedId] = name;
+                }
                 else _baseDisplayNames[savedId] = name;
                 _calibReports[(savedKind, savedId)] = (JsonObject)sess.ResultJson.DeepClone();
                 _session = null;
@@ -503,30 +560,42 @@ public sealed class KukaFramesAndCalibBridge
         {
             sess = _session;
             if (sess is not null && tok is not null && !string.Equals(tok, sess.Token, StringComparison.Ordinal)) tokMismatch = true;
+            else if (sess is not null) _session = null;
         }
-        if (sess is null) return _owner.Ok(new JsonObject { ["cancelled"] = true, ["rolled_back"] = false });
+        if (sess is null) return _owner.Ok(new JsonObject { ["cancelled"] = true, ["rolled_back"] = false, ["persisted"] = false });
         if (tokMismatch) return _owner.Error("CALIB_TOKEN_MISMATCH");
-        bool rolledBack = false; string? note = null;
-        if (sess.SolvedPendingSave && sess.Kind == "tool" && sess.PreSessionTool is { } prev)
-        {
-            if (!TryUpsertToolIo(prev.Id, prev.FrameId, prev.Name, prev.XyzMm, prev.RpyRad, "CALIB_TOOL_ROLLBACK_FAILED", out var rbErr)) return _owner.Error(rbErr);
-            rolledBack = true;
-        }
-        else if (sess.SolvedPendingSave) note = sess.Kind == "tool" ? "DAEMON_NEW_TOOL_PERSISTED_ON_SOLVE" : "DAEMON_BASE_FRAME_PERSISTED_ON_SOLVE";
-
-        lock (_stateSync) { if (ReferenceEquals(_session, sess)) _session = null; }
-        if (sess.Kind == "tool") TryRefreshToolsIo(_adapter.LastSnapshot.JointPositions?.TcpId ?? ""); else TryRefreshBasesIo();
-        var resp = new JsonObject { ["cancelled"] = true, ["rolled_back"] = rolledBack };
-        if (note is not null) resp["note"] = note;
-        return _owner.Ok(resp);
+        // 06-E R3-D2: Solve performs 0 disk writes; Cancel discards local draft only and NEVER mutates daemon registries.
+        return _owner.Ok(new JsonObject { ["cancelled"] = true, ["rolled_back"] = false, ["persisted"] = false });
     }
 
-    private bool TryUpsertToolIo(string id, string frameId, string desc, double[] xyz, double[] rpy, string fallbackErr, out string err)
+    private bool TryUpsertToolIo(
+        string id, string frameId, string desc, double[] xyz, double[] rpy, bool orientKnown, string orientSourceSha,
+        string? expectedToolSha, string fallbackErr, out string err)
     {
         err = "";
-        var env = _adapter.Client.SendRaw("UPSERT_TOOL", new JsonObject { ["tcp_id"] = id, ["frame_id"] = frameId, ["description"] = desc, ["tcp_xyz_mm"] = HmiSimOpTranslator.ToJsonArray(xyz), ["tcp_rpy_rad"] = HmiSimOpTranslator.ToJsonArray(rpy) }, _adapter.PollTimeoutMs);
+        ulong expRev; string expSha, bkey; bool useDualCas;
+        lock (_stateSync) { useDualCas = _hasDualCasCatalogTokens; expRev = _toolCatalogRevision; expSha = _toolCatalogContentSha256; bkey = _bindingKeySha256; }
+        var pl = new JsonObject
+        {
+            ["tcp_id"] = id, ["frame_id"] = frameId, ["description"] = desc,
+            ["tcp_xyz_mm"] = HmiSimOpTranslator.ToJsonArray(xyz), ["tcp_rpy_rad"] = HmiSimOpTranslator.ToJsonArray(rpy),
+            ["orientation_known"] = orientKnown
+        };
+        if (orientKnown && IsHex64(orientSourceSha)) pl["orientation_source_sha256"] = orientSourceSha;
+        if (useDualCas)
+        {
+            pl["command_id"] = "kuka-tool-" + Guid.NewGuid().ToString("N")[..16];
+            pl["expected_revision"] = expRev;
+            pl["expected_content_sha256"] = expSha;
+            if (IsHex64(bkey)) pl["binding_key_sha256"] = bkey;
+            if (IsHex64(expectedToolSha)) pl["expected_tool_sha256"] = expectedToolSha!;
+        }
+        var env = _adapter.Client.SendRaw("UPSERT_TOOL", pl, _adapter.PollTimeoutMs);
         if (env.IsOk) return true;
-        err = ExtractDaemonError(env, fallbackErr); return false;
+        string rawErr = ExtractDaemonError(env, fallbackErr);
+        err = rawErr.Contains("REVISION_CONFLICT", StringComparison.Ordinal) || rawErr.Contains("TOOL_SHA_CONFLICT", StringComparison.Ordinal)
+            ? "REVISION_CONFLICT" : rawErr;
+        return false;
     }
 
     private JsonObject? CheckFrameMutationPreconditionsIo(bool requireT1AndHomed)
@@ -559,17 +628,31 @@ public sealed class KukaFramesAndCalibBridge
         lock (_stateSync)
         {
             if (_stateEpoch != epoch) return false;
+            if (TryReadUInt64(env.Payload["revision"], out var catRev) &&
+                HmiSimOpTranslator.TryJsonString(env.Payload["content_sha256"], out var catSha) && IsHex64(catSha))
+            {
+                _toolCatalogRevision = catRev; _toolCatalogContentSha256 = catSha; _hasDualCasCatalogTokens = true;
+                _bindingKeySha256 = HmiSimOpTranslator.TryJsonString(env.Payload["binding_key_sha256"], out var bk) && IsHex64(bk) ? bk : "";
+            }
+            else { _hasDualCasCatalogTokens = false; _toolCatalogRevision = 0UL; _toolCatalogContentSha256 = _bindingKeySha256 = ""; }
             var parsed = new List<ToolRecord>();
             if (env.Payload["tools"] is JsonArray arr)
                 foreach (var node in arr)
                 {
                     if (node is not JsonObject o || !HmiSimOpTranslator.TryJsonString(o["tcp_id"], out var tid) || string.IsNullOrWhiteSpace(tid)) continue;
                     if (o["tcp_xyz_mm"] is not JsonArray xa || !TryReadDoubles(xa, 3, out var xyz) || o["tcp_rpy_rad"] is not JsonArray ra || !TryReadDoubles(ra, 3, out var rpy)) continue;
-                    string desc = HmiSimOpTranslator.TryJsonString(o["description"], out var d) && !string.IsNullOrWhiteSpace(d) ? d : tid;
+                    string rawDesc = HmiSimOpTranslator.TryJsonString(o["description"], out var d) && !string.IsNullOrWhiteSpace(d) ? d : tid;
+                    string desc = _toolDisplayNames.TryGetValue(tid, out var customName) ? customName : rawDesc;
                     string fid = HmiSimOpTranslator.TryJsonString(o["frame_id"], out var f) && !string.IsNullOrWhiteSpace(f) ? f : "base";
+                    ulong tRev = TryReadUInt64(o["tool_revision"], out var trv) ? trv : 0UL;
+                    string tSha = HmiSimOpTranslator.TryJsonString(o["tool_content_sha256"], out var ts) && IsHex64(ts) ? ts : "";
+                    string oSrc = HmiSimOpTranslator.TryJsonString(o["orientation_source_sha256"], out var os) && IsHex64(os) ? os : "";
+                    bool daemonOk = false;
+                    bool hasOk = o["orientation_known"] is JsonValue okVal && okVal.TryGetValue<bool>(out daemonOk);
+                    bool abc = hasOk ? daemonOk : !_xyzOnlyToolIds.Contains(tid);
+                    if (hasOk) { if (!abc) _xyzOnlyToolIds.Add(tid); else _xyzOnlyToolIds.Remove(tid); }
                     double[] pose = [Clean(xyz[0]), Clean(xyz[1]), Clean(xyz[2]), CleanDeg(rpy[2]), CleanDeg(rpy[1]), CleanDeg(rpy[0])];
-                    bool abc = !_xyzOnlyToolIds.Contains(tid);
-                    parsed.Add(new ToolRecord(tid, desc, fid, ComputeFrameRevisionHex("tool", tid, fid, desc, pose, true, abc), "DAEMON_CATALOG", xyz, rpy, pose, true, abc));
+                    parsed.Add(new ToolRecord(tid, desc, fid, ComputeFrameRevisionHex("tool", tid, fid, desc, pose, true, abc), "DAEMON_CATALOG", xyz, rpy, pose, true, abc, tRev, tSha, oSrc));
                 }
             _tools.Clear(); _tools.AddRange(parsed); EnsureFallbackToolLocked(activeTcpFallback); _toolsLoaded = true; return true;
         }
@@ -650,7 +733,7 @@ public sealed class KukaFramesAndCalibBridge
         ["tolerances"] = new JsonObject { ["min_tool_distance_mm"] = MinToolDistMm, ["min_base_distance_mm"] = MinBaseDistMm, ["min_angle_deg"] = MinAngleDeg, ["max_error_mm"] = MaxErrMm },
         ["defaults"] = new JsonObject { ["min_tool_distance_mm"] = 8.0, ["min_base_distance_mm"] = 50.0, ["min_angle_deg"] = 2.5, ["max_error_mm"] = 5.0 },
         ["ranges"] = new JsonObject { ["distance_min_mm"] = 0.0, ["distance_max_mm"] = 200.0, ["angle_min_deg"] = 0.0, ["angle_max_deg"] = 360.0 },
-        ["capabilities"] = new JsonObject { ["config_sim_only"] = true, ["physical_metrology_certified"] = false, ["fixed_tool_supported"] = false, ["rail_robroot_supported"] = false, ["measured_root_supported"] = false, ["external_tool_supported"] = false, ["nonzero_e_capture_supported"] = false, ["legacy_six_point_aliased"] = false, ["legacy_four_point_aliased"] = false }
+        ["capabilities"] = new JsonObject { ["config_sim_only"] = true, ["physical_metrology_certified"] = false, ["fixed_tool_supported"] = false, ["rail_robroot_supported"] = false, ["measured_root_supported"] = false, ["external_tool_supported"] = false, ["nonzero_e_capture_supported"] = false, ["legacy_six_point_aliased"] = false, ["legacy_four_point_aliased"] = false, ["legacy_direct_persist"] = false }
     };
 
     private static JsonObject? BuildGoodSolveResult(CalibSession s, JsonObject pl, string resultToken, out double[]? solvedXyz, out double[]? solvedRpy)
@@ -713,6 +796,8 @@ public sealed class KukaFramesAndCalibBridge
     private static bool IsHardPreconditionError(string ec, string full) => ec is "NOT_READY" or "MODE_FORBIDDEN" or "FAULT_LATCHED" or "BUSY" or "IO_ERROR" or "LOG_ERROR" or "INVALID_PAYLOAD" || full.Contains("cannot_overwrite_certified_active_tcp", StringComparison.OrdinalIgnoreCase);
     private static void CopyNum(JsonObject src, string sk, JsonObject dst, string dk) { if (HmiSimOpTranslator.TryJsonNumber(src[sk], out var v)) dst[dk] = v; }
     private static bool TryReadDoubles(JsonArray a, int len, out double[] v) { v = []; if (a.Count != len) return false; var r = new double[len]; for (int i = 0; i < len; i++) if (!HmiSimOpTranslator.TryJsonNumber(a[i], out r[i])) return false; v = r; return true; }
+    private static bool TryReadUInt64(JsonNode? n, out ulong v) { v = 0UL; if (n is not JsonValue jv) return false; if (jv.TryGetValue<ulong>(out v)) return true; if (jv.TryGetValue<long>(out var l) && l >= 0) { v = (ulong)l; return true; } return false; }
+    private static bool IsHex64(string? s) { if (s is not { Length: 64 }) return false; foreach (char c in s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false; return true; }
     private static bool IsSafeFrameId(string? id) { if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || DosNames.Contains(id)) return false; foreach (char c in id) if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c is '_' or '-')) return false; return true; }
     private static string Sha256Hex(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 }
